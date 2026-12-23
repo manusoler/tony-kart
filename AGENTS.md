@@ -1,6 +1,6 @@
 # Tony Kart · Almería
 
-Proyecto Android de karts 3D. Trabaja desde la carpeta que contiene este documento y la carpeta `juego/`. Consulta `PLAN.md` para el alcance aprobado, `README.md` para los jugadores y `juego/README.md` para el motor y las pruebas.
+Proyecto Android de karts 3D. Trabaja desde la raíz de Git. Si estás en la carpeta de entrega, entra en `proyecto/` antes de trabajar. Consulta `PLAN.md` para el alcance aprobado, `README.md` para los jugadores y `juego/README.md` para el motor y las pruebas.
 
 ## Convenciones
 
@@ -15,14 +15,17 @@ Proyecto Android de karts 3D. Trabaja desde la carpeta que contiene este documen
 
 ## Comprobaciones
 
-Ejecuta desde la raíz de este repositorio:
+Ejecuta estas comprobaciones desde la raíz del repositorio.
 
 ```bash
-juego/tools/host.sh prueba && build/host/prueba
-juego/tools/host.sh capturas && build/host/capturas
+juego/tools/comprobar.sh
 juego/tools/sanitizar.sh
 juego/tools/compilar.sh
 juego/tools/validar.sh
 ```
 
 Al cambiar una regla añade una prueba y actualiza la guía relevante. Al cambiar una pista o un modelo revisa las capturas en carrera y en los menús. Para cada entrega verifica la versión del manifiesto, las cuatro ABI, la alineación a 16 KiB, los símbolos JNI, la firma y la ausencia de permisos. Distingue las mediciones del emulador y del motor en Linux de las de un teléfono físico.
+
+Para regenerar los mapas, las imágenes y el PDF usa `juego/tools/guia.sh --capturas`. Para los vídeos usa `juego/tools/video.sh` y `juego/tools/video.sh carrera`. Compruébalos con `python3 juego/tools/medios.py`. Consulta el [procedimiento técnico](juego/README.md) antes de firmar una actualización.
+
+La instrumentación se construye con `juego/tools/prueba-android.sh`. Su APK vive en `build/prueba-android/` y sirve para pruebas en dispositivos de desarrollo. Entrega al jugador únicamente `TonyKart.apk`.

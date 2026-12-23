@@ -23,3 +23,7 @@ Juego de karts 3D original para Android, en español, horizontal y para un jugad
 4. Crear los vehículos, pilotos y poses animadas. Construir portada, garaje, selección de pista, tutorial, pantalla de carrera, pausa y resultados.
 5. Conectar los tres modos, poderes, audio y guardado. Ensayar copas completas con reanudación, partidas de récord y reproducción de fantasmas.
 6. Comprobar controles y gráficos en varios formatos, integridad de memoria, compilación del APK para cuatro arquitecturas, firma, manifiesto, alineación y arranque en Android en la medida que permita el entorno. Producir guía, vídeo y documentación de entrega con las limitaciones observadas.
+
+## Entrega 1.0.0
+
+Las seis etapas se han implementado. El [informe de pruebas](juego/PRUEBAS.md) recoge la comprobación de cada parte, el entorno utilizado y los límites de la validación. La [guía del jugador](README.md) enlaza el APK, el manual ilustrado y las dos grabaciones. El [manual técnico](juego/README.md) explica cómo reproducir la compilación.
