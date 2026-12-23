@@ -12,13 +12,26 @@ Para empezar, abre **Jugar**, elige **Carrera rápida** y selecciona **El Zapill
 
 ![Pita con el gas manual activado. A la derecha aparecen Freno, Derrape y Gas.](guia/gas.jpg)
 
-**Pausa** está arriba a la derecha. Si te has quedado contra una barrera, pulsa **Recolocar**. También puedes abrir **Ajustes**, reiniciar o salir. Pulsa **Seguir** para volver a la carrera.
+**Pausa** está arriba a la derecha. Si te has quedado contra una barrera, pulsa **Recolocar**. También puedes abrir **Ajustes**, reiniciar o salir. Reiniciar y salir piden confirmación cuando la carrera ya ha empezado. Pulsa **Seguir** para volver a la carrera. Al cruzar la meta, **Circuitos** abre la selección de recorrido sin pasar por la portada.
+
+### Teclado y mando
+
+También puedes jugar con un teclado o un mando conectado al dispositivo. En los menús, las flechas o la cruceta mueven un marco blanco y **Intro** o **A** aceptan. La primera pulsación solo muestra el marco.
+
+| Acción | Teclado | Mando |
+| --- | --- | --- |
+| Girar | Flechas o A y D | Cruceta o palanca izquierda |
+| Derrape | Espacio | X, R1 o gatillo derecho |
+| Freno | Flecha abajo o S | B, L2 o gatillo izquierdo |
+| Gas (aceleración manual) | Flecha arriba o W | R2 |
+| Usar el objeto | Intro o E | A, Y o L1 |
+| Pausa y volver | Escape o P | Start. B vuelve atrás en los menús |
 
 En **Ajustes** puedes elegir entre tres ayudas al giro. Con **Alta**, el kart sigue la curva y afloja el gas en los giros cerrados. **Suave** te deja abrir más la trazada. **Sin ayuda** exige que gires tú en cada curva. La aceleración se configura por separado.
 
 ### Cómo ganar velocidad
 
-1. **Derrapa.** Entra en una curva a más de 36 km/h. Mantén una flecha y **Derrape**. En cuanto aparezca «¡Suelta!», suelta el botón derecho. Si tienes espacio para aguantar hasta las chispas rosas, el turbo durará aproximadamente el doble.
+1. **Derrapa.** Entra en una curva a más de 36 km/h. Mantén una flecha y **Derrape**. En cuanto aparezca «¡Suelta!», suelta el botón derecho. Si tienes espacio para aguantar hasta las chispas rosas, el turbo durará aproximadamente el doble. El turbo solo se carga girando hacia la curva, desde unos metros antes de entrar. En recta o a contramano el derrape mueve el kart, pero no da impulso.
 2. **Busca el rebufo.** Sigue de cerca a otro kart en su mismo carril. Cuando veas «Rebufo», prepara el adelantamiento por un lado.
 3. **Salta con velocidad.** Las rampas son naranjas. Si el salto dura lo suficiente, recibirás otro impulso al aterrizar. Las flechas azules también dan turbo. Los impulsos se acumulan hasta un máximo de 4,5 segundos.
 4. **Prueba los dos caminos.** El punto turquesa del mapa marca el atajo. El cartel verde anuncia la entrada. Si te pilla en el lado contrario, sigue por la pista principal y prepara la maniobra en la próxima vuelta.
