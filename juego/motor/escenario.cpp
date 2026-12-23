@@ -157,7 +157,7 @@ void road(Scene& s, const Track& t) {
     auto& sign = s.piece(t.get(t.shortcut.center - 55).p.flat(), 28);
     float side = t.shortcut.side;
     auto p = t.get(t.shortcut.center - 61);
-    sign.pose = Pose{p.pos(side * (t.half + .95f))}.yaw(p.yaw - .22f * side);
+    sign.pose = Pose{p.pos(side * (t.half + 2.19f))}.yaw(p.yaw + .48f * side);
     sign.box({0, 1, 0}, {.12f, 2, .14f}, nightBlue);
     sign.roundBox({0, 2.28f, 0}, {3.829f, 1.097f, .185f}, .09f, 0x057a76);
     sign.label({0, 2.27f, .096f}, side > 0 ? "ATAJO >" : "< ATAJO", .579f, 3.65f, white);

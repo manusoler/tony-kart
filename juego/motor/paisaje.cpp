@@ -68,6 +68,10 @@ void Town::hills() {
             V3 b = vertex(i, j);
             Color col = id == 3 ? 0x589970 : id == 7 ? 0xc79964 : id > 3 ? 0xd7b58d : 0xe9ca96;
             Material kind = id == 3 ? Hierba : Arena;
+            if (id == 4 && a.z < -98 && a.z > -165 && a.x >= -74 && a.x <= 41) {
+                kind = Baldosa;
+                col = 0xffdcaf;
+            }
             if (id == 0 && a.z > 118)
                 col = 0xdaac77;
             if (a.y >= -.54f || b.y >= -.54f || row[i].y >= -.54f || row[i - 1].y >= -.54f) {
@@ -82,7 +86,7 @@ void Town::hills() {
     // Volúmenes lejanos. Las calles próximas tienen fachadas completas.
     for (int k = 0; k < 105; k++) {
         V p{rnd.range(-247, 246), rnd.range(-231, -93)};
-        if (id >= 6 || !open(p, 18))
+        if (id >= 6 || !open(p, 18) || (id == 4 && p.z > -163 && p.x > -75 && p.x < 51))
             continue;
         float h = rnd.range(8, 24);
         Color shades[] = {0xfffbdb, 0xd59776, 0xe3c6ae, 0xeab890, 0xffcf98};
@@ -122,6 +126,8 @@ void Town::streets() {
                 continue;
             if ((id == 7 && p.z > 71 && p.z < 127 && p.x < 114 && p.x > -39) ||
                 (id == 3 && p.x < 126 && p.z > 23 && p.z < 105 && p.x > -51) ||
+                (id == 4 && p.z < -92 && p.z > -162 && p.x > -79 && p.x < 54) ||
+                (id == 6 && p.z > 77 && p.z < 115 && p.x > 3 && p.x < 105) ||
                 (id == 4 && p.x > 50 && p.z > 115))
                 continue;
             if ((id == 1 && p.x > 8 && p.x < 135 && p.z < -86 && p.z > -129) || (id == 0 && p.z > 118) ||
@@ -144,6 +150,11 @@ void Town::streets() {
         for (int j = start + 5; j < start + 40 && j < t.length; j += 10) {
             auto a = t.get(j);
             for (float side : {-1.f, 1.f}) {
+                bool sign = false;
+                for (auto v : places[id])
+                    sign |= v.side == side && fabsf(v.s - j) < 4.7f;
+                if (sign)
+                    continue;
                 if (t.shortcut.bump(j) > .18f && side * t.shortcut.side > 0)
                     continue;
                 V3 p = a.pos(side * (t.half + 2.287f));
@@ -158,7 +169,7 @@ void Town::streets() {
                         if (j % 3 == 0)
                             cypress(m, {}, rnd.range(4, 8));
                         else
-                            agave(m, {0, .2f, 0}, 1.42f, !(j % 4));
+                            agave(m, {0, .2f, 0}, 1.42f, !((j / 10) % 4));
                     } else if (id == 5 && rnd.pick(2))
                         cypress(m, {}, 6.79f);
                     else
@@ -189,6 +200,20 @@ void Town::streets() {
             }
         }
         m.pose = {};
+    }
+    // Rótulos esmaltados con la figura del Indalo y una banda del color de la pista.
+    for (auto place : places[id]) {
+        auto a = t.get(place.s);
+        auto& m = land.piece(a.p.flat(), 19);
+        float side = place.side;
+        m.pose = Pose{a.pos(side * (t.width(place.s, side) + 3.42f))}.yaw(a.yaw + side * .62f);
+        for (float x : {-1.6f, 1.6f})
+            m.cylinder({x, .92f, 0}, .072f, 2.426f, iron, 7);
+        m.roundBox({0, 2.39f, 0}, {5.784f, 1.43f, .162f}, .062f, cream);
+        m.face({0, 2.39f, .091f}, 5.62f, 1.287f, 0x0b3259, Luz);
+        m.face({0, 1.864f, .099f}, 5.61f, .217f, routes[id].accent, Luz);
+        m.label({.422f, 2.464f, .129f}, place.name, .629f, 4.41f, white);
+        emblem(m, {-2.249f, 2.484f, .173f}, .688f, 0xffd340);
     }
 }
 } // namespace kart::city3d

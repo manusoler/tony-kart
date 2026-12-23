@@ -87,7 +87,7 @@ void Track::create(int index) {
         samples[j].curve = wrap(atI(j + 3).yaw - atI(j - 3).yaw) / 6;
     half = id == 0 ? 7.4f : id == 4 || id == 5 ? 6.55f : 6.95f;
     // Un ramal interior con acceso gradual. Se evita colocarlo en horquillas cerradas.
-    static constexpr float targets[] = {.208f, .39f, .66f, .215f, .486f, .745f, .524f, .292f};
+    static constexpr float targets[] = {.208f, .625f, .66f, .215f, .279f, .745f, .524f, .586f};
     float best = -1;
     for (int k = 100; k < n - 90; k++) {
         if (fabsf(k - targets[id] * n) > .068f * n)

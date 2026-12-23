@@ -45,6 +45,8 @@ void exhaust(Mesh& m, V3 pos, float radius, const Motion& a) {
 }
 } // namespace
 void vehicle(Mesh& m, int id, int type, int finish, const Motion& a) {
+    bool before = m.reduced;
+    m.reduced = a.simple;
     const bool heavy = type == 1 || type == 3;
     Color c = paint(type, finish), stripe = finish == 7 ? 0x55ffef : finish == 6 ? 0xffef99 : 0xfffdf1;
     Color dark = blend(c, 0x142232, .48f);
@@ -186,6 +188,7 @@ void vehicle(Mesh& m, int id, int type, int finish, const Motion& a) {
         m.pose = body;
     }
     driver(m, id, a);
+    m.reduced = before;
     m.pose = base;
 }
 } // namespace kart

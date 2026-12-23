@@ -51,7 +51,7 @@ public final class Tony extends Activity {
         public void doFrame(long now) {
             if (!running)
                 return;
-            if (view.animating && now - previousFrame >= 15500000L) {
+            if (focused && view.animating && now - previousFrame >= 15500000L) {
                 view.requestRender();
                 previousFrame = now;
             }
@@ -112,7 +112,10 @@ public final class Tony extends Activity {
         if (hasFocus)
             immersive();
         else if (running && view != null)
-            view.queueEvent(() -> save(paused()));
+            view.queueEvent(() -> {
+                save(paused());
+                view.requestRender();
+            });
     }
     @Override
     protected void onResume() {

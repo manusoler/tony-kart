@@ -98,6 +98,40 @@ void portal(Mesh& m, V3 p) {
     m.rod(p + Y * 12.642f + Z * 1.355f, p + Y * 12.642f + Z * 1.446f, .902f, .833f, ochre, 9);
     star3(m, p + Y * 12.642f + Z * 1.49f, .756f, cream);
 }
+void palace(Mesh& m) {
+    // Palacio Episcopal frente a la catedral, dos plantas y portada con arcos concéntricos.
+    constexpr Color limestone = 0xffdfb3;
+    m.box({0, 3.8f, 0}, {46, 14, 9.3f}, 0xeaba92);
+    for (float y : {.34f, 5.336f, 10.43f})
+        m.box({0, y, 4.62f}, {46.48f, .415f, 1.141f}, limestone);
+    for (float side : {-1.f, 1.f}) {
+        for (int i = 0; i < 5; i++) {
+            float x = side * (5.17f + i * 3.86f);
+            for (int level = 0; level < 2; level++) {
+                V3 p{x, 1.021f + level * 5.017f, 4.721f};
+                window(m, p + Y * 1.507f, 1.88f, 3.18f, level, limestone, 0x345768);
+                arch(m, p + Z * .164f, 1.91f, 3.728f, .244f, limestone, 10);
+            }
+        }
+        m.box({side * 3.294f, 5.771f, 4.904f}, {.456f, 11.603f, .843f}, limestone);
+    }
+    m.face({0, 2.573f, 4.733f}, 4.492f, 5.231f, 0x7d442b);
+    for (int i = 0; i < 3; i++)
+        arch(m, {0, 0, 4.85f + .144f * i}, 4.316f + .459f * i, 5.253f + .312f * i, .301f, limestone);
+    for (float side : {-1.f, 1.f})
+        window(m, {side * 1.12f, 8.154f, 4.766f}, 1.912f, 2.963f, true, cream, 0x405e71);
+    m.tri({-4.42f, 10.82f, 5.17f}, {4.42f, 10.82f, 5.17f}, {0, 13.139f, 5.17f}, limestone);
+}
+void orangeTree(Mesh& m, V3 p) {
+    m.cylinder(p, 1.727f, .375f, cream, 12);
+    m.cylinder(p + Y * .213f, 1.502f, .205f, 0x739449, 12);
+    m.cylinder(p + Y * 1.642f, .218f, 3.17f, wood, 7);
+    m.ball(p + Y * 4.226f, {2.478f, 2.873f, 2.379f}, 0x408848, 9, 6);
+    m.ball(p + Y * 5.302f + X * .629f, {1.922f, 1.989f, 1.828f}, 0x62ae50, 8, 5);
+    for (int j = 0; j < 14; j++)
+        m.ball(p + at(fwd(j * 2.412f) * 2.308f, 3.792f + .919f * sinf(j * 5)), {.143f, .16f, .14f}, 0xff9417,
+               5, 3);
+}
 void cathedral(Mesh& m) {
     Color old = 0xe4c084;
     m.box({0, 4.351f, 0}, {55, 22, 25}, old, Mate, .792f);
@@ -272,7 +306,9 @@ void Town::oldTown() {
         hall(atSite({-77, 7, -128}, 27, -90), false);
         monument(atSite({-11, 7, -116}, 5, -50));
         auto& paving = land.piece({-15, -122}, 70);
-        paving.ground({-9, 5.51f, -125}, 78, 54, 0xe7c69e, Baldosa);
+        for (float x : {-34.f, -23.f, 0.f, 12.f, 24.f}) {
+            orangeTree(paving, {x, 6.93f, -109});
+        }
     } else if (id == 5) {
         cathedral(atSite({66, 3, 79}, 36, 11));
         auto& palmRow = land.piece({61, 100}, 64);
@@ -280,7 +316,13 @@ void Town::oldTown() {
             palmRow.pose = Pose{{4 + j * 13.2f, 3, 98.61f}};
             palm(palmRow, 8.142f + j % 2, j);
         }
-        hall(atSite({40, 3, 146}, 28, 180), true);
+        palace(atSite({40, 3, 146}, 28, 180));
+        auto& pl = land.piece({55, 108}, 50);
+        pl.ground({53, 2.927f, 99}, 92, 20, 0xfff6e1, Baldosa);
+        for (int j = 0; j < 7; j++) {
+            pl.pose = Pose{{10 + j * 13.2f, 3, 95.f}};
+            palm(pl, 7.194f + j % 3, 5 + j);
+        }
         fountain(atSite({-43, 12, -70}, 8, -12), {}, 5.521f);
         auto& m = atSite({-131, 12, -160}, 50, 16);
         m.pose = m.pose.scaled(.87f);
@@ -321,6 +363,13 @@ void Town::oldTown() {
             gate.box({j * 1.903f, 15.92f, 0}, {1.17f, 1.37f, 4.188f}, stone);
         auto& garden = atSite({68, 16, -44}, 35);
         fountain(garden, {}, 7.22f);
+        for (float sign : {-1.f, 1.f}) {
+            garden.box({sign * 11.82f, -2.14f, 0}, {6.536f, 4.816f, 40}, cream);
+            garden.ground({sign * 11.82f, .295f, 0}, 5.7f, 39, 0x81b04c, Hierba);
+            garden.ground({0, .165f, sign * 14.324f}, 2.521f, 14.7f, 0x43c5de, Mar);
+            for (int j = -2; j <= 2; j++)
+                orangeTree(garden, {sign * 11.8f, .335f, 7.19f * j});
+        }
         for (float a : {-1.f, 1.f})
             for (float b : {-1.f, 1.f})
                 cypress(garden, {a * 14, 0, b * 12}, 13.17f);

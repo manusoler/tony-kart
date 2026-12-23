@@ -49,6 +49,7 @@ class Paint {
     void map(const Track& track, float x, float y, float width, float height, bool drivers);
     void badge(Item it, float x, float y, float radius);
     void home();
+    void intro();
     void modes();
     void pick(bool cup);
     void garage();

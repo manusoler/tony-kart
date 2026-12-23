@@ -56,6 +56,30 @@ void trails(Mesh& m, Pose pose, const Racer& r, float time) {
     }
 }
 } // namespace
+void Game::sceneIntro() {
+    // Breves travellings en el escenario de la carrera. Los puntos de vista miran al
+    // segundo hito de cada zona para complementar el encuadre del selector.
+    struct View {
+        V3 origin, end, focus;
+        float angle;
+    };
+    constexpr View tours[tracks] = {{{47, 19, 155}, {81, 12, 141}, {125, 6, 92}, 42},
+                                    {{111, 18, -134}, {76, 11, -129}, {69, 10, -91}, 44},
+                                    {{-98, 31, -52}, {-132, 26, -32}, {-183, 22, -65}, 41},
+                                    {{149, 39, 68}, {118, 33, 49}, {88, 12, -27}, 43},
+                                    {{35, 24, -106}, {20, 17, -110}, {-15, 13, -135}, 47},
+                                    {{25, 16, 134}, {51, 10, 135}, {61, 13, 88}, 46},
+                                    {{86, 39, -74}, {52, 33, -87}, {11, 24, -152}, 42},
+                                    {{-48, 42, -36}, {-42, 30, -54}, {-109, 32, -122}, 41}};
+    auto& t = race.track;
+    const auto& shot = tours[t.id];
+    float k = sat(since / introDuration);
+    camera = {};
+    camera.p = mix(shot.origin, shot.end, k);
+    camera.aim = shot.focus;
+    camera.fov = shot.angle + 2.5f * k;
+    attractions(mobile, t, time);
+}
 void Game::sceneRace() {
     auto& t = race.track;
     auto& player = race.k[0];
@@ -74,7 +98,8 @@ void Game::sceneRace() {
         camera.p = focus - at(fwd(a) * 6.27f, -1.47f);
         camera.aim = focus;
         camera.fov = 39;
-        camera.offset = -.476f;
+        float w = std::min(1490.f, screen.R - screen.L);
+        camera.offset = (screen.L + screen.R - .486f * w) / screen.w - 1;
     } else {
         float behind = 6.03f + .68f * speed + intro * 4.4f;
         V3 look = at(forward, center.grade);
@@ -84,6 +109,13 @@ void Game::sceneRace() {
         V3 next = future.pos(player.d * .62f);
         camera.aim = mix(center.pos(player.d, 1.211f + h * .65f) + look * 3.351f,
                          next + Y * (1.51f + h * .56f), .112f);
+        // Incluir la parte alta del monumento manteniendo el siguiente giro a la vista.
+        for (auto v : places[t.id]) {
+            float ds = t.delta(v.s, player.s);
+            float view = smooth((88 - ds) / 42) * smooth((ds + 6) / 31) * (1 - intro);
+            camera.aim += Y * (.517f * view);
+            camera.offset -= .088f * v.side * view;
+        }
         camera.fov = 55.8f + speed * 2.96f + turbo * 6.f + intro * 5.31f;
         camera.subject = focus;
         camera.guard = .211f;
@@ -147,7 +179,7 @@ void Game::sceneRace() {
         animate.boost = victory ? 0 : r.boost;
         animate.air = sat(height * .5f);
         animate.brake = i == 0 && held(Act::Brake) ? 1 : 0;
-        animate.simple = i && ds > 14;
+        animate.simple = i && (ds > 9 || ds < -3);
         if (victory) {
             animate.cheer = race.position() == 1 || race.mode == Mode::Clock ? .86f + .14f * sinf(time * 6)
                                                                              : .42f + .24f * sinf(time * 3);
@@ -212,7 +244,7 @@ void Game::sceneMenu() {
             eyes[id] + V3{2.1f * sinf(since * .44f), .816f * sinf(since * .33f), 1.811f * cosf(.48f * since)};
         camera.aim = targets[id];
         camera.fov = 44;
-        camera.offset = .493f;
+        camera.offset = (screen.L + screen.R + .524f * std::min(1490.f, screen.R - screen.L)) / screen.w - 1;
         attractions(mobile, preview, time);
         return;
     }
@@ -233,11 +265,14 @@ void Game::sceneMenu() {
     motion.time = time;
     motion.turn = .122f * sinf(time * 1.331f);
     auto a = profile.chosen;
+    float greeting = fmodf(since + (garage ? 0.f : 3.f), 6.2f);
+    motion.cheer = .86f * smooth((greeting - .14f) / .49f) * smooth((2.3f - greeting) / .58f);
     vehicle(mobile, a.driver, a.car, a.finish, motion);
     shadows.pose = kart.yaw(yaw);
     shadows.ground({0, .056f, 0}, 2.9f, 3.87f, 0x152338, Sombra);
-    camera.p = kart({0, garage ? 2.48f : 1.869f, garage ? 7.46f : 6.25f});
-    camera.aim = kart({0, garage ? .51f : 1.24f, 0});
+    bool tall = a.driver == 6;
+    camera.p = kart({0, garage ? 2.48f : 1.869f, garage ? (tall ? 8.92f : 7.92f) : 6.25f});
+    camera.aim = kart({0, garage ? (tall ? .91f : .65f) : 1.24f, 0});
     camera.fov = garage ? 43.4f : 38.f;
     float w = std::min(1490.f, screen.R - screen.L);
     float mid = (screen.R + screen.L) * .5f + (garage ? -.233f : .218f) * w;
@@ -248,10 +283,17 @@ void Game::draw() {
     mobile.clear();
     shadows.clear();
     ghost.clear();
-    if (runningScene())
+    if (page == Page::Intro)
+        sceneIntro();
+    else if (runningScene())
         sceneRace();
     else
         sceneMenu();
+    // Mantener los modelos a escala del área de juego en tabletas y multiventana.
+    bool side = page == Page::Garage || page == Page::Home || page == Page::Standings || page == Page::Finish;
+    float base = side ? 720.f * std::min(1.f, (screen.R - screen.L) / 1260.f) : 775.f;
+    if (screen.h > base)
+        camera.fov = 2 * atanf(camera.tangent() * screen.h / base) / DEG;
     layout();
 }
 bool Game::initGraphics(Render& r) {

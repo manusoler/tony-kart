@@ -236,6 +236,9 @@ void Game::layout() {
         case Page::Learn:
             a.learn();
             break;
+        case Page::Intro:
+            a.intro();
+            break;
         case Page::Running:
             a.race();
             break;

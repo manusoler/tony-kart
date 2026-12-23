@@ -67,6 +67,7 @@ JNI_METHOD(jboolean, needsFrame)(JNIEnv*, jclass) {
         return false;
     switch (app->page) {
         case Page::Home:
+        case Page::Intro:
         case Page::Running:
         case Page::Finish:
         case Page::Standings:

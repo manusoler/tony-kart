@@ -63,6 +63,7 @@ struct Race {
     Mode mode = Mode::Quick;
     int count = pilots, level = 1, aid = 2;
     float timer = 0, start = 0, lapTime = 0, lapMsg = 0, finishTime = 0, alert = 0, flash = 0;
+    double elapsed = 0;
     array<float, laps> splits{};
     array<float, 15> cooldown{};
     Random rng;

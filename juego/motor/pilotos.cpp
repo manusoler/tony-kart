@@ -221,9 +221,25 @@ void driver(Mesh& m, int id, const Motion& a) {
     for (float side : {-1.f, 1.f}) {
         V3 arm{side * .26f, .274f, -.024f};
         V3 hand{side * .253f, .215f - side * a.turn * .116f, -.479f};
-        if (side > 0)
-            hand = mix(hand, {.653f + .091f * sinf(a.time * 14), .864f + .094f * cosf(a.time * 12), -.095f},
-                       a.cheer);
+        if (a.cheer > 0) {
+            float wave = sinf(a.time * 12 + id + side);
+            V3 pose = hand;
+            if (id == 1) // Bruno se lleva las manos a los auriculares.
+                pose = {side * .583f, .831f + .035f * wave, -.104f};
+            else if (id == 2) // Vega celebra con los dos puños.
+                pose = {side * .612f, .893f + side * .19f * cosf(a.time * 10), -.289f};
+            else if (id == 3 && side < 0)
+                pose = {-.502f, .767f, -.33f};
+            else if (id == 4 && side < 0)
+                pose = {-.682f + .141f * wave, .69f, -.336f};
+            else if (id == 5)
+                pose = {side * .893f, .418f + .368f * sinf(a.time * 11), -.142f};
+            else if (id == 7)
+                pose = {side * .685f, .945f, .053f};
+            else if (side > 0 && id != 3 && id != 4)
+                pose = {.642f + .137f * wave, (id == 6 ? .714f : .91f) + .094f * cosf(a.time * 12), -.189f};
+            hand = mix(hand, pose, a.cheer);
+        }
         V3 elbow = mix(arm, hand, .53f) + V3{side * .157f, -.096f, .02f};
         m.rod(arm, elbow, .128f, .109f, d.suit, 8);
         m.rod(elbow, hand, .116f, .079f, id == 5 ? white : d.suit, 8);

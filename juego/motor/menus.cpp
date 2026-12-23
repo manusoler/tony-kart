@@ -123,12 +123,13 @@ void Paint::pick(bool isCup) {
 }
 void Paint::garage() {
     header("Garaje");
+    button(Act::Back, r - 108, t + 49, 157, 59, "Listo", true, 1, 29);
     float left = l + w * .266f, ww = w * .492f, right = r - .5f * ww - 29;
     hot(Act::Rotate, left, cy - 36, w * .447f, 416);
     auto a = p.chosen;
     float lw = w * .424f;
-    round(left, t + 133, lw * .82f, 55, 26, night, 226);
-    label(left, t + 132, string(drivers[a.driver].name) + "  ·  " + vehicles[a.car].name, 28, white,
+    round(left, t + 107, lw * .82f, 55, 26, night, 226);
+    label(left, t + 106, string(drivers[a.driver].name) + "  ·  " + vehicles[a.car].name, 28, white,
           lw * .75f);
     round(left, cy + 139, 262, 34, 16, night, 172);
     label(left, cy + 138, "Arrastra para girar", 21, white);
@@ -245,7 +246,9 @@ void Paint::records() {
             label(x + ww * .293f, y, clockString(p.best[id].time), 24, cyan, ww * .292f);
         }
     }
-    bold(cx, b - 42, number(p.wins) + " victorias  ·  Mejor puesto  ·  Récord de contrarreloj", 23, white,
-         w - 62);
+    bold(cx, b - 42,
+         number(p.wins) + (p.wins == 1 ? " victoria" : " victorias") +
+             "  ·  Mejor puesto  ·  Récord de contrarreloj",
+         23, white, w - 62);
 }
 } // namespace kart::hud

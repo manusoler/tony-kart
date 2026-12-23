@@ -38,6 +38,7 @@ struct Cover {
 struct Mesh {
     vector<Vert> vertices;
     vector<uint32_t> indices;
+    bool reduced = false;
     // Elementos elevados que se pueden volver translúcidos si se interponen en la vista.
     vector<Cover> covers;
     void cover(int first, V3 center, V3 half) {
@@ -46,6 +47,7 @@ struct Mesh {
     }
     Pose pose{};
     void clear() {
+        reduced = false;
         covers.clear();
         vertices.clear();
         indices.clear();
@@ -110,9 +112,24 @@ struct Mesh {
     }
     void rod(V3 a, V3 b, float ra, float rb, Color c, int sides = 8, Material mat = Mate, bool caps = true,
              float ao = 1) {
+        if (reduced)
+            sides = std::min(sides, 6);
         V3 axis = (b - a).unit(), u = cross(fabsf(axis.y) > .96f ? Z : Y, axis).unit(), v = cross(axis, u);
         V3 prev = u;
         Color lo = ao == 1 ? c : tint(c, ao);
+        // Las tapas son planas. Un abanico de índices permite compartir centro y perímetro.
+        V3 normal{};
+        uint32_t first = uint32_t(vertices.size()), upper = 0, lower = 0;
+        if (caps) {
+            normal = pose.vec(axis).unit();
+            vertex(pose(a), -normal, lo, mat);
+            vertex(pose(b), normal, c, mat);
+            lower = first + 2;
+            upper = first + 3;
+            vertex(pose(a + u * ra), -normal, lo, mat);
+            if (rb > 0)
+                vertex(pose(b + u * rb), normal, c, mat);
+        }
         for (int i = 1; i <= sides; i++) {
             float theta = TAU * i / sides;
             V3 next = i == sides ? u : u * cosf(theta) + v * sinf(theta);
@@ -121,9 +138,17 @@ struct Mesh {
             else
                 tri(a + prev * ra, a + next * ra, b, c, mat);
             if (caps) {
-                tri(a, a + next * ra, a + prev * ra, lo, mat);
+                uint32_t end = i == sides ? first + 2 : uint32_t(vertices.size());
+                if (i < sides) {
+                    vertex(pose(a + next * ra), -normal, lo, mat);
+                    if (rb > 0)
+                        vertex(pose(b + next * rb), normal, c, mat);
+                }
+                indices.insert(indices.end(), {first, end, lower});
                 if (rb > 0)
-                    tri(b, b + prev * rb, b + next * rb, c, mat);
+                    indices.insert(indices.end(), {first + 1, upper, end + 1});
+                lower = end;
+                upper = end + 1;
             }
             prev = next;
         }
@@ -132,6 +157,10 @@ struct Mesh {
         rod(p - Y * (h * .5f), p + Y * (h * .5f), r, r, c, n, mat);
     }
     void ball(V3 p, V3 radius, Color col, int n = 8, int rings = 5, Material mat = Mate, float ao = .89f) {
+        if (reduced) {
+            n = std::min(n, 7);
+            rings = std::min(rings, 4);
+        }
         auto point = [&](int i, int j) {
             float phi = PI * (float(j) / rings - .5f), t = (TAU / n) * (i + .32f * (j % 2));
             return p +

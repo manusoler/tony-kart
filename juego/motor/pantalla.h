@@ -8,7 +8,7 @@ struct Screen {
     void size(int wn, int hn, int left = 0, int right = 0, int top = 0, int bottom = 0) {
         width = std::max(wn, 1);
         height = std::max(hn, 1);
-        px = std::max(.01f, std::min(height / 720.f, (width - left - right) / 1066.f));
+        px = std::max(.01f, std::min((height - top - bottom) / 720.f, (width - left - right) / 1066.f));
         w = width / px;
         h = height / px;
         L = left / px;

@@ -1,0 +1,533 @@
+#include "mando.h"
+#include "audio.h"
+#include <numeric>
+#include <set>
+#include <zlib.h>
+
+using namespace prueba;
+
+namespace {
+void raceMatrix() {
+    int tests = 0, jumps = 0, totalItems = 0;
+    float minTime = 500, maxTime = 0;
+    int positions[3]{};
+    for (int id = 0; id < tracks; ++id) {
+        Track t;
+        t.create(id);
+        assert(t.length == routes[id].length && (t.get(0).p - t.get(t.length).p).len() < .001f);
+        assert(t.shortcut.center > 80 && t.shortcut.center < t.length - 60);
+        for (float s = 0; s < t.length; s += .5f) {
+            assert(fabsf(t.delta(s, s + t.length)) < .001f);
+            auto v = t.get(s);
+            assert(std::isfinite(v.curve) && fabsf(v.grade) < .33f);
+            float ds = (t.get(s + .5f).p - v.p).len();
+            assert(ds > .45f && ds < .55f);
+        }
+        // Una misma entrada digital debe permitir tomar todos los ramales con la ayuda de serie.
+        Race sc;
+        sc.init(id, Mode::Clock, 1, 2, 0, 0, 0);
+        sc.start = 0;
+        Racer& self = sc.k[0];
+        self.speed = 25.3f;
+        self.s = t.shortcut.center - 55;
+        bool pad = false;
+        while (self.s < t.shortcut.center + 60 && sc.timer < 10) {
+            float d = self.s - t.shortcut.center;
+            bool into = d > -49 && d < -30;
+            sc.tick(tick, {into ? t.shortcut.side : 0, 1, false, into});
+            if (self.boost > 1.33f && fabsf(self.d) > t.half)
+                pad = true;
+            assert(!self.bump);
+        }
+        assert(pad && sc.timer < 4.4f);
+        for (int difficulty = 0; difficulty < 3; difficulty++) {
+            for (int car = 0; car < cars; car++) {
+                int driver = (car + id + difficulty * 3) % 8;
+                Race r;
+                r.init(id, Mode::Quick, difficulty, 2, driver, car, id % 4, 13567 + 31 * tests);
+                assert(r.count == 8 && r.position() == 8);
+                std::set<int> grid;
+                for (auto& k : r.k)
+                    grid.insert(k.driver);
+                assert(grid.size() == 8 && *grid.begin() == 0 && *grid.rbegin() == 7);
+                int pickups = 0;
+                for (int n = 0; n < 210 * 120 && !r.ended; n++) {
+                    auto& p = r.k[0];
+                    float previous = p.s;
+                    r.tick(tick, {0, 1, false, false, true});
+                    assert(p.s >= previous && std::isfinite(p.d) && p.speed >= 0 && p.speed <= 42.01f);
+                    assert(fabsf(p.d) < t.width(p.s, p.d) && p.height >= 0);
+                    for (auto e : r.sounds) {
+                        pickups += e.sound == Sound::Pick;
+                        jumps += e.sound == Sound::Jump;
+                    }
+                    r.sounds.clear();
+                }
+                assert(r.ended && r.k[0].lap == 3 && r.finishTime > 85 && r.finishTime < 190);
+                auto order = r.order();
+                for (int n = 0; n < 8; n++) {
+                    assert(r.position(order[n]) == n + 1);
+                    assert(r.k[n].s > t.length && std::isfinite(r.k[n].speed));
+                }
+                float time = r.timer;
+                r.tick(tick, {0, 1});
+                assert(r.ended && r.timer == time && r.position() >= 1 && r.position() <= pilots);
+                assert(fabsf(r.splits[0] + r.splits[1] + r.splits[2] - r.finishTime) < .01f);
+                totalItems += pickups;
+                positions[difficulty] += r.position();
+                minTime = std::min(minTime, r.finishTime);
+                maxTime = std::max(maxTime, r.finishTime);
+                tests++;
+            }
+        }
+    }
+    assert(jumps >= 144 && totalItems >= 144 && tests == 144);
+    assert(positions[0] < positions[1] && positions[1] < positions[2]);
+    printf("%d carreras de tres vueltas, %.1f a %.1f s. %d saltos y %d objetos. Puestos medios %.2f / %.2f / "
+           "%.2f\n",
+           tests, minTime, maxTime, jumps, totalItems, positions[0] / 48.f, positions[1] / 48.f,
+           positions[2] / 48.f);
+}
+
+void manualSteering() {
+    // Un pulso de 125 ms por decisión, con los mismos valores digitales de las flechas.
+    for (int id = 0; id < tracks; id++) {
+        Race r;
+        r.init(id, Mode::Clock, 0, 0, 0, 0, 0);
+        auto& self = r.k[0];
+        auto& t = r.track;
+        for (int frame = 0; frame < 192 * 8 && !r.ended; frame++) {
+            float target = std::clamp(-self.d * .071f + t.curvature(self.s, 10) * 3.2f, -.41f, .41f);
+            float error = target - self.yaw - self.steer * .183f;
+            float turn = fabsf(error) > .135f && self.speed > 9 ? std::copysign(1.f, error) : 0;
+            for (int j = 0; j < 15; j++) {
+                r.tick(tick, {turn, 1});
+                assert(!self.bump);
+            }
+        }
+        assert(r.ended && r.timer < 160);
+        // El volante desconectado en este modo no debe trazar por sí mismo la primera curva.
+        r.init(id, Mode::Clock, 0, 0, 0, 0, 0);
+        for (int j = 0; j < 30 * 120 && !self.bump; j++)
+            r.tick(tick, {0, 1});
+        assert(self.bump);
+    }
+    // La pintura no debe cambiar la física. Dos colores, un único tiempo.
+    Race a, b;
+    a.init(6, Mode::Clock, 0, 1, 6, 3, 0);
+    b.init(6, Mode::Clock, 0, 1, 6, 3, 6);
+    while (!a.ended && a.timer < 180) {
+        a.tick(tick, {0, 1});
+        b.tick(tick, {0, 1});
+        assert(a.k[0].s == b.k[0].s && a.k[0].speed == b.k[0].speed);
+    }
+    assert(a.ended && b.ended && a.finishTime == b.finishTime);
+    puts("Volante sin asistencia en ocho pistas y prestaciones idénticas con las pinturas.");
+}
+
+void itemRules() {
+    Race r;
+    r.init(0, Mode::Quick, 1, 2, 2, 4, 0);
+    r.start = 0;
+    auto& p = r.k[0];
+    auto& other = r.k[1];
+    p.s = 0;
+    p.speed = 23;
+    other.s = 6;
+    other.d = p.d;
+    for (int i = 2; i < pilots; i++)
+        r.k[i].s = 320 + 15 * i;
+    p.item = Boost;
+    r.activate(0);
+    assert(!p.item && p.boost > 2);
+    p.item = Shield;
+    r.activate(0);
+    r.impact(0);
+    assert(!p.spin && !p.shield && p.safe);
+    p.safe = 0;
+    r.impact(0);
+    assert(p.spin > 0 && !p.boost && p.safe > 2);
+    float v = p.speed;
+    r.impact(0);
+    assert(p.speed == v);
+    r.recover();
+    assert(p.safe > 0 && !p.spin && !p.d && p.speed <= 8.f);
+    p.item = Tomato;
+    other.d = 0;
+    r.activate(0);
+    assert(r.shots.size() == 1 && r.shots[0].to == 1);
+    for (int i = 0; i < 20; i++)
+        r.tick(tick, {0, 1});
+    assert(other.spin > 0 && r.shots.empty());
+    p.item = Oil;
+    r.activate(0);
+    assert(r.oil.size() == 1);
+    other.s = r.oil[0].s;
+    other.d = p.d;
+    other.spin = other.safe = 0;
+    r.tick(tick, {0, 1});
+    assert(other.spin > 0 && r.oil.empty());
+    p.item = Magnet;
+    r.activate(0);
+    other.s = p.s + 45;
+    r.tick(tick, {0, 1});
+    assert(p.magnet > 0 && p.dodge == 10);
+    p.item = Horn;
+    other.s = p.s - 8;
+    other.spin = other.safe = 0;
+    r.shots.push_back({p.s - 9, p.d, 1, 1, 0});
+    r.activate(0);
+    assert(p.horn > 0 && other.spin > 0 && !r.shots[0].life);
+    int catchup[2]{};
+    for (int i = 0; i < 2; ++i)
+        for (int j = 0; j < 8000; ++j) {
+            auto item = r.pick(i ? 8 : 1);
+            catchup[i] += (item == Magnet || item == Boost);
+        }
+    assert(catchup[1] > 2 * catchup[0]);
+    puts("Seis objetos, reparto por puesto, defensa, invulnerabilidad y recolocación comprobados.");
+}
+
+void checkButtons(const Game& g) {
+    auto& screen = g.screen;
+    assert(!g.buttons.empty());
+    for (auto& b : g.buttons) {
+        if (b.pos.x - b.half.x < screen.L - .05f || b.pos.x + b.half.x > screen.R + .05f ||
+            b.pos.z - b.half.z < screen.T - .05f || b.pos.z + b.half.z > screen.B + .05f) {
+            fprintf(stderr, "Botón %d fuera de zona segura, pantalla %d, %d x %d\n", int(b.act), int(g.page),
+                    screen.width, screen.height);
+            abort();
+        }
+        for (const auto& hit : g.buttons) {
+            if (hit.act == b.act && hit.value == b.value)
+                continue;
+            assert(!hit.contains(b.pos));
+        }
+    }
+    for (auto point : g.ui.points)
+        assert(std::isfinite(point.x) && std::isfinite(point.y));
+}
+void interfaceTests() {
+    int displays[][6] = {{1280, 720, 0, 0, 0, 0}, {960, 480, 0, 0, 0, 0},    {2400, 1080, 110, 16, 0, 28},
+                         {1024, 768, 0, 0, 0, 0}, {800, 480, 38, 64, 18, 0}, {2520, 1080, 0, 150, 0, 0},
+                         {720, 1016, 0, 0, 0, 40}};
+    for (auto& d : displays) {
+        Screen s;
+        s.size(d[0], d[1], d[2], d[3], d[4], d[5]);
+        Game g;
+        g.init();
+        g.resize(s);
+        checkButtons(g);
+        assert(g.back());
+        tap(g, Act::Garage);
+        checkButtons(g);
+        for (int i = 0; i < 8; i++) {
+            tap(g, Act::Choose, i);
+            for (int j = 0; j < cars; j++) {
+                tap(g, Act::Model, j);
+                assert(g.profile.chosen.driver == i && g.profile.chosen.car == j);
+            }
+        }
+        tap(g, Act::Paint, 2);
+        tap(g, Act::Paint, 7);
+        assert(g.blockedPaint == 7 && g.profile.chosen.finish == 2);
+        finger(g, 0, 0, Act::Rotate);
+        auto p = center(g, Act::Rotate);
+        g.touch(2, 0, p.x - 112, p.z + 47);
+        g.touch(1, 0, p.x - 112, p.z + 47);
+        assert(g.spin > 1);
+        tap(g, Act::Back, 1);
+        assert(g.page == Page::Home);
+        tap(g, Act::Records);
+        checkButtons(g);
+        assert(!g.back());
+        tap(g, Act::Options);
+        checkButtons(g);
+        tap(g, Act::Aid, 1);
+        for (auto a : {Act::Automatic, Act::Music, Act::Sound, Act::Ghost})
+            tap(g, a);
+        auto& user = g.profile;
+        assert(!user.automatic && !user.sound && !user.music && !user.ghost && user.aid == 1);
+        auto save = user.save();
+        Profile read;
+        assert(read.load(save) && read.save() == save);
+        tap(g, Act::Back);
+        tap(g, Act::Play);
+        checkButtons(g);
+        tap(g, Act::PickMode, 0);
+        checkButtons(g);
+        for (int i = 0; i < 8; i++) {
+            tap(g, Act::Track, i);
+            assert(user.route == i && g.preview.id == i);
+        }
+        tap(g, Act::Level, 2);
+        tap(g, Act::Garage);
+        tap(g, Act::Back);
+        assert(g.page == Page::Pick);
+        tap(g, Act::Start);
+        assert(g.page == Page::Learn && g.lesson == 0);
+        for (int j = 0; j < 3; j++) {
+            assert(g.lesson == j);
+            checkButtons(g);
+            tap(g, Act::Next);
+        }
+        assert(!user.tutorial && g.page == Page::Intro && g.race.level == 2 && g.race.track.id == 7);
+        checkButtons(g);
+        waitFor(g, introDuration + .1f);
+        assert(g.page == Page::Running && g.race.start > 3 && !g.race.timer);
+        checkButtons(g);
+        auto& r = g.race;
+        auto& k = r.k[0];
+        assert(k.car == 5 && k.driver == 7 && k.paint == 2);
+        waitFor(g, 4);
+        assert(!k.speed && !r.start);
+        finger(g, 0, 0, Act::Gas);
+        waitFor(g, 2);
+        assert(k.speed > 10);
+        finger(g, 1, 0, Act::Left);
+        finger(g, 0, 2, Act::Drift);
+        assert(g.control().turn < 0 && g.control().drift && g.control().gas);
+        waitFor(g, .56f);
+        assert(k.drift > .46f);
+        finger(g, 1, 2, Act::Right);
+        finger(g, 0, 1, Act::Drift);
+        assert(g.control().turn > 0 && !g.control().drift);
+        g.step(tick);
+        assert(k.boost > .6f);
+        finger(g, 0, 0, Act::Brake);
+        g.step(.1f);
+        assert(!k.boost);
+        g.touch(3, 0, 0, 0);
+        assert(!g.control().turn && !g.control().brake && !g.control().gas);
+        g.touch(0, -1, NAN, INFINITY);
+        g.touch(0, 32, NAN, INFINITY);
+        g.touch(0, 11, NAN, INFINITY);
+        k.item = Shield;
+        k.take = .23f;
+        k.spin = 0;
+        tap(g, Act::Use);
+        g.step(.02f);
+        assert(k.item == Shield && g.useTap);
+        waitFor(g, .3f);
+        assert(k.shield > 6 && !k.item);
+        finger(g, 1, 0, Act::Right);
+        tap(g, Act::Pause);
+        assert(g.page == Page::Pause && !g.control().turn);
+        float timer = r.timer;
+        waitFor(g, 3);
+        assert(r.timer == timer);
+        checkButtons(g);
+        tap(g, Act::Options);
+        tap(g, Act::Automatic);
+        tap(g, Act::Aid, 2);
+        tap(g, Act::Back);
+        assert(g.page == Page::Pause && r.aid == 2);
+        tap(g, Act::Recover);
+        checkButtons(g);
+        assert(!k.d && g.resumeTime > 1);
+        waitFor(g, 2);
+        assert(g.page == Page::Running && r.timer > timer);
+        assert(!g.back() && g.page == Page::Pause);
+        tap(g, Act::Reset);
+        assert(r.timer == 0 && r.start > 3 && g.page == Page::Running);
+        g.pause();
+        tap(g, Act::Retire);
+        checkButtons(g);
+        tap(g, Act::Back);
+        assert(g.page == Page::Pause);
+        tap(g, Act::Retire);
+        tap(g, Act::Confirm);
+        assert(g.page == Page::Home);
+        tap(g, Act::Learn);
+        tap(g, Act::Skip);
+        assert(g.page == Page::Home);
+    }
+    puts("Siete formatos, márgenes seguros, 48 combinaciones, multitáctil, derrape, manual, pausa y vuelta "
+         "al menú comprobados.");
+}
+
+void cupsAndMedals() {
+    Profile saved;
+    saved.tutorial = false;
+    saved.skill = 0;
+    saved.chosen = {7, 2, 2};
+    for (int round = 0; round < 4; round++)
+        for (int cup = 0; cup < 2; ++cup) {
+            Game g;
+            g.init(saved.save());
+            tap(g, Act::Play);
+            tap(g, Act::PickMode, int(Mode::Cup));
+            tap(g, Act::Cup, cup);
+            checkButtons(g);
+            auto& series = g.profile.cup[cup];
+            assert(series.next == round);
+            if (!round)
+                tap(g, Act::Start);
+            else {
+                tap(g, Act::Garage);
+                tap(g, Act::Choose, 1);
+                tap(g, Act::Model, 3);
+                tap(g, Act::Back);
+                tap(g, Act::Level, 2);
+                tap(g, Act::Start);
+                assert(g.page == Page::Replace);
+                checkButtons(g);
+                tap(g, Act::Back);
+                tap(g, Act::ResumeCup);
+            }
+            assert(g.page == Page::Intro && g.race.level == 0 && g.race.track.id == cup * 4 + round);
+            tap(g, Act::Grid);
+            assert(g.race.k[0].driver == 7 && g.race.k[0].car == 2 && g.race.k[0].paint == 2);
+            if (round == 2) {
+                waitFor(g, 6);
+                g.pause();
+                tap(g, Act::Retire);
+                tap(g, Act::Confirm);
+                assert(series.next == round && g.page == Page::Home);
+                tap(g, Act::Play);
+                tap(g, Act::PickMode, int(Mode::Cup));
+                tap(g, Act::ResumeCup);
+                tap(g, Act::Grid);
+            }
+            reachFinish(g);
+            checkButtons(g);
+            assert(series.next == round + 1);
+            assert(std::accumulate(series.scores.begin(), series.scores.end(), 0) == 58 * (round + 1));
+            assert(std::accumulate(series.first.begin(), series.first.end(), 0) == round + 1);
+            assert(series.last[7] == g.race.position() &&
+                   g.profile.podium[4 * cup + round] == g.race.position());
+            tap(g, Act::Places);
+            checkButtons(g);
+            assert(g.page == Page::Standings);
+            assert(saved.load(g.profile.save()));
+            tap(g, Act::NextRound);
+            if (round == 3) {
+                assert(saved.cup[cup].next == 0);
+                assert(g.page == Page::Home && saved.trophies[cup][0] == 1);
+            } else
+                assert(g.page == Page::Intro && g.race.track.id == 4 * cup + round + 1);
+        }
+    assert(saved.unlocked(4) && saved.unlocked(6) && saved.unlocked(7) && !saved.unlocked(5));
+    Cup tie;
+    tie.scores = {13, 21, 21, 21, 9, 7, 5, 3};
+    tie.first = {0, 0, 1, 1, 0, 0, 0, 0};
+    tie.last = {8, 1, 4, 3, 7, 6, 5, 2};
+    auto ids = tie.standings();
+    assert(ids[0] == 3 && ids[1] == 2 && ids[2] == 1);
+    puts("Dos copas completas alternadas con cierres, puntos, desempates, trofeos, pinturas y reanudación "
+         "comprobados.");
+}
+void ghostsAndData() {
+    Profile saved;
+    saved.tutorial = false;
+    for (int id = 0; id < tracks; id++) {
+        Game g;
+        g.init(saved.save());
+        tap(g, Act::Garage);
+        tap(g, Act::Choose, id);
+        tap(g, Act::Model, id % 6);
+        tap(g, Act::Back);
+        tap(g, Act::Play);
+        tap(g, Act::PickMode, int(Mode::Clock));
+        tap(g, Act::Track, id);
+        tap(g, Act::Start);
+        tap(g, Act::Grid);
+        assert(g.race.count == 1 && g.previousBest == 0 && !g.find(Act::Use));
+        checkButtons(g);
+        reachFinish(g);
+        checkButtons(g);
+        assert(g.record && g.newPaint == (id ? -1 : 5) && g.profile.wins == 0);
+        auto& current = g.profile.best[id];
+        assert(!g.race.k[0].item && g.race.oil.empty() && g.race.shots.empty());
+        auto bytes = g.profile.save();
+        assert(saved.load(bytes));
+        auto& loaded = saved.best[id];
+        assert(fabsf(loaded.time - current.time) < .001f && loaded.driver == id && loaded.car == id % 6);
+        assert(loaded.data.size() > 970 && loaded.data.size() == current.data.size());
+        for (float t = 0; t < loaded.time; t += .037f) {
+            auto a = current.get(t), b = loaded.get(t);
+            assert(fabsf(a.s - b.s) < .011f && fabsf(a.d - b.d) < .011f && fabsf(a.h - b.h) < .02f &&
+                   fabsf(a.yaw - b.yaw) < .002f);
+        }
+        assert(loaded.get(-1).s == 0 && loaded.get(2000).s >= 3 * g.race.track.length - .011f);
+        tap(g, Act::Replay);
+        assert(g.previousBest == loaded.time || fabsf(g.previousBest - loaded.time) < .001f);
+        finger(g, 0, 0, Act::Brake);
+        waitFor(g, 4);
+        finger(g, 0, 1, Act::Brake);
+        reachFinish(g);
+        assert(!g.record && current.time < g.race.finishTime);
+    }
+    auto bytes = saved.save();
+    Profile p;
+    assert(p.load(bytes));
+    for (auto at : {size_t(0), size_t(4), size_t(18), bytes.size() / 2, bytes.size() - 1}) {
+        auto bad = bytes;
+        bad[at] ^= 127;
+        assert(!p.load(bad));
+        bad.resize(at);
+        assert(!p.load(bad));
+    }
+    auto corrupted = bytes;
+    corrupted[4] = 8;
+    auto crc = crc32(0, corrupted.data(), corrupted.size() - 4);
+    for (int j = 0; j < 4; j++)
+        corrupted[corrupted.size() - 4 + j] = (crc >> (j * 8)) & 255;
+    assert(!p.load(corrupted));
+    assert(!p.load(vector<uint8_t>(1300001)));
+    assert(p.best[7].time == saved.best[7].time && p.chosen.driver == 7);
+    printf("8 contrarrelojes con fantasma y 8 repeticiones más lentas, %zu bytes. Guardados dañados "
+           "rechazados.\n",
+           bytes.size());
+}
+void audioTest() {
+    Mixer mix;
+    Game g;
+    g.init();
+    array<int16_t, 12000> pcm;
+    auto render = [&]() {
+        mix.sync(g);
+        mix.produce(pcm.data(), pcm.size());
+        int peak = 0;
+        for (auto v : pcm)
+            peak = std::max(peak, std::abs(int(v)));
+        return peak;
+    };
+    assert(render() > 500);
+    g.profile.sound = g.profile.music = false;
+    assert(render() == 0);
+    g.profile.sound = true;
+    for (int j = 0; j < int(Sound::Count); j++) {
+        mix.silence();
+        g.effect(Sound(j));
+        assert(render() > 300);
+    }
+    std::set<unsigned long> tunes;
+    g.profile.sound = false;
+    g.profile.music = true;
+    for (int i = 0; i < 8; i++) {
+        mix.silence();
+        g.select(i);
+        g.begin(false);
+        assert(render() > 500);
+        tunes.insert(crc32(0, reinterpret_cast<uint8_t*>(pcm.data()), sizeof(pcm)));
+    }
+    assert(tunes.size() == 8);
+    g.profile.sound = true;
+    for (int j = 0; j < 200; j++)
+        g.effect(Sound::Hit, 8);
+    assert(render() > 500);
+    puts("Música de las ocho zonas, efectos del mezclador, saturación y silencio comprobados.");
+}
+} // namespace
+int main() {
+    setbuf(stdout, nullptr);
+    itemRules();
+    manualSteering();
+    interfaceTests();
+    cupsAndMedals();
+    ghostsAndData();
+    audioTest();
+    raceMatrix();
+    puts("Pruebas del motor superadas.");
+}

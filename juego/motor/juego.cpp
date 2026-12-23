@@ -79,7 +79,7 @@ void Game::begin(bool tutorial) {
     lesson = 0;
     accumulator = resumeTime = 0;
     dirty = true;
-    change(tutorial && profile.tutorial ? Page::Learn : Page::Running);
+    change(tutorial ? (profile.tutorial ? Page::Learn : Page::Intro) : Page::Running);
 }
 void Game::restart() {
     if (mode == Mode::Cup && race.ended) {
@@ -124,7 +124,7 @@ void Game::finish() {
     change(Page::Finish);
 }
 void Game::pause() {
-    if (page == Page::Running) {
+    if (page == Page::Running || page == Page::Intro) {
         resumeTime = 0;
         change(Page::Pause);
     }
@@ -147,6 +147,7 @@ void Game::action(Act a, int v) {
             switch (page) {
                 case Page::Home:
                     break;
+                case Page::Intro:
                 case Page::Running:
                     pause();
                     break;
@@ -201,7 +202,7 @@ void Game::action(Act a, int v) {
         case Act::PickMode:
             mode = Mode(v);
             if (mode == Mode::Cup) {
-                select(cupId * 4);
+                select(cupId * 4 + p.cup[cupId].next % 4);
                 change(Page::Cups);
             } else
                 change(Page::Pick);
@@ -211,7 +212,7 @@ void Game::action(Act a, int v) {
             break;
         case Act::Cup:
             cupId = v;
-            select(v * 4);
+            select(v * 4 + p.cup[v].next % 4);
             break;
         case Act::Level:
             p.skill = v;
@@ -230,6 +231,7 @@ void Game::action(Act a, int v) {
             break;
         case Act::Choose:
             p.chosen.driver = v;
+            since = 0;
             blockedPaint = -1;
             dirty = true;
             spin = 0;
@@ -275,7 +277,10 @@ void Game::action(Act a, int v) {
         case Act::Skip:
             p.tutorial = false;
             dirty = true;
-            change(fromRace ? Page::Running : Page::Home);
+            change(fromRace ? Page::Intro : Page::Home);
+            break;
+        case Act::Grid:
+            change(Page::Running);
             break;
         case Act::Next:
             if (++lesson > 2)
@@ -315,7 +320,7 @@ void Game::action(Act a, int v) {
             break;
         case Act::NextRound:
             if (p.cup[cupId].next < 4)
-                begin(false);
+                begin();
             else
                 change(Page::Home);
             break;
@@ -384,6 +389,11 @@ void Game::step(float dt) {
     dt = std::clamp(dt, 0.f, .2f);
     time += dt;
     since += dt;
+    if (page == Page::Intro) {
+        if (since >= introDuration)
+            change(Page::Running);
+        return;
+    }
     if (page == Page::Garage && !held(Act::Rotate)) {
         spin = wrap(spin + dt * spinRate);
         spinRate *= expf(-4.81f * dt);
@@ -399,7 +409,8 @@ void Game::step(float dt) {
     while (accumulator >= tick && !race.ended) {
         race.tick(tick, control());
         accumulator -= tick;
-        useTap = false;
+        const auto& player = race.k[0];
+        useTap = useTap && player.item != None && player.take > 0;
     }
     for (auto e : race.sounds)
         effect(e.sound, e.power);
@@ -408,9 +419,9 @@ void Game::step(float dt) {
         finish();
 }
 bool Game::runningScene() const {
-    return page == Page::Running || page == Page::Pause || page == Page::Retire || page == Page::Finish ||
-           page == Page::Standings || (page == Page::Options && settingsParent == Page::Pause) ||
-           (page == Page::Learn && fromRace);
+    return page == Page::Intro || page == Page::Running || page == Page::Pause || page == Page::Retire ||
+           page == Page::Finish || page == Page::Standings ||
+           (page == Page::Options && settingsParent == Page::Pause) || (page == Page::Learn && fromRace);
 }
 int Game::targetScene() const {
     if (runningScene())

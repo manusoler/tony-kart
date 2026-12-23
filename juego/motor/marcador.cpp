@@ -47,6 +47,26 @@ void Paint::badge(Item it, float x, float y, float a) {
             break;
     }
 }
+void Paint::intro() {
+    auto& track = g.race.track;
+    auto& route = routes[track.id];
+    float k = sat(g.since / introDuration);
+    gradient(s.w * .5f, s.h - 85, s.w, 381, night, 0, 226);
+    float start = l + 54 - (1 - smooth(g.since / .38f)) * 40;
+    float center = start + 75;
+    round(center, b - 95, 159, 126, 22, night, 218);
+    map(track, center, b - 95, 118, 86, false);
+    string category = g.mode == Mode::Cup
+                          ? string(cups[g.cupId]) + "  ·  " + number(track.id % 4 + 1) + " / 4"
+                          : kart::modes[int(g.mode)];
+    float width = w - 524;
+    label(start + 185, b - 151, category, 25, lemon, width, 0);
+    label(start + 185, b - 96, route.name, 54, white, width, 0);
+    label(start + 185, b - 43, route.zone, 26, cyan, width, 0);
+    button(Act::Grid, r - 135, b - 78, 208, 69, "Saltar", false, 0, 29);
+    if (k > .0001f)
+        rect(s.w * .5f * k, s.h - 3, s.w * k, 6, cyan);
+}
 void Paint::race() {
     auto& run = g.race;
     auto& driver = run.k[0];
@@ -149,10 +169,11 @@ void Paint::race() {
                          : driver.magnet  ? driver.magnet / 4.8f
                                           : 1;
         Color col = driver.drift >= 1.35f ? 0xff67cc : driver.boost ? lemon : cyan;
-        round(cx, bottom - 72, 165, 49, 14, night, 218);
-        label(cx, bottom - 78, tag, 21, col, 143);
+        float statusX = cx - 166;
+        round(statusX, bottom - 13, 153, 49, 14, night, 218);
+        label(statusX, bottom - 19, tag, 21, col, 143);
         if (progress > .002f)
-            round(cx - 66 * (1 - progress), bottom - 57, 132 * progress, 5, 2, col);
+            round(statusX - 66 * (1 - progress), bottom + 2, 132 * progress, 5, 2, col);
     }
     if (run.alert)
         bold(cx, top + 142, "¡Tomate!", 34, lemon);

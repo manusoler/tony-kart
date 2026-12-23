@@ -11,6 +11,7 @@ enum class Page {
     Options,
     Records,
     Learn,
+    Intro,
     Running,
     Pause,
     Finish,
@@ -42,6 +43,7 @@ enum class Act {
     Aid,
     Ghost,
     Skip,
+    Grid,
     Next,
     Pause,
     Resume,
@@ -111,6 +113,7 @@ class Game {
     void finish();
     void layout();
     void draw();
+    void sceneIntro();
     void sceneRace();
     void sceneMenu();
     bool initGraphics(Render& renderer);

@@ -194,7 +194,7 @@ void Mixer::produce(int16_t* samples, int count) {
             }
         lastNoise = noise;
         float out = (sfx || song) ? sample * 1.56f : 0;
-        samples[j] = int16_t(31200.f * out / (1 + .85f * fabsf(out)));
+        samples[j] = int16_t(std::clamp(31200.f * out / (1 + .85f * fabsf(out)), -32767.f, 32767.f));
     }
 }
 } // namespace kart

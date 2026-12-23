@@ -2,6 +2,7 @@
 #include "base.h"
 namespace kart {
 constexpr int pilots = 8, cars = 6, tracks = 8, laps = 3;
+constexpr float introDuration = 3.65f;
 struct Driver {
     const char* name;
     Color suit, trim;
@@ -39,6 +40,26 @@ struct Route {
     Color accent;
     float length, dusk;
 };
+// Balizas de orientación. El letrero físico y la cámara comparten la misma referencia.
+struct Place {
+    float s, side;
+    const char* name;
+};
+constexpr Place places[tracks][4] = {
+    {{47, 1, "Paseo marítimo"},
+     {111, -1, "Maestro Padilla"},
+     {243, 1, "Nueva Almería"},
+     {912, 1, "El Zapillo"}},
+    {{34, 1, "Cable Inglés"}, {207, 1, "Almadrabillas"}, {510, -1, "Estación"}, {918, -1, "Las vías"}},
+    {{51, -1, "Dársena"}, {154, 1, "Faro de Poniente"}, {703, 1, "San Telmo"}, {1020, 1, "El Puerto"}},
+    {{52, 1, "Feria de Almería"}, {118, -1, "La noria"}, {352, -1, "Estadio"}, {798, 1, "Las casetas"}},
+    {{85, 1, "Puerta Purchena"},
+     {474, -1, "Plaza Vieja"},
+     {574, 1, "Ayuntamiento"},
+     {983, -1, "Paseo de Almería"}},
+    {{28, -1, "Catedral"}, {101, -1, "Portocarrero"}, {466, 1, "Almedina"}, {692, 1, "La Alcazaba"}},
+    {{70, -1, "San Roque"}, {380, 1, "La Chanca"}, {574, 1, "Las cuevas"}, {1067, 1, "Pescadería"}},
+    {{50, -1, "Alcazaba"}, {234, 1, "La subida"}, {500, -1, "La Hoya"}, {794, 1, "San Cristóbal"}}};
 constexpr Route routes[tracks] = {
     {"El Zapillo", "Paseo marítimo · Nueva Almería", "Abre la curva junto al mar", 0x05c5df, 1020, 0},
     {"Cable Inglés", "Almadrabillas · Estación", "Pasa bajo los arcos de hierro", 0xf57338, 1080, .26f},

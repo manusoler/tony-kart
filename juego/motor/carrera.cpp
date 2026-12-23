@@ -284,7 +284,11 @@ void Race::advance(int i, Drive in, float dt) {
     float top = 25.3f + (spec.top - 7) * .78f;
     float accel = 9.6f + (spec.acc - 7) * .97f;
     float grip = spec.grip * .068f + .54f;
-    float maxSpeed = top * in.gas;
+    // La asistencia alta reduce el gas en los virajes cerrados si soltamos el volante.
+    // Conducir hacia el vértice, escoger un carril y cargar el derrape recupera el ritmo.
+    float corner = i || aid < 2 ? 0.f : track.curvature(r.s + 4, 17);
+    float automatic = sat(1 - std::copysign(1.f, corner) * in.turn);
+    float maxSpeed = top * in.gas * (1 - .128f * smooth((fabsf(corner) - .009f) * 55) * automatic);
     if (r.spin > 0)
         maxSpeed = r.speed * .965f;
     if (r.boost > 0)
@@ -300,9 +304,9 @@ void Race::advance(int i, Drive in, float dt) {
     const float sn = std::clamp(r.speed / 26.f, 0.f, 1.45f);
     const float rate = dt * (r.boost > 0 ? 26.f : r.magnet > 0 ? 18.f : accel);
     r.speed = approach(r.speed, maxSpeed, r.speed < maxSpeed ? rate : (in.brake ? 27.f : 8.f) * dt);
-    r.speed = std::clamp(r.speed - dt * road.grade * 6.f, 0.f, 42.f);
+    r.speed = std::clamp(r.speed - (r.speed > 0 ? dt * road.grade * 6.f : 0.f), 0.f, 42.f);
     r.steer = mix(r.steer, in.turn, follow(11, dt));
-    float assist = i ? 1.f : aid == 2 ? .96f : aid == 1 ? .68f : .2f;
+    float assist = i ? 1.f : aid == 2 ? .96f : aid == 1 ? .52f : 0.f;
     float curve = road.curve * r.speed;
     float driveAngle = r.steer * (drift ? .78f : .59f) * grip;
     float limit = track.width(r.s, r.d) - 1;
@@ -316,8 +320,17 @@ void Race::advance(int i, Drive in, float dt) {
             driveAngle *= 1 - assist * edge;
         driveAngle -= std::copysign(.28f, r.d) * edge * assist;
     }
-    float inertia = follow((drift ? 5.8f : 8.8f) * grip * (r.height > .1f ? .54f : 1), dt);
-    r.yaw = mix(r.yaw, driveAngle, inertia) - curve * (1 - assist) * dt;
+    float contact = grip * (r.height > .1f ? .54f : 1);
+    if (!i && !aid) {
+        // Sin asistencia solo el volante modifica el rumbo en coordenadas del mundo.
+        // Restamos la rotación del eje local al avanzar por una curva.
+        float yawRate = (drift ? 1.96f : 1.68f) * sat(r.speed / 11) * r.steer * contact;
+        r.yaw += yawRate * dt;
+    } else {
+        float steerRate = !i && aid == 1 ? 4.38f : 8.8f;
+        float inertia = follow(steerRate * (drift ? .68f : 1.f) * contact, dt);
+        r.yaw = mix(r.yaw, driveAngle, inertia) - curve * (1 - assist) * dt;
+    }
     r.yaw = std::clamp(r.yaw, -1.05f, 1.05f);
     r.slip = mix(r.slip, drift ? .42f * r.steer : 0, follow(8, dt));
     r.lean = mix(r.lean, (r.yaw * .72f + curve * .28f) * sn, follow(6, dt));
@@ -327,6 +340,8 @@ void Race::advance(int i, Drive in, float dt) {
     float delta = pace * dt * cosf(r.yaw) / std::clamp(1 - road.curve * r.d, .62f, 1.36f);
     r.s += delta;
     r.d += r.speed * dt * sinf(r.yaw);
+    if (!i && !aid)
+        r.yaw = std::clamp(r.yaw - wrap(track.get(r.s).yaw - road.yaw), -1.05f, 1.05f);
     float local = track.local(r.s);
     float wall = track.width(r.s, r.d) - .77f;
     auto bump = [&]() {
@@ -441,7 +456,8 @@ void Race::tick(float dt, Drive input) {
             sound(Sound::Go);
         return;
     }
-    timer += dt;
+    elapsed += dt;
+    timer = float(elapsed);
     flash = std::max(0.f, flash - dt);
     lapMsg = std::max(0.f, lapMsg - dt);
     for (auto& t : cooldown)
