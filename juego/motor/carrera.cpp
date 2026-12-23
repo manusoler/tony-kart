@@ -1,0 +1,465 @@
+#include "carrera.h"
+namespace kart {
+GhostFrame Ghost::get(float t) const {
+    if (data.empty())
+        return {};
+    float at = std::clamp(t / step, 0.f, float(data.size() - 1));
+    size_t i = size_t(at);
+    const auto& a = data[i];
+    const auto& b = data[std::min(data.size() - 1, i + 1)];
+    float f = at - float(i);
+    return {mix(a.s, b.s, f), mix(a.d, b.d, f), lerpAngle(a.yaw, b.yaw, f), mix(a.h, b.h, f)};
+}
+void Race::init(int id, Mode m, int skill, int assist, int driver, int car, int paint, uint32_t seed) {
+    *this = Race{};
+    mode = m;
+    level = skill;
+    aid = assist;
+    count = m == Mode::Clock ? 1 : pilots;
+    track.create(id);
+    start = 3.35f;
+    rng.s = seed ? seed : 1;
+    array<int, pilots> ids{};
+    for (int i = 0; i < pilots; i++)
+        ids[i] = (i + driver) % pilots;
+    for (int i = pilots - 1; i > 1; --i)
+        std::swap(ids[i], ids[1 + rng.pick(i)]);
+    for (int i = 0; i < count; i++) {
+        auto& r = k[i];
+        r.driver = ids[i];
+        r.car = i ? (i + car + id) % cars : car;
+        r.paint = i ? 0 : paint;
+        int cell = pilots - 1 - i;
+        r.s = m == Mode::Clock ? 0.f : -2.6f - 4.85f * (cell / 2) - 1.04f * (cell % 2);
+        r.d = m == Mode::Clock ? 0.f : ((cell % 2) ? 2.08f : -2.08f);
+        r.target = r.d;
+        r.think = .38f + .1f * i;
+    }
+    record.driver = driver;
+    record.car = car;
+    record.paint = paint;
+    if (m == Mode::Clock)
+        record.add(k[0]);
+}
+int Race::position(int who) const {
+    int rank = 1;
+    for (int j = 0; j < count; j++) {
+        if (j == who)
+            continue;
+        if (k[who].finish > 0) {
+            if (k[j].finish > 0 && (k[j].finish < k[who].finish || (k[j].finish == k[who].finish && j < who)))
+                rank++;
+        } else if (k[j].finish > 0 || k[j].s > k[who].s || (k[j].s == k[who].s && j < who))
+            rank++;
+    }
+    return rank;
+}
+array<int, pilots> Race::order() const {
+    array<int, pilots> result{};
+    for (int i = 0; i < count; i++)
+        result[position(i) - 1] = i;
+    return result;
+}
+void Race::boost(int i, float duration) {
+    auto& r = k[i];
+    if (i == 0 && r.boost < .35f)
+        sound(Sound::Turbo);
+    r.boost = std::min(4.5f, r.boost + duration);
+    r.speed = std::max(r.speed, 12.f);
+}
+Item Race::pick(int rank) {
+    constexpr Item bags[3][12] = {
+        {Oil, Shield, Oil, Horn, Shield, Tomato, Oil, Boost, Horn, Shield, Oil, Boost},
+        {Tomato, Oil, Horn, Shield, Boost, Tomato, Horn, Magnet, Shield, Tomato, Boost, Boost},
+        {Boost, Tomato, Magnet, Horn, Boost, Magnet, Shield, Tomato, Magnet, Boost, Tomato, Boost}};
+    return bags[rank <= 2 ? 0 : rank <= 5 ? 1 : 2][rng.pick(12)];
+}
+void Race::impact(int i, float power) {
+    auto& r = k[i];
+    if (r.safe > 0 || r.finish)
+        return;
+    if (r.shield > 0) {
+        r.shield = 0;
+        r.safe = .85f;
+        if (!i)
+            sound(Sound::Block);
+        return;
+    }
+    r.spin = .61f * power;
+    r.speed *= 1 - .56f * power;
+    r.boost = r.magnet = r.drift = 0;
+    r.safe = 2.65f;
+    if (!i) {
+        flash = .17f;
+        sound(Sound::Hit);
+    }
+}
+void Race::activate(int i) {
+    auto& r = k[i];
+    if (!r.item || r.spin > 0 || r.finish > 0 || r.take > 0)
+        return;
+    switch (r.item) {
+        case Boost:
+            boost(i, 2.6f);
+            break;
+        case Shield:
+            r.shield = 6.5f;
+            if (!i)
+                sound(Sound::Block);
+            break;
+        case Tomato: {
+            int target = -1;
+            float near = 160;
+            for (int j = 0; j < count; j++)
+                if (j != i && !k[j].finish) {
+                    float ahead = track.delta(k[j].s, r.s);
+                    if (ahead > 0 && ahead < near) {
+                        target = j;
+                        near = ahead;
+                    }
+                }
+            shots.push_back({r.s + 2, r.d, 4.f, i, target});
+            if (!i)
+                sound(Sound::Fire);
+            break;
+        }
+        case Oil:
+            oil.push_back({r.s - 3.1f, r.d, 16, i});
+            if (!i)
+                sound(Sound::Fire);
+            break;
+        case Horn:
+            r.horn = .48f;
+            for (int j = 0; j < count; j++)
+                if (j != i && sq(track.delta(k[j].s, r.s)) + sq(k[j].d - r.d) < sq(13.f))
+                    impact(j, .87f);
+            for (auto& m : shots)
+                if (fabsf(track.delta(m.s, r.s)) < 14)
+                    m.life = 0;
+            if (!i) {
+                sound(Sound::Honk);
+            }
+            break;
+        case Magnet:
+            r.magnet = 4.8f;
+            if (!i)
+                sound(Sound::Magnetic);
+            break;
+        default:
+            break;
+    }
+    r.item = None;
+}
+void Race::weapons(float dt) {
+    alert = 0;
+    for (auto& m : shots) {
+        m.life -= dt;
+        if (m.life <= 0)
+            continue;
+        m.s += dt * 48;
+        if (m.to >= 0) {
+            float dist = track.delta(k[m.to].s, m.s);
+            m.d = approach(m.d, k[m.to].d, dt * 13);
+            if (m.to == 0 && dist > 0 && dist < 31)
+                alert = 1;
+            if (dist < -3)
+                m.to = -1;
+        }
+        for (int j = 0; j < count; j++)
+            if (j != m.from && fabsf(track.delta(k[j].s, m.s)) < 1.6f && fabsf(k[j].d - m.d) < 1.32f &&
+                k[j].height < 1.6f) {
+                impact(j);
+                m.life = 0;
+                break;
+            }
+    }
+    for (auto& a : oil) {
+        a.life -= dt;
+        for (int j = 0; j < count; j++)
+            if (!k[j].finish && fabsf(track.delta(k[j].s, a.s)) < 1.42f && fabsf(k[j].d - a.d) < 1.52f &&
+                k[j].height < .35f) {
+                impact(j, .88f);
+                a.life = 0;
+                break;
+            }
+    }
+    auto clear = [](auto& v) {
+        v.erase(std::remove_if(v.begin(), v.end(), [](auto& o) { return o.life <= 0; }), v.end());
+    };
+    clear(shots);
+    clear(oil);
+}
+Drive Race::bot(int i, float dt) {
+    auto& r = k[i];
+    r.think -= dt;
+    float gap = k[0].s - r.s;
+    float cur = track.curvature(r.s + 6, 21);
+    if (r.think <= 0) {
+        r.think = rng.range(.48f, 1.08f);
+        float lane = rng.range(-2.8f, 2.8f) + std::clamp(cur * 100.f, -2.5f, 2.5f);
+        float ahead = 26;
+        auto seek = [&](Feature f) {
+            float dist = track.delta(f.s, r.s);
+            if (dist > 5 && dist < ahead) {
+                lane = f.d;
+                ahead = dist;
+            }
+        };
+        if (!r.item)
+            for (int j = 0; j < 15; j++)
+                if (!cooldown[j] && fabsf(track.boxes[j].d - r.d) < 2.1f)
+                    seek(track.boxes[j]);
+        if (level > 0)
+            for (auto p : track.pads)
+                if (fabsf(p.d) < track.half)
+                    seek(p);
+        for (int j = 0; j < count; j++)
+            if (j != i) {
+                float ds = track.delta(k[j].s, r.s);
+                if (ds > 0 && ds < 9 && fabsf(lane - k[j].d) < 2.05f)
+                    lane = k[j].d + (k[j].d < 0 ? 2.7f : -2.7f);
+            }
+        for (const auto& a : oil)
+            if (level && fabsf(track.delta(a.s, r.s) - 10) < 10 && fabsf(lane - a.d) < 2)
+                lane = a.d + (a.d < 0 ? 3.f : -3.f);
+        r.target = std::clamp(lane, -track.half + 1, track.half - 1);
+    }
+    // Ciertas IA trazan el ramal, sin desplazarlas de carril de forma instantánea.
+    float ds = track.delta(r.s, track.shortcut.center);
+    float lane = r.target;
+    if (level > 0 && (r.driver + track.id) % 3 == 1 && fabsf(ds) < 50)
+        lane = track.shortcut.side * (track.half + 3.1f) * smooth((50 - fabsf(ds)) / 26);
+    float steer = std::clamp(.19f * (lane - r.d) - r.yaw * .67f, -1.f, 1.f);
+    float pace = .77f + level * .087f + .007f * i + .017f * sinf(timer * .83f + i * 4.37f);
+    pace += std::clamp(gap * .0004f, -.027f, .035f);
+    pace -= std::min(.12f, fabsf(cur) * 1.25f) * (1.27f - level * .28f);
+    bool drift = level == 2 && fabsf(cur) > .022f && r.speed > 16;
+    bool use = r.item != None && r.waiting <= 0;
+    if (r.item == Horn && r.waiting > -1.9f) {
+        use = false;
+        for (int j = 0; j < count; j++)
+            if (j != i && fabsf(track.delta(k[j].s, r.s)) < 10)
+                use = true;
+    }
+    return {steer, pace, false, drift, use};
+}
+void Race::advance(int i, Drive in, float dt) {
+    auto& r = k[i];
+    auto& spec = vehicles[r.car];
+    auto dec = [&](float& x) { x = std::max(0.f, x - dt); };
+    dec(r.boost);
+    dec(r.shield);
+    dec(r.spin);
+    dec(r.safe);
+    dec(r.horn);
+    dec(r.magnet);
+    dec(r.take);
+    dec(r.bump);
+    dec(r.spray);
+    dec(r.kick);
+    r.waiting -= dt;
+    if (in.use)
+        activate(i);
+    auto road = track.get(r.s);
+    if (r.spin > 0)
+        in = {};
+    float slipstream = 0;
+    for (int j = 0; j < count; j++)
+        if (j != i) {
+            float dist = track.delta(k[j].s, r.s);
+            if (dist > 1 && dist < (r.magnet > 0 ? 140 : 14) && (r.magnet > 0 || fabsf(r.d - k[j].d) < 1.75f))
+                slipstream = r.magnet > 0 ? 10 : 1.75f;
+        }
+    r.dodge = slipstream;
+    bool drift = in.drift && r.speed > 10 && !in.brake && fabsf(in.turn) > .08f;
+    if (drift) {
+        if (!r.drift && !i)
+            sound(Sound::Slide, .48f);
+        r.drift = std::min(2.4f, r.drift + dt);
+    } else {
+        if (r.drift >= .46f)
+            boost(i, r.drift >= 1.35f ? 1.64f : .81f);
+        r.drift = 0;
+    }
+    float top = 25.3f + (spec.top - 7) * .78f;
+    float accel = 9.6f + (spec.acc - 7) * .97f;
+    float grip = spec.grip * .068f + .54f;
+    float maxSpeed = top * in.gas;
+    if (r.spin > 0)
+        maxSpeed = r.speed * .965f;
+    if (r.boost > 0)
+        maxSpeed = top + 10.7f;
+    if (r.magnet > 0)
+        maxSpeed += 2.9f;
+    if (in.gas > 0)
+        maxSpeed += slipstream;
+    if (in.brake) {
+        r.boost = 0;
+        maxSpeed = 0;
+    }
+    const float sn = std::clamp(r.speed / 26.f, 0.f, 1.45f);
+    const float rate = dt * (r.boost > 0 ? 26.f : r.magnet > 0 ? 18.f : accel);
+    r.speed = approach(r.speed, maxSpeed, r.speed < maxSpeed ? rate : (in.brake ? 27.f : 8.f) * dt);
+    r.speed = std::clamp(r.speed - dt * road.grade * 6.f, 0.f, 42.f);
+    r.steer = mix(r.steer, in.turn, follow(11, dt));
+    float assist = i ? 1.f : aid == 2 ? .96f : aid == 1 ? .68f : .2f;
+    float curve = road.curve * r.speed;
+    float driveAngle = r.steer * (drift ? .78f : .59f) * grip;
+    float limit = track.width(r.s, r.d) - 1;
+    float edge = smooth((fabsf(r.d) - limit + 2.55f) / 2.9f);
+    if (i == 0) {
+        float center = std::clamp(r.d * .049f, -.25f, .25f);
+        driveAngle -= assist * (1 - fabsf(r.steer)) * center;
+        if (fabsf(r.d) > track.half - 1 && track.shortcut.bump(track.local(r.s)) > .69f)
+            driveAngle += assist * (1 - fabsf(r.steer)) * center;
+        if (driveAngle * r.d >= 0)
+            driveAngle *= 1 - assist * edge;
+        driveAngle -= std::copysign(.28f, r.d) * edge * assist;
+    }
+    float inertia = follow((drift ? 5.8f : 8.8f) * grip * (r.height > .1f ? .54f : 1), dt);
+    r.yaw = mix(r.yaw, driveAngle, inertia) - curve * (1 - assist) * dt;
+    r.yaw = std::clamp(r.yaw, -1.05f, 1.05f);
+    r.slip = mix(r.slip, drift ? .42f * r.steer : 0, follow(8, dt));
+    r.lean = mix(r.lean, (r.yaw * .72f + curve * .28f) * sn, follow(6, dt));
+    r.wheel = wrap(r.wheel + r.speed * dt / .34f);
+    float pace = r.speed * (1 - (drift ? .074f : .025f) * fabsf(r.steer));
+    float prev = r.s;
+    float delta = pace * dt * cosf(r.yaw) / std::clamp(1 - road.curve * r.d, .62f, 1.36f);
+    r.s += delta;
+    r.d += r.speed * dt * sinf(r.yaw);
+    float local = track.local(r.s);
+    float wall = track.width(r.s, r.d) - .77f;
+    auto bump = [&]() {
+        if (!r.bump) {
+            r.speed *= .65f;
+            r.bump = .60f;
+            if (i == 0)
+                sound(Sound::Hit, .64f);
+        }
+        r.yaw *= -.34f;
+    };
+    if (fabsf(r.d) > wall) {
+        r.d = std::copysign(wall, r.d);
+        bump();
+    }
+    if (track.shortcut.divider(local) && fabsf(r.d - track.shortcut.side * track.half) < 1.02f) {
+        r.d = track.shortcut.side * (track.half + (fabsf(r.d) > track.half ? 1.03f : -1.03f));
+        bump();
+    }
+    // Una rampa incluye aproximación, borde y trayectoria balística. La altura es relativa a la pista.
+    if (r.height > 0 || r.up > 0) {
+        r.up -= dt * 17.f;
+        r.height += dt * r.up;
+        r.air += dt;
+        if (r.height <= 0) {
+            r.height = 0;
+            r.up = 0;
+            r.kick = .27f;
+            if (!i)
+                sound(Sound::Land);
+            if (r.air > .48f)
+                boost(i, .56f);
+            r.air = 0;
+        }
+    }
+    if (!r.finish) {
+        for (auto f : track.jumps)
+            if (fabsf(r.d - f.d) < f.half && local >= f.s && local - f.s < delta) {
+                r.height = 1.02f;
+                r.up = std::min(7.5f, r.speed * .231f);
+                r.air = 0;
+                if (!i)
+                    sound(Sound::Jump);
+            }
+        for (auto f : track.pads)
+            if (fabsf(r.d - f.d) < f.half && local >= f.s && local - f.s < delta)
+                boost(i, 1.34f);
+        if (mode != Mode::Clock && !r.item && r.height < 1.52f) {
+            for (int j = 0; j < 15; j++)
+                if (!cooldown[j] && fabsf(r.d - track.boxes[j].d) < track.boxes[j].half &&
+                    fabsf(local - track.boxes[j].s) < 1.36f) {
+                    cooldown[j] = 1.72f;
+                    r.item = pick(position(i));
+                    r.waiting = rng.range(.55f, 1.96f);
+                    r.take = .36f;
+                    if (!i) {
+                        sound(Sound::Pick);
+                    }
+                    break;
+                }
+        }
+        if (r.s >= track.length * (1 + r.lap)) {
+            float time = timer - dt * sat((r.s - track.length * (1 + r.lap)) / std::max(.00001f, r.s - prev));
+            if (!i) {
+                splits[r.lap] = time - lapTime;
+                lapTime = time;
+                lapMsg = 1.88f;
+                if (r.lap + 1 < laps)
+                    sound(Sound::Lap);
+            }
+            if (++r.lap == laps)
+                r.finish = time;
+        }
+    }
+}
+void Race::separate() {
+    for (int i = 0; i < count; i++)
+        for (int j = i + 1; j < count; j++) {
+            auto& a = k[i];
+            auto& b = k[j];
+            if (a.finish || b.finish || fabsf(a.height - b.height) > 1.21f)
+                continue;
+            float ds = fabsf(track.delta(a.s, b.s)), gap = a.d - b.d;
+            if (ds >= 2.77f || fabsf(gap) >= 1.92f)
+                continue;
+            float push = std::copysign((1.92f - fabsf(gap)) * .48f * (1 - smooth((ds - 1.6f) / 1.17f)), gap);
+            a.d = std::clamp(a.d + push, -track.width(a.s, -1) + .77f, track.width(a.s, 1) - .77f);
+            b.d = std::clamp(b.d - push, -track.width(b.s, -1) + .77f, track.width(b.s, 1) - .77f);
+            if (fabsf(push) > .03f && fabsf(a.speed - b.speed) > 2) {
+                float v = (a.speed - b.speed) * .06f;
+                a.speed -= v;
+                b.speed += v;
+            }
+        }
+}
+void Race::recover() {
+    auto& r = k[0];
+    r.d = r.yaw = r.slip = r.steer = r.spin = r.height = r.up = r.air = r.drift = 0;
+    r.speed = std::min(8.f, r.speed);
+    r.safe = 1.3f;
+}
+void Race::tick(float dt, Drive input) {
+    if (ended || !(dt > 0))
+        return;
+    if (start > 0) {
+        float was = start;
+        start = std::max(0.f, start - dt);
+        for (int i = 1; i <= 3; i++)
+            if (was > i && start <= i)
+                sound(Sound::Ready);
+        if (!start)
+            sound(Sound::Go);
+        return;
+    }
+    timer += dt;
+    flash = std::max(0.f, flash - dt);
+    lapMsg = std::max(0.f, lapMsg - dt);
+    for (auto& t : cooldown)
+        t = std::max(0.f, t - dt);
+    for (int i = 0; i < count; i++)
+        advance(i, i ? bot(i, dt) : input, dt);
+    separate();
+    weapons(dt);
+    if (mode == Mode::Clock && record.data.size() < 18001 && timer >= record.data.size() * Ghost::step)
+        record.add(k[0]);
+    if (k[0].finish) {
+        finishTime = k[0].finish;
+        ended = true;
+        if (mode == Mode::Clock) {
+            record.time = finishTime;
+            record.add(k[0]);
+        }
+        sound(position() == 1 ? Sound::Win : Sound::Done);
+    }
+}
+} // namespace kart

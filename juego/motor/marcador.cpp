@@ -1,0 +1,217 @@
+#include "interfaz.h"
+namespace kart::hud {
+void Paint::badge(Item it, float x, float y, float a) {
+    auto pt = [&](float u, float v) { return V{x + u * a, y + v * a}; };
+    auto ln = [&](float u, float v, float u2, float v2, float h, Color c) {
+        line(pt(u, v), pt(u2, v2), h * a, c);
+    };
+    switch (it) {
+        case None:
+            label(x, y, "?", 1.81f * a, soft);
+            break;
+        case Boost:
+            arrow(x, y - a * .188f, 0, a * .97f, white, .291f);
+            arrow(x, y + a * .442f, 0, a * .97f, lemon, .291f);
+            break;
+        case Shield:
+            for (int j = 0; j < 10; j++) {
+                float b = TAU * j / 10;
+                ln(.69f * cosf(b), .69f * sinf(b), cosf(b), sinf(b), .108f, lemon);
+            }
+            disk(x, y, a * .602f, lemon);
+            star2(x, y, a * .431f, white);
+            break;
+        case Tomato:
+            disk(x, y + .133f * a, .811f * a, 0xff4630);
+            star2(x, y - .594f * a, a * .47f, 0x68ec61);
+            disk(x - a * .301f, y - .126f * a, .156f * a, white);
+            ln(.022f, -.619f, .122f, -.982f, .13f, mint);
+            break;
+        case Oil:
+            tri(pt(0, -.979f), pt(-.641f, .038f), pt(.672f, .041f), 0xc47bff);
+            disk(x, y + .182f * a, .68f * a, 0xc47bff);
+            ln(-.33f, .081f, -.281f, .362f, .148f, white);
+            break;
+        case Horn:
+            tri(pt(-.82f, 0), pt(.291f, -.756f), pt(.291f, .756f), lemon);
+            disk(x - .538f * a, y, .289f * a, redCoral);
+            for (float b : {-.535f, 0.f, .535f})
+                ln(.573f, b, .927f, b * 1.336f, .132f, white);
+            break;
+        case Magnet:
+            arc(x, y, a * .541f, .418f * a, PI * .5f, PI * 1.5f, 0xff427e);
+            for (float d : {-1.f, 1.f}) {
+                ln(d * .541f, .028f, d * .541f, -.601f, .416f, 0xff427e);
+                rect(x + d * .541f * a, y - .688f * a, a * .431f, .351f * a, white);
+            }
+            break;
+    }
+}
+void Paint::race() {
+    auto& run = g.race;
+    auto& driver = run.k[0];
+    auto& tr = run.track;
+    bool clock = g.mode == Mode::Clock;
+    float x0 = s.L + 27, top = s.T + 22, x1 = s.R - 27, bottom = s.B - 33;
+    gradient(s.w * .5f, top + 14, s.w, 144, night, 145, 0);
+    circle(Act::Pause, x1 - 36, top + 36, 35);
+    float h = 135;
+    round(x1 - 219, top + h * .5f, 218, h, 22, night, 190);
+    map(tr, x1 - 219, top + h * .5f, 179, 103, true);
+    if (!clock) {
+        round(x0 + 69, top + 51, 138, 102, 24, night, 218);
+        float yy = top + 52;
+        label(x0 + 47, yy, number(run.position()), 83, lemon);
+        label(x0 + 87, yy - 14, "º", 42, lemon);
+        label(x0 + 105, yy + 22, "/8", 25, white);
+    }
+    float lx = x0 + (clock ? 93 : 246);
+    round(lx, top + 30, 185, 60, 21, night, 221);
+    flag(lx - 63, top + 31, 16);
+    label(lx + 18, top + 31, "Vuelta " + number(std::min(laps, driver.lap + 1)) + "/3", 26, white, 125);
+    if (!clock) {
+        bold(lx, top + 85, routes[tr.id].name, 22, white, 204);
+    } else {
+        round(lx + 13, top + 98, 211, 52, 15, night, 206);
+        label(lx + 13, top + 98, "Mejor " + clockString(g.previousBest), 24, cyan, 191);
+    }
+    round(cx, top + 30, 211, 60, 21, night, 221);
+    label(cx, top + 30, run.timer ? clockString(run.timer) : "0:00.00", 34, white, 180);
+    if (clock && g.previousBest > 0 && p.ghost && g.previousBest > run.timer && run.timer > 1) {
+        float diff = driver.s - p.best[tr.id].get(run.timer).s;
+        int mt = int(roundf(fabsf(diff)));
+        round(cx, top + 92, 184, 43, 17, night, 193);
+        label(cx, top + 92, (diff >= 0 ? "+" : "-") + number(mt) + " m", 23, diff >= 0 ? cyan : lemon, 161);
+    }
+    auto control = [&](Act a, float x, float y, float ww, float hh, Color c, Color end, const char* name) {
+        bool active = g.held(a);
+        hot(a, x, y, ww + 5, hh + 8);
+        round(x, y + 6, ww + 5, hh + 4, 32, night, 155);
+        round(x, y, ww + 4, hh + 4, 32, white, 221);
+        round(x, y, ww, hh, 30, active ? 0x0fa6de : c, active ? 254 : 217, active ? 0x0064b3 : end);
+        if (a == Act::Left || a == Act::Right)
+            arrow(x, y, a == Act::Left ? -PI * .5f : PI * .5f, 64, white, .298f);
+        else {
+            Color fg = a == Act::Drift && !active ? navy : white;
+            if (a == Act::Gas || a == Act::Brake)
+                arrow(x, y - 16, a == Act::Gas ? 0 : PI, 39, fg, .316f);
+            if (a == Act::Drift) {
+                for (int j = -1; j < 2; j++)
+                    arc(x + j * 16, y - 35, 31, 6, .45f, 2.52f, fg, 255, 12);
+            }
+            label(x, y + hh * .251f, name, 21, fg, ww - 8);
+        }
+    };
+    float scale = std::min(1.05f, (s.R - s.L) / 1200.f);
+    float y = bottom - 64 * scale;
+    for (int j = 0; j < 2; j++)
+        control(j ? Act::Right : Act::Left, x0 + (67 + 144 * j) * scale, y, 131 * scale, 127 * scale,
+                0x254972, 0x10233e, "");
+    if (p.automatic) {
+        control(Act::Brake, x1 - 227 * scale, y + 8 * scale, 106 * scale, 111 * scale, 0xff7357, 0xec263b,
+                "FRENO");
+        control(Act::Drift, x1 - 80 * scale, y, 157 * scale, 128 * scale, 0xffeb46, 0xff9a15, "DERRAPE");
+    } else {
+        control(Act::Brake, x1 - 301 * scale, y + 7 * scale, 96 * scale, 111 * scale, 0xff7357, 0xec263b,
+                "FRENO");
+        control(Act::Drift, x1 - 181 * scale, y, 121 * scale, 127 * scale, 0xffeb46, 0xff9a15, "DERRAPE");
+        control(Act::Gas, x1 - 54 * scale, y, 106 * scale, 127 * scale, 0x11df96, 0x008f82, "GAS");
+    }
+    if (!clock) {
+        Item it = driver.item;
+        float xx = x1 - 79 * scale, yy = bottom - 218 * scale;
+        float rad = (it ? 61 : 51) * scale;
+        hot(Act::Use, xx, yy, 142 * scale, 145 * scale);
+        disk(xx, yy + 3, rad + 4, night, 159);
+        disk(xx, yy, rad + 3, it ? lemon : ice, 213);
+        disk(xx, yy, rad, it ? navy : night, it ? 246 : 174);
+        if (it)
+            arc(xx, yy, rad - 5, 4, 0, TAU, itemColors[it]);
+        badge(driver.take > 0 ? Item(1 + int(driver.take * 44) % 6) : it, xx, yy, rad * .571f);
+        if (it) {
+            float len = std::min(178.f, width(itemNames[it], 19) + 22);
+            round(xx, yy - rad - 21, len, 37, 13, night, 207);
+            label(xx, yy - rad - 21, itemNames[it], 19, lemon, len - 9);
+        }
+    }
+    round(cx, bottom - 13, 159, 47, 19, night, 207);
+    label(cx - 21, bottom - 14, number(int(driver.speed * 3.6f + .5f)), 32, white, 66);
+    label(cx + 39, bottom - 10, "km/h", 18, cyan);
+    if (driver.drift > 0 || driver.boost > 0 || driver.shield > 0 || driver.magnet > 0 || driver.dodge > 0) {
+        string tag = driver.drift    ? (driver.drift >= .46f ? "¡Suelta!" : "Derrape")
+                     : driver.boost  ? "TURBO"
+                     : driver.shield ? "Escudo"
+                     : driver.magnet ? "Imán"
+                                     : "Rebufo";
+        float progress = driver.drift > 0 ? sat(driver.drift / 1.35f)
+                         : driver.boost   ? sat(driver.boost / 2.6f)
+                         : driver.shield  ? driver.shield / 6.5f
+                         : driver.magnet  ? driver.magnet / 4.8f
+                                          : 1;
+        Color col = driver.drift >= 1.35f ? 0xff67cc : driver.boost ? lemon : cyan;
+        round(cx, bottom - 72, 165, 49, 14, night, 218);
+        label(cx, bottom - 78, tag, 21, col, 143);
+        if (progress > .002f)
+            round(cx - 66 * (1 - progress), bottom - 57, 132 * progress, 5, 2, col);
+    }
+    if (run.alert)
+        bold(cx, top + 142, "¡Tomate!", 34, lemon);
+    if (run.flash > 0)
+        rect(cx, cy, s.w, s.h, 0xff7339, int(420 * run.flash));
+    float tick = run.start > 0 ? run.start : g.resumeTime;
+    if (tick > 0 || run.timer < .702f) {
+        float n = tick <= 0 ? 0 : std::min(3.f, ceilf(tick));
+        float y = cy - 87;
+        round(cx, y, 215, 113, 36, night, 191);
+        if (n)
+            label(cx, y, number(int(n)), 91, lemon);
+        else
+            label(cx, y, "¡YA!", 67, cyan);
+        if (run.start > 0) {
+            for (int j = 0; j < 3; j++) {
+                disk(cx + 53 * (j - 1), y + 88, 19, night, 219);
+                disk(cx + 53 * (j - 1), y + 88, 14, (3 - n) >= j ? redCoral : slate);
+            }
+        }
+    } else if (run.lapMsg > 0) {
+        round(cx, top + 142, 335, 70, 23, night, 202);
+        label(cx, top + 142, driver.lap == 2 ? "¡Última vuelta!" : "¡Vuelta 2!", 34, lemon);
+    }
+}
+void Paint::learn() {
+    rect(cx, cy, s.w, s.h, night, 149);
+    float ww = std::min(w - 100, 844.f);
+    panel(cx, cy, ww, 512);
+    const char* title[] = {"Gira y frena", "Derrapa para ganar turbo", "Usa los objetos"};
+    const char* l1[] = {"Dirige el kart con las flechas de la izquierda.", "Mantén Derrape mientras giras.",
+                        "Pasa por una caja y toca el objeto de la derecha."};
+    const char* l2[] = {p.automatic ? "El kart acelera solo. Mantén Freno para parar."
+                                    : "Mantén Gas para acelerar y Freno para parar.",
+                        "Cuando aparezca «¡Suelta!», levanta el dedo.",
+                        "En contrarreloj solo corres contra tu mejor marca."};
+    int j = std::min(2, g.lesson);
+    label(cx, cy - 186, title[j], 42, white, ww - 68);
+    if (!j) {
+        for (int i = 0; i < 2; i++) {
+            round(cx - 135 + i * 103, cy - 77, 93, 85, 19, slate);
+            arrow(cx - 135 + i * 103, cy - 77, i ? PI * .5f : -PI * .5f, 43, white);
+        }
+        round(cx + 117, cy - 77, 112, 85, 17, redCoral);
+        label(cx + 117, cy - 77, "FRENO", 23, white);
+    } else if (j == 1) {
+        round(cx - 93, cy - 77, 189, 76, 21, lemon);
+        label(cx - 93, cy - 77, "DERRAPE", 27, navy);
+        for (int k = 0; k < 3; k++)
+            arrow(cx + 39 + k * 47, cy - 77, PI * .5f, 42, k == 2 ? cyan : mint);
+    } else
+        for (int k = 0; k < 6; k++)
+            badge(Item(k + 1), cx + (k - 2.5f) * 87, cy - 77, 33);
+    label(cx, cy + 24, l1[j], 29, white, ww - 66);
+    label(cx, cy + 71, l2[j], 27, cyan, ww - 69);
+    for (int k = 0; k < 3; k++)
+        disk(cx + 22 * (k - 1), cy + 119, 6, j == k ? lemon : slate);
+    button(Act::Skip, cx - 143, cy + 184, 222, 64, "Saltar", false, 0, 26);
+    button(Act::Next, cx + 125, cy + 184, 277, 64,
+           j == 2 ? (g.fromRace ? "¡A correr!" : "Listo") : "Siguiente", true, 0, 28);
+}
+} // namespace kart::hud
