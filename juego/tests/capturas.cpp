@@ -68,9 +68,12 @@ void capture(int w, int h, const string& folder, int layout = 0) {
     tap(g, Act::Use);
     waitFor(g, .19f);
     snap("usar");
+    // El derrape carga al entrar en la curva del auditorio, no en la recta anterior.
+    runTo(g, 132, false);
     finger(g, 0, 0, Act::Left);
     finger(g, 1, 0, Act::Drift);
-    waitFor(g, .57f);
+    waitFor(g, .62f);
+    assert(g.race.k[0].drift >= .46f);
     snap("derrape");
     finger(g, 0, 1, Act::Left);
     finger(g, 1, 1, Act::Drift);

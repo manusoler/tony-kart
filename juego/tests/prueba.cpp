@@ -273,6 +273,15 @@ void itemRules() {
         near.shots.push_back({185, lane, 1, 3, 2});
         near.tick(tick, {0, 1});
         assert((near.alert > 0) == (lane == 0));
+        int beeps = 0;
+        for (int n = 0; n < 5; n++) {
+            for (auto e : near.sounds)
+                beeps += e.sound == Sound::Warn;
+            near.sounds.clear();
+            near.tick(tick, {0, 1});
+        }
+        // El pitido suena una sola vez al aparecer el aviso.
+        assert(beeps == (lane == 0));
     }
     int catchup[2]{};
     for (int i = 0; i < 2; ++i)
@@ -325,6 +334,115 @@ void checkButtons(const Game& g) {
     }
     for (auto point : g.ui.points)
         assert(std::isfinite(point.x) && std::isfinite(point.y));
+}
+// Con teclado o mando se llega a todos los botones de cada pantalla y se puede conducir.
+void keyboard() {
+    auto reachable = [](Game& g) {
+        std::set<std::pair<int, int>> all, seen;
+        for (auto& b : g.buttons)
+            if (b.act != Act::Rotate)
+                all.insert({int(b.act), b.value});
+        g.keyFocus = true;
+        g.focusDefault();
+        vector<std::pair<int, int>> queue{{int(g.focusAct), g.focusValue}};
+        seen.insert(queue[0]);
+        while (!queue.empty()) {
+            auto at = queue.back();
+            queue.pop_back();
+            for (Key k : {Key::Left, Key::Right, Key::Up, Key::Down}) {
+                g.focusAct = Act(at.first);
+                g.focusValue = at.second;
+                g.key(k, true);
+                g.key(k, false);
+                std::pair<int, int> to{int(g.focusAct), g.focusValue};
+                if (seen.insert(to).second)
+                    queue.push_back(to);
+            }
+        }
+        if (seen != all)
+            for (auto& b : all)
+                if (!seen.count(b))
+                    fprintf(stderr, "Sin foco posible: pantalla %d, botón %d/%d\n", int(g.page), b.first,
+                            b.second);
+        assert(seen == all);
+        g.focusDefault();
+    };
+    for (V size : {V{1280, 720}, V{1024, 768}, V{1560, 720}}) {
+        Game g;
+        g.init();
+        g.resize({size.x, size.z});
+        g.profile.tutorial = false;
+        // La primera tecla solo enseña el foco. La segunda acepta «Jugar».
+        g.key(Key::Accept, true);
+        assert(g.page == Page::Home && g.keyFocus && g.focusAct == Act::Play);
+        reachable(g);
+        for (Act menu : {Act::Options, Act::Records, Act::Garage, Act::Learn}) {
+            g.action(menu);
+            reachable(g);
+            g.key(Key::Cancel, true);
+            if (g.page != Page::Home)
+                g.change(Page::Home);
+        }
+        g.profile.tutorial = false;
+        g.key(Key::Accept, true);
+        assert(g.page == Page::Modes);
+        reachable(g);
+        g.action(Act::PickMode, int(Mode::Cup));
+        reachable(g);
+        g.key(Key::Cancel, true);
+        assert(g.page == Page::Modes);
+        g.action(Act::PickMode, int(Mode::Quick));
+        reachable(g);
+        assert(g.focusAct == Act::Start);
+        g.key(Key::Accept, true);
+        assert(g.page == Page::Intro);
+        waitFor(g, introDuration + 4);
+        assert(g.page == Page::Running && !g.race.start);
+        // Conducción: flechas, derrape, freno, objeto y pausa.
+        g.key(Key::Left, true);
+        g.key(Key::Drift, true);
+        assert(g.control().turn < 0 && g.control().drift);
+        g.key(Key::Left, false);
+        g.key(Key::Right, true);
+        g.key(Key::Drift, false);
+        assert(g.control().turn > 0 && !g.control().drift);
+        g.key(Key::Cancel, true);
+        assert(g.control().brake && g.page == Page::Running);
+        g.key(Key::Cancel, false);
+        g.key(Key::Right, false);
+        g.race.k[0].item = Boost;
+        g.race.k[0].waiting = 0;
+        g.key(Key::Item, true);
+        g.key(Key::Item, false);
+        waitFor(g, .2f);
+        assert(g.race.k[0].item == None && g.race.k[0].boost > 0);
+        // Una tecla mantenida se suelta al pausar, como los dedos.
+        g.key(Key::Left, true);
+        g.key(Key::Pause, true);
+        assert(g.page == Page::Pause && !g.control().turn);
+        reachable(g);
+        assert(g.focusAct == Act::Resume);
+        g.action(Act::Reset);
+        assert(g.page == Page::Retire);
+        reachable(g);
+        assert(g.focusAct == Act::Back);
+        g.key(Key::Accept, true);
+        assert(g.page == Page::Pause);
+        g.key(Key::Pause, true);
+        assert(g.page == Page::Running);
+        // Tocar la pantalla retira el resaltado.
+        finger(g, 0, 0, Act::Left);
+        assert(!g.keyFocus);
+        finger(g, 0, 1, Act::Left);
+        g.race.k[0].s = g.race.track.length * laps - 4;
+        g.race.k[0].lap = laps - 1;
+        reachFinish(g, false);
+        g.keyFocus = true;
+        g.layout();
+        reachable(g);
+        assert(g.focusAct == Act::Replay);
+    }
+    puts("Teclado y mando: foco en todos los botones de tres formatos, conducción, objeto y pausa.");
 }
 // Los toques de conducción al cruzar la meta no deben pulsar los botones de resultados.
 void finishTaps() {
@@ -485,9 +603,33 @@ void interfaceTests() {
         finger(g, 0, 0, Act::Gas);
         waitFor(g, 2);
         assert(k.speed > 10);
+        // En la recta de salida el derrape no carga turbo, ni tampoco a contramano en una curva.
         finger(g, 1, 0, Act::Left);
         finger(g, 0, 2, Act::Drift);
         assert(g.control().turn < 0 && g.control().drift && g.control().gas);
+        assert(fabsf(r.track.curvature(k.s + 4, 17)) < driftCurve);
+        waitFor(g, .56f);
+        assert(k.drift == 0 && !k.boost);
+        // Girando hacia una curva a izquierdas sí se carga.
+        float bendAt = -1;
+        for (float at = 60; at < r.track.length - 60 && bendAt < 0; at += 1) {
+            bool left = true;
+            for (float ahead = 0; ahead <= 24; ahead += 4)
+                left = left && r.track.curvature(at + ahead + 4, 17) * g.control().turn > 2.2f * driftCurve;
+            if (left)
+                bendAt = at;
+        }
+        assert(bendAt > 0);
+        k.s = bendAt;
+        k.d = 0;
+        k.yaw = 0;
+        finger(g, 1, 2, Act::Right);
+        waitFor(g, .3f);
+        assert(k.drift == 0);
+        k.s = bendAt;
+        k.d = 0;
+        k.yaw = 0;
+        finger(g, 1, 2, Act::Left);
         waitFor(g, .56f);
         assert(k.drift > .46f);
         finger(g, 1, 2, Act::Right);
@@ -529,8 +671,29 @@ void interfaceTests() {
         waitFor(g, 2);
         assert(g.page == Page::Running && r.timer > timer);
         assert(!g.back() && g.page == Page::Pause);
+        // Reiniciar una carrera empezada pide confirmación. Dos toques seguidos no la dan.
+        waitFor(g, 5);
+        g.pause();
+        const float before = r.timer;
+        assert(before > 0);
+        V again = center(g, Act::Reset);
+        for (float dz = -42; dz <= 42; dz += 4) {
+            for (int n = 0; n < 2; n++)
+                for (int state : {0, 1})
+                    g.touch(state, 3, again.x, again.z + dz);
+            assert(r.timer == before && (g.page == Page::Pause || g.page == Page::Retire));
+            if (g.page == Page::Retire)
+                tap(g, Act::Back);
+        }
         tap(g, Act::Reset);
-        assert(r.timer == 0 && r.start > 3 && g.page == Page::Running);
+        assert(g.page == Page::Retire && g.resetting);
+        checkButtons(g);
+        tap(g, Act::Confirm);
+        assert(r.timer == 0 && r.start > 3 && g.page == Page::Running && !g.resetting);
+        // Antes de la salida no hay nada que perder y reinicia sin preguntar.
+        g.pause();
+        tap(g, Act::Reset);
+        assert(r.timer == 0 && g.page == Page::Running);
         g.pause();
         tap(g, Act::Retire);
         checkButtons(g);
@@ -662,7 +825,13 @@ void ghostsAndData() {
                    fabsf(a.yaw - b.yaw) < .002f);
         }
         assert(loaded.get(-1).s == 0 && loaded.get(2000).s >= 3 * g.race.track.length - .011f);
-        tap(g, Act::Replay);
+        // «Circuitos» lleva de la meta a la selección sin pasar por la portada.
+        tap(g, Act::Circuits);
+        assert(g.page == Page::Pick && g.mode == Mode::Clock && g.profile.route == id);
+        checkButtons(g);
+        tap(g, Act::Start);
+        waitFor(g, introDuration + .2f);
+        assert(g.page == Page::Running && g.race.track.id == id);
         assert(g.previousBest == loaded.time || fabsf(g.previousBest - loaded.time) < .001f);
         finger(g, 0, 0, Act::Brake);
         waitFor(g, 4);
@@ -741,6 +910,7 @@ int main() {
     smoothDrawing();
     edgeTouches();
     finishTaps();
+    keyboard();
     cupsAndMedals();
     ghostsAndData();
     audioTest();

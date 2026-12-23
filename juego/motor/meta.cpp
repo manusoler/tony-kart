@@ -24,14 +24,25 @@ void Paint::confirm() {
     bool erase = g.page == Page::Replace;
     rect(s.w * .5f, s.h * .5f, s.w, s.h, night, 163);
     panel(cx, cy, 773, 360);
-    label(cx, cy - 101, erase ? "¿Empezar de nuevo?" : "¿Salir de la carrera?", 42, white, 696);
+    bool again = !erase && g.resetting;
+    label(cx, cy - 101,
+          erase   ? "¿Empezar de nuevo?"
+          : again ? "¿Reiniciar la carrera?"
+                  : "¿Salir de la carrera?",
+          42, white, 696);
     string msg = erase                 ? "Se borrarán los puntos de esta copa en curso."
+                 : again               ? "Volverás a la parrilla de salida."
                  : g.mode == Mode::Cup ? "Conservarás los puntos de las pruebas terminadas."
                                        : "Perderás el progreso de esta carrera.";
     label(cx, cy - 20, msg, 26, ice, 688);
-    // «Volver» queda bajo el «Salir» de la pausa. Un doble toque no confirma la salida.
-    button(Act::Confirm, cx - 157, cy + 86, 281, 70, erase ? "Nueva copa" : "Salir");
-    button(Act::Back, cx + 157, cy + 86, 281, 70, "Volver", true);
+    // «Volver» queda bajo el botón de la pausa que abre este aviso: «Salir» a la derecha y
+    // «Reiniciar» a la izquierda. Un doble toque no confirma.
+    float side = again ? -1 : 1;
+    button(Act::Confirm, cx - side * 157, cy + 86, 281, 70,
+           erase   ? "Nueva copa"
+           : again ? "Reiniciar"
+                   : "Salir");
+    button(Act::Back, cx + side * 157, cy + 86, 281, 70, "Volver", true);
 }
 void Paint::finish() {
     auto& run = g.race;
@@ -83,10 +94,17 @@ void Paint::finish() {
         round(xl, b - 79, w * .387f, 49, 17, navy, 227);
         label(xl, b - 79, string("Nueva pintura · ") + finishes[g.newPaint], 24, cyan, w * .364f);
     }
-    float gap = ww * .5f;
-    button(Act::Menu, x - gap * .5f, b - 54, gap - 13, 68, "Inicio", false, 0, 28);
-    button(inCup ? Act::Places : Act::Replay, x + gap * .5f, b - 54, gap - 13, 68,
-           inCup ? "Ver puntos" : "Repetir", true, 0, 28);
+    if (inCup) {
+        float gap = ww * .5f;
+        button(Act::Menu, x - gap * .5f, b - 54, gap - 13, 68, "Inicio", false, 0, 28);
+        button(Act::Places, x + gap * .5f, b - 54, gap - 13, 68, "Ver puntos", true, 0, 28);
+    } else {
+        // «Circuitos» lleva a elegir otro recorrido sin pasar por la portada.
+        float gap = ww / 3;
+        button(Act::Menu, x - gap, b - 54, gap - 11, 68, "Inicio", false, 0, 25);
+        button(Act::Circuits, x, b - 54, gap - 11, 68, "Circuitos", false, 0, 25);
+        button(Act::Replay, x + gap, b - 54, gap - 11, 68, "Repetir", true, 0, 25);
+    }
 }
 void Paint::standings() {
     auto& c = p.cup[g.cupId];

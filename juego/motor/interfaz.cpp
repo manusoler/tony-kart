@@ -258,5 +258,17 @@ void Game::layout() {
             a.confirm();
             break;
     }
+    // Con teclado o mando, un marco señala el botón que recibirá «Aceptar».
+    if (keyFocus && page != Page::Running) {
+        if (!focused())
+            focusDefault();
+        if (const Button* b = focused()) {
+            float w = b->half.x * 2 + 14, h = b->half.z * 2 + 14;
+            for (float side : {-1.f, 1.f}) {
+                a.rect(b->pos.x, b->pos.z + side * h * .5f, w + 6, 6, white);
+                a.rect(b->pos.x + side * w * .5f, b->pos.z, 6, h + 6, white);
+            }
+        }
+    }
 }
 } // namespace kart

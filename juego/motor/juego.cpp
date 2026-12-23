@@ -19,6 +19,7 @@ void Game::effect(Sound sound, float vol) {
 }
 void Game::cancel() {
     fingers = {};
+    keys = {};
     useTap = false;
     spinRate = 0;
 }
@@ -26,7 +27,108 @@ bool Game::held(Act a) const {
     for (const auto& f : fingers)
         if (f.which == a)
             return true;
-    return false;
+    auto down = [&](Key k) { return keys[int(k)]; };
+    switch (a) {
+        case Act::Left:
+            return down(Key::Left);
+        case Act::Right:
+            return down(Key::Right);
+        case Act::Gas:
+            return down(Key::Gas) || down(Key::Up);
+        case Act::Brake:
+            return down(Key::Brake) || down(Key::Down) || down(Key::Cancel);
+        case Act::Drift:
+            return down(Key::Drift);
+        default:
+            return false;
+    }
+}
+const Button* Game::focused() const {
+    if (!keyFocus || focusAct == Act::Nil)
+        return nullptr;
+    return find(focusAct, focusValue);
+}
+// El botón más grande es la acción principal. Entre iguales gana «Volver» y luego el último.
+void Game::focusDefault() {
+    const Button* best = nullptr;
+    float area = 0;
+    for (const auto& b : buttons) {
+        if (b.act == Act::Rotate || b.act == Act::Nil)
+            continue;
+        float size = b.half.x * b.half.z;
+        bool wins = !best || size > area * 1.02f || (size > area * .98f && best->act != Act::Back);
+        if (wins) {
+            best = &b;
+            area = std::max(area, size);
+        }
+    }
+    focusAct = best ? best->act : Act::Nil;
+    focusValue = best ? best->value : 0;
+}
+void Game::key(Key k, bool down) {
+    if (int(k) < 0 || k >= Key::Count)
+        return;
+    if (page == Page::Running) {
+        keys[int(k)] = down;
+        if (!down)
+            return;
+        if (k == Key::Item || k == Key::Accept)
+            useTap = true;
+        if (k == Key::Pause)
+            pause();
+        return;
+    }
+    if (!down)
+        return;
+    if (k == Key::Cancel || (k == Key::Pause && page != Page::Pause)) {
+        if (page != Page::Home)
+            action(Act::Back);
+        return;
+    }
+    if (k == Key::Pause) {
+        action(Act::Resume);
+        return;
+    }
+    const Button* now = focused();
+    if (!now) {
+        // La primera tecla solo enseña dónde está el foco.
+        keyFocus = true;
+        focusDefault();
+        layout();
+        return;
+    }
+    if (k == Key::Accept || k == Key::Item) {
+        Button b = *now;
+        action(b.act, b.value);
+        return;
+    }
+    V way = k == Key::Left ? V{-1, 0} : k == Key::Right ? V{1, 0} : k == Key::Up ? V{0, -1} : V{0, 1};
+    if (k != Key::Left && k != Key::Right && k != Key::Up && k != Key::Down)
+        return;
+    const Button* next = nullptr;
+    float best = 1e9f;
+    for (const auto& b : buttons) {
+        if (&b == now || b.act == Act::Rotate || (b.act == now->act && b.value == now->value))
+            continue;
+        float dx = b.pos.x - now->pos.x, dz = b.pos.z - now->pos.z;
+        float along = dx * way.x + dz * way.z, across = fabsf(dx * way.z) + fabsf(dz * way.x);
+        // El borde más cercano cuenta más que el centro en botones anchos.
+        float reach = along - (way.x ? b.half.x + now->half.x : b.half.z + now->half.z);
+        float side = std::max(0.f, across - (way.x ? b.half.z + now->half.z : b.half.x + now->half.x));
+        if (along <= 1)
+            continue;
+        float score = std::max(0.f, reach) + side * 2.5f + across * .35f + along * .05f;
+        if (score < best) {
+            best = score;
+            next = &b;
+        }
+    }
+    if (next) {
+        focusAct = next->act;
+        focusValue = next->value;
+        effect(Sound::Click, .5f);
+        layout();
+    }
 }
 const Button* Game::find(Act a, int val) const {
     for (auto& b : buttons)
@@ -306,8 +408,20 @@ void Game::action(Act a, int v) {
             change(Page::Running);
             break;
         case Act::Reset:
+            // Una carrera ya empezada no se pierde con un toque desviado.
+            if (page == Page::Pause && race.timer > 0) {
+                resetting = true;
+                change(Page::Retire);
+            } else
+                restart();
+            break;
         case Act::Replay:
             restart();
+            break;
+        case Act::Circuits:
+            // De la meta a la selección de circuito sin pasar por la portada.
+            select(p.route);
+            change(Page::Pick);
             break;
         case Act::Recover:
             race.recover();
@@ -315,12 +429,16 @@ void Game::action(Act a, int v) {
             action(Act::Resume);
             break;
         case Act::Retire:
+            resetting = false;
             change(Page::Retire);
             break;
         case Act::Confirm:
             if (page == Page::Replace)
                 startCup();
-            else
+            else if (resetting) {
+                resetting = false;
+                restart();
+            } else
                 change(Page::Home);
             break;
         case Act::Menu:
@@ -378,6 +496,9 @@ void Game::touch(int state, int id, float x, float y) {
         return;
     V p{x, y};
     Pointer& f = fingers[id];
+    // Al tocar la pantalla desaparece el resaltado del teclado.
+    if (state == 0)
+        keyFocus = false;
     auto hit = [&]() -> Button {
         for (auto it = buttons.rbegin(); it != buttons.rend(); it++)
             if (it->contains(p))

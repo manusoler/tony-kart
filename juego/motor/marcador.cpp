@@ -205,7 +205,8 @@ void Paint::learn() {
     float ww = std::min(w - 100, 844.f);
     panel(cx, cy, ww, 512);
     const char* title[] = {"Gira y frena", "Derrapa para ganar turbo", "Usa los objetos"};
-    const char* l1[] = {"Dirige el kart con las flechas de la izquierda.", "Mantén Derrape mientras giras.",
+    const char* l1[] = {"Dirige el kart con las flechas de la izquierda.",
+                        "Mantén Derrape al girar en una curva.",
                         "Pasa por una caja y toca el objeto de la derecha."};
     const char* l2[] = {p.automatic ? "El kart acelera solo. Mantén Freno para parar."
                                     : "Mantén Gas para acelerar y Freno para parar.",

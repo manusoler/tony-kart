@@ -61,8 +61,11 @@ enum class Act {
     Brake,
     Drift,
     Use,
-    Mute
+    Mute,
+    Circuits
 };
+// Teclas de un teclado o de un mando. La actividad traduce los códigos de Android.
+enum class Key { Left, Right, Up, Down, Accept, Cancel, Drift, Brake, Gas, Item, Pause, Count };
 struct Button {
     Act act;
     int value;
@@ -98,6 +101,13 @@ class Game {
     float accumulator = 0, resumeTime = 0;
     int lesson = 0, cupId = 0, newPaint = -1, blockedPaint = -1;
     bool dirty = false, record = false, fromRace = false, useTap = false;
+    // La página de confirmación sirve para salir y para reiniciar la carrera.
+    bool resetting = false;
+    // Teclas mantenidas y botón resaltado al navegar los menús sin tocar la pantalla.
+    array<bool, int(Key::Count)> keys{};
+    bool keyFocus = false;
+    Act focusAct = Act::Nil;
+    int focusValue = 0;
     vector<Event> sounds;
     uint32_t seed = 97731;
     void init(const vector<uint8_t>& data = {});
@@ -109,6 +119,9 @@ class Game {
     bool back();
     void touch(int state, int id, float x, float y);
     void touchPx(int state, int id, float x, float y);
+    void key(Key k, bool down);
+    const Button* focused() const;
+    void focusDefault();
     void cancel();
     bool held(Act a) const;
     Drive control() const;

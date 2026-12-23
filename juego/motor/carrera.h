@@ -32,6 +32,7 @@ enum class Sound : int {
     Lap,
     Win,
     Done,
+    Warn,
     Count
 };
 struct Event {

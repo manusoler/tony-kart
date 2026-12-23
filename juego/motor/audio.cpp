@@ -89,6 +89,10 @@ void Mixer::effect(Sound sound, float power) {
             for (int j = 0; j < 4; j++)
                 note(495 + 99 * j, j * .078f, .168f, .129f, 1, 155);
             break;
+        case Sound::Warn:
+            note(1319, 0, .075f, .15f, 1);
+            note(1319, .12f, .075f, .15f, 1);
+            break;
         case Sound::Lap:
             note(783, 0, .183f);
             note(1174, .144f, .32f);

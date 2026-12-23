@@ -152,6 +152,7 @@ void Race::activate(int i) {
     r.item = None;
 }
 void Race::weapons(float dt) {
+    const bool warned = alert > 0;
     alert = 0;
     for (auto& m : shots) {
         m.life -= dt;
@@ -178,6 +179,9 @@ void Race::weapons(float dt) {
                 break;
             }
     }
+    // El aviso suena una vez al aparecer, para quien mira la pista y no el rótulo.
+    if (alert > 0 && !warned)
+        sound(Sound::Warn);
     for (auto& a : oil) {
         a.life -= dt;
         for (int j = 0; j < count; j++)
@@ -276,11 +280,17 @@ void Race::advance(int i, Drive in, float dt) {
                 slipstream = r.magnet > 0 ? 10 : 1.75f;
         }
     r.dodge = slipstream;
+    const float bend = track.curvature(r.s + 4, 17);
     bool drift = in.drift && r.speed > 10 && !in.brake && fabsf(in.turn) > .08f;
     if (drift) {
         if (!r.drift && !i)
             sound(Sound::Slide, .48f);
-        r.drift = std::min(2.4f, r.drift + dt);
+        // El turbo se carga girando hacia una curva de verdad, la que se pisa o la que
+        // empieza justo delante. Derrapar en recta o a contramano no da impulso.
+        float side = std::copysign(1.f, in.turn);
+        float curve = std::max(bend * side, track.curvature(r.s + driftAhead, 24) * side);
+        float into = sat((curve - driftCurve) / driftCurve);
+        r.drift = std::min(2.4f, r.drift + dt * into);
     } else {
         if (r.drift >= .46f)
             boost(i, r.drift >= 1.35f ? 1.64f : .81f);
@@ -294,7 +304,6 @@ void Race::advance(int i, Drive in, float dt) {
     float hold = 1 - (spec.grip - 7) * gripShare;
     // La asistencia alta reduce el gas en los virajes cerrados si soltamos el volante.
     // Conducir hacia el vértice, escoger un carril y cargar el derrape recupera el ritmo.
-    float bend = track.curvature(r.s + 4, 17);
     float corner = i || aid < 2 ? 0.f : bend;
     float automatic = sat(1 - std::copysign(1.f, corner) * in.turn);
     float maxSpeed = top * in.gas * (1 - .128f * smooth((fabsf(corner) - .009f) * 55) * automatic);
