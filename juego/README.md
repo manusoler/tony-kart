@@ -37,6 +37,20 @@ En la primera compilación sin clave, el script genera una identidad nueva en `.
 
 Para actualizar esta entrega, reutiliza la firma original de Tony Kart. En otro árbol de trabajo puedes definir `TONY_FIRMA` con la ruta absoluta de la carpeta de firma existente. Incrementa `versionCode` y revisa `versionName` en [el manifiesto](android/AndroidManifest.xml). Una copia de fuentes compilada con una clave recién generada no puede actualizar la instalación anterior.
 
+### Publicación automática
+
+Al subir una etiqueta `vX.Y.Z`, el flujo `.forgejo/workflows/publicar.yml` ejecuta `juego/tools/publicar.sh` en la forja. El script lanza `comprobar.sh`, compila, valida, firma y crea la versión con `TonyKart.apk` y la lista de cambios, que sale de los mensajes de commit desde la etiqueta anterior.
+
+```bash
+git tag v1.0.1 && git push origin main v1.0.1
+```
+
+- La etiqueta debe coincidir con `android:versionName`. Si no coincide, no se publica.
+- La clave de firma llega por los secretos `TONY_FIRMA_P12` (`tony.p12` en base64) y `TONY_FIRMA_CLAVE` del repositorio en la forja. El script compara la huella del APK con `juego/tools/firma.sha256` y se niega a publicar un APK firmado con otra clave.
+- Con la variable `ESPEJO_GITHUB_REPO` (`usuario/repositorio`) y el secreto `ESPEJO_GITHUB_TOKEN`, la misma versión se repite en GitHub. GitHub no recibe la clave.
+- `.forgejo/workflows/ensayo.yml` repite los mismos pasos con una clave desechable y sin publicar. Se lanza a mano o al cambiar los scripts de compilación. En un clon limpio equivale a `juego/tools/publicar.sh ensayo`.
+- El trabajo usa la imagen `ci-android:local` del servidor (etiqueta `android` del runner). `TONY_SERIE=1` compila de uno en uno para máquinas con poca memoria.
+
 ## Cómo funciona
 
 | Archivos de `motor/` | Responsabilidad |

@@ -28,4 +28,6 @@ Al cambiar una regla añade una prueba y actualiza la guía relevante. Al cambia
 
 Para regenerar los mapas, las imágenes y el PDF usa `juego/tools/guia.sh --capturas`. Para los vídeos usa `juego/tools/video.sh` y `juego/tools/video.sh carrera`. Compruébalos con `python3 juego/tools/medios.py`. Consulta el [procedimiento técnico](juego/README.md) antes de firmar una actualización.
 
+La versión se publica al subir la etiqueta `vX.Y.Z`: la forja ejecuta `juego/tools/publicar.sh` y crea la versión con el APK y la lista de cambios. Consulta «Publicación automática» en `juego/README.md`.
+
 La instrumentación se construye con `juego/tools/prueba-android.sh`. Su APK vive en `build/prueba-android/` y sirve para pruebas en dispositivos de desarrollo. Entrega al jugador únicamente `TonyKart.apk`.
