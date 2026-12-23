@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android"
+    package="es.tonykart.pruebas" android:versionCode="1" android:versionName="1.0.0">
+    <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35"/>
+    <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
+    <application android:testOnly="true" android:allowBackup="false" android:label="Prueba de Tony Kart">
+        <activity android:name=".Inicio" android:permission="android.permission.DUMP"
+            android:theme="@android:style/Theme.NoDisplay" android:exported="true"/>
+    </application>
+    <instrumentation android:name=".Carrera" android:targetPackage="es.tonykart.almeria"
+        android:label="Carrera aislada de tres vueltas"/>
+</manifest>
