@@ -2,8 +2,12 @@
 namespace kart {
 void Mixer::sync(Game& g) {
     bool racing = g.page == Page::Running && !g.resumeTime;
-    int tune = racing ? g.race.track.id : 8;
-    bool paused = g.page == Page::Pause || g.page == Page::Retire;
+    // La pausa, sus ajustes y la cuenta de vuelta callan la música sin cambiar de tema,
+    // para que el del circuito siga donde estaba.
+    bool held = g.page == Page::Pause || g.page == Page::Retire ||
+                (g.page == Page::Options && g.settingsParent == Page::Pause);
+    int tune = g.page == Page::Running || held ? g.race.track.id : 8;
+    bool paused = held || (g.page == Page::Running && g.resumeTime > 0);
     auto& k = g.race.k[0];
     unsigned speed = unsigned(std::clamp(k.speed * 5, 0.f, 255.f));
     unsigned word = speed | (racing ? 256 : 0) | (racing && k.drift > 0 ? 512 : 0) |
