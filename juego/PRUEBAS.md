@@ -1,4 +1,6 @@
-# Comprobación de Tony Kart · Almería 1.0.0
+# Comprobación de Tony Kart · Almería 1.1.0
+
+La versión 1.1.0 mejora la fluidez, los mandos táctiles, la interfaz y el equilibrio de los coches. Sus cambios se comprobaron en el motor en Linux y en el paquete. Las pruebas en el emulador de Android 15 y la comparación byte por byte de esta página se hicieron con la versión 1.0.0 y no se han repetido. Ninguna versión se ha medido en un teléfono físico.
 
 El APK de la entrega se compiló y se firmó localmente. Las instrucciones para reproducir los ensayos están en el [manual técnico](README.md). Se completó una carrera de tres vueltas con el motor del APK en Android y se ejecutaron las series comparativas en Linux.
 
@@ -6,9 +8,9 @@ El APK de la entrega se compiló y se firmó localmente. Las instrucciones para 
 
 | Propiedad | Resultado |
 | --- | --- |
-| Aplicación | `es.tonykart.almeria`, versión 1.0.0, código 1 |
-| Tamaño del APK | 2.540.419 bytes |
-| SHA-256 del APK entregado | `251a79ce43043cb5d51034a058f35f8deb18a25956f802ce54c441f942f6e94e` |
+| Aplicación | `es.tonykart.almeria`, versión 1.1.0, código 2 |
+| Tamaño del APK | 2.577.283 bytes |
+| SHA-256 del APK | Cambia en cada compilación por las marcas de tiempo. El de cada versión publicada figura en su lista de cambios. El de la 1.0.0 entregada fue `251a79ce43043cb5d51034a058f35f8deb18a25956f802ce54c441f942f6e94e`. |
 | SHA-256 del certificado de firma | `492940cdd1f6ffe542e751261c6c9c8ef6d86149ec8283c0c29b2c7766d52ee0` |
 | Requisitos declarados | Android 6.0 o posterior, SDK mínimo 23, objetivo 35, OpenGL ES 3.0 |
 | Paquete | Firma v1, v2 y v3 verificada. Sin permisos declarados. Sin credenciales incluidas. |
@@ -41,8 +43,10 @@ El entorno carecía de aceleración KVM. Durante la emulación por software hubo
 
 ## Carreras, mandos y guardado
 
-- [prueba.cpp](tests/prueba.cpp) completó **144 carreras de tres vueltas** con siete rivales, cubriendo cada combinación de pista, vehículo y dificultad. La entrada de referencia mantuvo el gas, la ayuda alta y el uso de objetos en cuanto estuvieran disponibles. Con el volante centrado, los tiempos estuvieron entre 111,2 y 154,4 segundos. Se registraron 508 saltos y 1.333 recogidas de objetos. El puesto medio fue 1,38 en Paseo, 3,88 en Sport y 6,81 en Experto.
+- [prueba.cpp](tests/prueba.cpp) completó **144 carreras de tres vueltas** con siete rivales, cubriendo cada combinación de pista, vehículo y dificultad. La entrada de referencia mantuvo el gas, la ayuda alta y el uso de objetos en cuanto estuvieran disponibles. Con el volante centrado, los tiempos estuvieron entre 114,8 y 147,4 segundos. Se registraron 501 saltos y 1.289 recogidas de objetos. El puesto medio fue 1,12 en Paseo, 3,71 en Sport y 7,46 en Experto.
+- La misma prueba comprueba el equilibrio de los seis coches: sin tocar la pantalla quedan a menos de 7,5 segundos de media en los ocho circuitos, el Fórmula corre más en recta, el Buggy alarga más el mismo turbo y el Todoterreno pasa por curva más deprisa que el Retro. Con un conductor programado que busca rampas, turbos y atajos, la diferencia entre el coche más rápido y el más lento fue de 1,4 segundos en contrarreloj (antes 14,6).
 - Se comprobaron los seis poderes, el reparto por posición, la protección tras un impacto, el escudo, la recolocación y el acceso al atajo de las ocho pistas. También se recorrieron las ocho sin ayuda de giro, con pulsaciones de 125 ms y sin chocar con las barreras en esa prueba. Cambiar solo la pintura conservó el tiempo de llegada.
+- Un tomate dirigido a un rival atraviesa a los pilotos que ya han cruzado la meta. El avance dibujado se mantuvo uniforme, con menos de un 5 % de variación, a 60, 90 y 144 Hz con fluctuación de reloj. La espera en la pausa no acorta la cuenta de reanudación. Los mandos de conducción responden hasta el borde físico de la pantalla y en la franja entre las flechas, con y sin recortes. Con marcas de vsync el tiempo de juego sigue a la pantalla aunque el hilo de dibujo se retrase. Los toques de derrape y freno al cruzar la meta no pulsan los botones de resultados, que se activan pasados 0,75 s. Dos toques seguidos sobre «Salir» en la pausa vuelven a la pausa. Un tomate dirigido a otro piloto avisa si viene por el carril del jugador. El altavoz de la portada deja en silencio la salida del mezclador. Estas comprobaciones se hicieron en el motor en Linux.
 - Se probaron las 48 combinaciones de piloto y coche, el giro del modelo en el garaje, el cambio de gas, el tutorial, varios dedos simultáneos, el derrape, la pausa y la vuelta a la portada. Las áreas táctiles se comprobaron en siete configuraciones de resolución y márgenes.
 - Se alternaron dos campeonatos completos. Se reconstruyó el perfil tras cada prueba y se verificaron los puntos, el desempate, la reanudación, los trofeos y las pinturas.
 - Se establecieron ocho récords y se compitió contra ellos en ocho intentos más lentos. Se comprobó que la trayectoria guardada mantuviera su precisión y que un intento peor conservara la marca. Se rechazaron perfiles con corrupción, truncamiento, índices inválidos o exceso de tamaño.
@@ -54,10 +58,10 @@ El entorno carecía de aceleración KVM. Durante la emulación por software hubo
 
 | Modo o dificultad | Tiempos que mejoraron | Ahorro medio en tres vueltas | Atajos tomados | Victorias con giro y derrape |
 | --- | ---: | ---: | ---: | ---: |
-| Paseo | 48 de 48 | 18,04 s | 138 de 144 | 48 |
-| Sport | 48 de 48 | 15,63 s | 140 de 144 | 41 |
-| Experto | 48 de 48 | 11,70 s | 136 de 144 | 11 |
-| Contrarreloj | 48 de 48 | 18,35 s | 144 de 144 | Sin rivales |
+| Paseo | 48 de 48 | 17,65 s | 142 de 144 | 48 |
+| Sport | 48 de 48 | 15,09 s | 134 de 144 | 48 |
+| Experto | 48 de 48 | 8,71 s | 135 de 144 | 14 |
+| Contrarreloj | 48 de 48 | 18,29 s | 144 de 144 | Sin rivales |
 
 ## Gráficos, integración y memoria
 

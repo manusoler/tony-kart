@@ -48,7 +48,7 @@ Gira el móvil en horizontal y toca **Jugar → Carrera rápida → El Zapillo �
 
 **Prueba este atajo.** Al pasar el auditorio Maestro Padilla, salta por la rampa naranja y mantente a la izquierda. Sigue el bordillo turquesa hasta las flechas de impulso. Al salir, cruza a la derecha para encadenar otro turbo.
 
-En **Ajustes** puedes cambiar la ayuda al giro, pasar a gas manual o activar y desactivar la música y los efectos por separado. [Ver todos los mandos](juego/GUIA.md#mandos-y-ayudas).
+En **Ajustes** puedes cambiar la ayuda al giro, pasar a gas manual o activar y desactivar la música y los efectos por separado. El altavoz de la portada silencia las dos cosas a la vez. [Ver todos los mandos](juego/GUIA.md#mandos-y-ayudas).
 
 ## Dos copas y ocho circuitos
 
@@ -112,7 +112,7 @@ Los recorridos combinan calles, cuestas y monumentos de Almería con curvas y sa
 
 Corre con **Tony, Bruno, Vega o Manu**, con **Camu** el camaleón o **Gavi** la gaviota. También puedes elegir a **Pita**, con sus hojas de agave en flor, y a **Indalín**, con el arco del Indalo.
 
-Arrastra el kart para girarlo en 3D. El **Clásico** está equilibrado, el **Buggy** sale disparado y el **Fórmula** alcanza la mayor velocidad. El **Todoterreno** y la **Lancha** tienen mucho agarre. Con el **Retro** toca afinar el giro.
+Arrastra el kart para girarlo en 3D. El **Clásico** está equilibrado, el **Buggy** sale disparado y alarga los turbos y el **Fórmula** alcanza la mayor velocidad. El **Todoterreno** y la **Lancha** pasan más rápido por las curvas. Con el **Retro** toca afinar el giro. Ninguno gana por sí solo: las tres barras pesan parecido.
 
 <p align="center">
   <a href="juego/GUIA.md#coches-y-pinturas"><img src="juego/guia/garaje.jpg" width="720" alt="Garaje con ocho pilotos, seis vehículos, pinturas y barras de velocidad, aceleración y agarre."></a><br>
@@ -127,7 +127,7 @@ Atraviesa una **caja azul** y toca el icono de la derecha para usar lo que te ha
 | :---: | --- |
 | <img src="juego/guia/objeto1.png" width="44" alt="Dos flechas"> | **Turbo de levante**<br>Actívalo al salir de una curva para acelerar durante 2,6 segundos. |
 | <img src="juego/guia/objeto2.png" width="44" alt="Sol"> | **Escudo solar**<br>Absorbe un impacto. Úsalo cuando veas el aviso de tomate. |
-| <img src="juego/guia/objeto3.png" width="44" alt="Tomate"> | **Tomate teledirigido**<br>Persigue al rival más cercano que tengas delante. Si no encuentra objetivo, sigue la pista. |
+| <img src="juego/guia/objeto3.png" width="44" alt="Tomate"> | **Tomate teledirigido**<br>Persigue al rival más cercano que tengas delante. Si no encuentra objetivo, sigue la pista. No se detiene en los pilotos que ya han llegado a la meta. |
 | <img src="juego/guia/objeto4.png" width="44" alt="Gota"> | **Charco de aceite**<br>Deja una trampa detrás del kart justo al salir de un giro. |
 | <img src="juego/guia/objeto5.png" width="44" alt="Bocina"> | **Onda de bocina**<br>Haz trompear a los rivales que te rodean y destruye los tomates cercanos. |
 | <img src="juego/guia/objeto6.png" width="44" alt="Imán"> | **Rebufo magnético**<br>Aprovecha la estela de otros karts incluso si van por otro carril. |
@@ -153,7 +153,7 @@ Atraviesa una **caja azul** y toca el icono de la derecha para usar lo que te ha
 
 ## Instalar en Android
 
-Necesitas **Android 6.0 o posterior** y **OpenGL ES 3.0**. El APK universal de la versión 1.0.0 ocupa **2,54 MB**. Funciona sin internet y el [manifiesto](juego/android/AndroidManifest.xml) no solicita permisos.
+Necesitas **Android 6.0 o posterior** y **OpenGL ES 3.0**. El APK universal de la versión 1.1.0 ocupa **2,58 MB**. Funciona sin internet y el [manifiesto](juego/android/AndroidManifest.xml) no solicita permisos.
 
 1. Abre **Releases → Assets** en GitHub. Si la versión incluye **`TonyKart.apk`**, descarga solo ese archivo. También puedes usar el APK de la entrega local o [generarlo desde el código fuente](#compilar-el-juego).
 2. Abre el archivo en el móvil y toca **Instalar**. Si Android lo pide, autoriza la instalación desde esa aplicación. Puedes retirar la autorización al terminar.
@@ -162,7 +162,7 @@ Necesitas **Android 6.0 o posterior** y **OpenGL ES 3.0**. El APK universal de l
 Tus récords, fantasmas, trofeos y copas se guardan en el móvil. Para conservarlos, actualiza con un APK firmado con la misma clave. Desinstalar el juego o borrar sus datos elimina la partida.
 
 <details>
-<summary><strong>Guía en PDF y vídeos de la versión 1.0.0</strong></summary>
+<summary><strong>Guía en PDF de la versión 1.1.0 y vídeos de la 1.0.0</strong></summary>
 
 Estos archivos se distribuyen por separado. En GitHub puedes consultar la [guía con los ocho mapas](juego/GUIA.md) y ver el [avance animado](juego/guia/avance.webp) sin descargarlos.
 

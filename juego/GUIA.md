@@ -42,7 +42,9 @@ Elige piloto, vehículo y pintura en **Garaje**. Arrastra el modelo para girarlo
 | Retro | 9 | 7 | 5 |
 | Lancha | 7 | 5 | 9 |
 
-**Para aprender**, empieza con el Clásico. Si aún chocas al salir de una curva, prueba el Buggy para recuperar velocidad. Cuando conozcas las rectas del Puerto, intenta mejorar tu tiempo con el Fórmula.
+Las tres barras pesan parecido en la carrera y todos los coches suman 21 puntos. La **velocidad** se nota en las rectas. La **aceleración** recupera antes el ritmo tras un golpe y alarga cada turbo. El **agarre** permite pasar más rápido por las curvas y perder menos al girar y derrapar.
+
+**Para aprender**, empieza con el Clásico. Si aún chocas al salir de una curva, prueba el Buggy para recuperar velocidad y exprimir los turbos. En los circuitos revirados del casco antiguo rinden el Todoterreno y la Lancha. El Fórmula y el Retro lucen en las rectas largas del Puerto, pero piden trazar bien las curvas. Ningún coche es el más rápido en todos los circuitos.
 
 El piloto y la pintura son elecciones estéticas. Las 48 combinaciones están disponibles desde el principio. Puedes usar Original, Coral, Turquesa y Lima desde el primer día. Las demás pinturas se ganan en la pista.
 

@@ -1,6 +1,6 @@
 # Motor de Tony Kart · Almería
 
-La versión 1.0.0 es un APK universal con paquete `es.tonykart.almeria`, actividad `.Tony`, SDK mínimo 23 y objetivo 35. Requiere OpenGL ES 3.0. La interfaz se controla con la pantalla táctil en horizontal.
+La versión 1.1.0 es un APK universal con paquete `es.tonykart.almeria`, actividad `.Tony`, SDK mínimo 23 y objetivo 35. Requiere OpenGL ES 3.0. La interfaz se controla con la pantalla táctil en horizontal.
 
 [Portada](../README.md) · [Guía del jugador](GUIA.md) · [Plan](../PLAN.md) · [Resultados de las pruebas](PRUEBAS.md) · [Referencias y recursos](REFERENCIAS.md)
 
@@ -57,14 +57,14 @@ git tag v1.0.1 && git push origin main v1.0.1
 | --- | --- |
 | [catalogo.h](motor/catalogo.h), [pista.cpp](motor/pista.cpp) | Pilotos, prestaciones, colores, zonas y puntos de control de los ocho recorridos. La subdivisión de Chaikin suaviza cada polígono y se toma una muestra por metro. El mapa y el recorrido 3D comparten esas muestras. |
 | [carrera.cpp](motor/carrera.cpp) | Paso fijo de 1/120 s. Avance por la pista, desplazamiento lateral, giro, altura, adherencia, rebufo, frenado, ataques, colisiones y rivales. En el cruce de meta del jugador se clasifican los rivales que quedan por la distancia recorrida. |
-| [juego.cpp](motor/juego.cpp), [progreso.cpp](motor/progreso.cpp) | Pantallas, toques, reglas del campeonato, premios y tiempos. Cada copa guarda su propio piloto, coche, pintura, dificultad y puntos después de cada prueba. |
+| [juego.cpp](motor/juego.cpp), [progreso.cpp](motor/progreso.cpp) | Pantallas, toques, reglas del campeonato, premios y tiempos. Cada copa guarda su propio piloto, coche, pintura, dificultad y puntos después de cada prueba. El dibujo mezcla los dos últimos pasos de la simulación para que el avance sea uniforme a cualquier frecuencia de pantalla. |
 | [escenario.cpp](motor/escenario.cpp), [ciudad.cpp](motor/ciudad.cpp), [mar.cpp](motor/mar.cpp), [litoral.cpp](motor/litoral.cpp), [centro.cpp](motor/centro.cpp), [paisaje.cpp](motor/paisaje.cpp) | Calzada, ambiente y arquitectura de los barrios. Se construyen por secciones y se descartan las que están fuera de la vista. |
 | [pilotos.cpp](motor/pilotos.cpp), [coches.cpp](motor/coches.cpp), [escena.cpp](motor/escena.cpp) | Mallas, poses, ruedas, sombras de contacto, panorámica de salida, seguimiento, cámara del garaje y celebraciones. |
 | [vista.cpp](motor/vista.cpp), [malla.h](motor/malla.h), [pincel.inc](motor/pincel.inc) | OpenGL ES, iluminación, materiales, geometría, rótulos, retratos e interfaz en pantalla. |
 | [interfaz.cpp](motor/interfaz.cpp), [menus.cpp](motor/menus.cpp), [marcador.cpp](motor/marcador.cpp), [meta.cpp](motor/meta.cpp) | Una misma definición de controles genera las zonas táctiles y su dibujo. La escala respeta los márgenes de los recortes de pantalla. |
 | [audio.cpp](motor/audio.cpp), [android.cpp](motor/android.cpp) | Mezcla de música y efectos a 24 kHz en mono y comunicación por JNI con Android. |
 
-La [actividad Java](android/es/tonykart/almeria/Tony.java) gestiona el ciclo de vida, la superficie de OpenGL, los toques simultáneos, el modo inmersivo y un hilo de audio con `AudioTrack`. Una pérdida de foco pausa la carrera y suelta los controles. Si se destruye el proceso, se recupera el progreso guardado entre carreras.
+La [actividad Java](android/es/tonykart/almeria/Tony.java) gestiona el ciclo de vida, la superficie de OpenGL, los toques simultáneos, el modo inmersivo y un hilo de audio con `AudioTrack`. Dibuja un fotograma cada uno o varios refrescos de la pantalla para quedar entre 60 y 120 imágenes por segundo, también a 90, 120 o 144 Hz. Envía al motor la marca de tiempo de cada refresco para que el avance del juego siga a la pantalla. Mantiene la pantalla encendida solo en la panorámica de salida y en carrera. Una pérdida de foco pausa la carrera y suelta los controles. Si se destruye el proceso, se recupera el progreso guardado entre carreras.
 
 Los datos se escriben en las preferencias privadas de la aplicación. El formato binario contiene una cabecera de versión, campos de tamaño explícito en orden little endian y un CRC. Un perfil dañado se descarta sin interpretar índices fuera de rango. Cada contrarreloj guarda hasta 30 minutos de la mejor carrera por circuito, con posición, ángulo y altura cada 100 ms. La reproducción interpola las muestras y el fantasma no tiene colisiones.
 
