@@ -2,6 +2,7 @@
 #include "audio.h"
 #include "egl.h"
 #include <cstdio>
+#include <fstream>
 
 using namespace prueba;
 namespace {
@@ -16,11 +17,16 @@ struct Film {
     Hands hands;
     vector<int16_t> track;
     int frames = 0, lastCut = 0;
-    bool complete = false;
-    Film(bool full) : complete(full) {
+    bool complete = false, drawVideo = true;
+    vector<std::pair<int, string>> chapters;
+    Film(bool full, bool draw) : complete(full), drawVideo(draw) {
         g.init();
         assert(g.initGraphics(renderer));
         track.reserve(Mixer::rate * 155);
+    }
+    void chapter(const string& title) {
+        if (chapters.empty() || chapters.back().second != title)
+            chapters.emplace_back(frames, title);
     }
     void cut(const char* label) {
         fprintf(stderr, "%6.2f s  %s\n", frames / float(fps), label);
@@ -40,9 +46,15 @@ struct Film {
             g.sounds.clear();
             return;
         }
-        display.bind();
-        g.frame(renderer);
-        display.capture(nullptr);
+        if (g.page == Page::Finish)
+            chapter("Clasificación");
+        else if (complete && g.page == Page::Running && !g.race.start)
+            chapter("Vuelta " + number(g.race.k[0].lap + 1));
+        if (drawVideo) {
+            display.bind();
+            g.frame(renderer);
+            display.capture(nullptr);
+        }
         audio.sync(g);
         array<int16_t, block> buf;
         audio.produce(buf.data(), block);
@@ -68,6 +80,7 @@ struct Film {
         assert(g.race.k[0].s >= to || g.page == Page::Finish);
     }
     void opening() {
+        chapter("Portada y garaje");
         cut("Portada");
         wait(2.37f);
         click(Act::Garage);
@@ -121,6 +134,8 @@ struct Film {
             tap(g, Act::Skip);
         assert(g.page == Page::Intro);
         hands = {};
+        chapter(complete ? "El Zapillo · Parrilla de salida"
+                         : string(routes[id].name) + " · " + routes[id].zone);
         if (!id && !complete) {
             // Del selector a la panorámica sin cortes de audio.
             wait(2.14f);
@@ -164,9 +179,21 @@ struct Film {
         fprintf(stderr, "Tiempo %.3f, posición %d\n", g.race.finishTime, g.race.position());
         wait(4.41f);
     }
-    void finish(const char* path) {
+    void finish(const char* path, const char* metadata) {
         cut("Fin de grabación");
         assert(track.size() == size_t(frames) * block);
+        assert(chapters.size() == size_t(complete ? laps + 2 : tracks + 2));
+        std::ofstream out(metadata);
+        out << ";FFMETADATA1\ntitle=Tony Kart · Almería · "
+            << (complete ? "Carrera de El Zapillo" : "Los ocho circuitos") << "\n";
+        for (size_t j = 0; j < chapters.size(); ++j) {
+            int end = j + 1 == chapters.size() ? frames : chapters[j + 1].first;
+            out << "[CHAPTER]\nTIMEBASE=1/" << fps << "\nSTART=" << chapters[j].first << "\nEND=" << end
+                << "\ntitle=" << chapters[j].second << "\n";
+        }
+        out.close();
+        if (!out)
+            abort();
         FILE* file = fopen(path, "wb");
         if (!file || fwrite(track.data(), sizeof(int16_t), track.size(), file) != track.size() ||
             fclose(file) != 0)
@@ -175,13 +202,13 @@ struct Film {
 };
 } // namespace
 int main(int argc, char** argv) {
-    if (argc != 3)
+    if (argc != 4 && !(argc == 5 && string(argv[4]) == "--sin-imagen"))
         return 2;
     bool full = string(argv[1]) == "carrera";
-    Film movie(full);
+    Film movie(full, argc == 4);
     if (full)
         movie.race();
     else
         movie.trailer();
-    movie.finish(argv[2]);
+    movie.finish(argv[2], argv[3]);
 }

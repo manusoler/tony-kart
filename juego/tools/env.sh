@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Se puede definir ANDROID_SDK_ROOT, ANDROID_NDK_HOME, BUILD_TOOLS y JAVA_HOME a mano.
-ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+ROOT="$(cd -P "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd -P)"
 cd "$ROOT"
 DEV="$HOME/.cache/mmusic-dev"
 SDK="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-$HOME/Android/Sdk}}"

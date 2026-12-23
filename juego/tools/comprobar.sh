@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Pruebas del motor y la interfaz sin instalar nada en un dispositivo.
 set -euo pipefail
-cd "$(dirname "$0")/../.."
+cd -P "$(dirname "$0")/../.."
 export LP_NUM_THREADS="${LP_NUM_THREADS:-6}"
 for test in prueba ritmo memoria entrada despeje capturas; do
     juego/tools/host.sh "$test"

@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # La guía se puede regenerar a partir de las capturas incluidas en Git.
 set -euo pipefail
-cd "$(dirname "$0")/../.."
+cd -P "$(dirname "$0")/../.."
 mkdir -p build juego/guia
 if [[ "${1:-}" == "--capturas" ]]; then
     juego/tools/host.sh capturas
