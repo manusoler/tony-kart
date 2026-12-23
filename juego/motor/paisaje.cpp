@@ -152,7 +152,8 @@ void Town::streets() {
             for (float side : {-1.f, 1.f}) {
                 bool sign = false;
                 for (auto v : places[id])
-                    sign |= v.side == side && fabsf(v.s - j) < 4.7f;
+                    // Sin mobiliario justo antes del rótulo, que lo taparía desde la trazada.
+                    sign |= v.side == side && v.s - j > -4.7f && v.s - j < 14;
                 if (sign)
                     continue;
                 if (t.shortcut.bump(j) > .18f && side * t.shortcut.side > 0)
