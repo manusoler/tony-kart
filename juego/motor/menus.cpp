@@ -52,7 +52,7 @@ void Paint::pick(bool isCup) {
                 int k = c * 4 + j;
                 float y = top + 112 + j * 78;
                 bool selected = id == k;
-                hot(Act::Track, u, y, gap - 10, 68, k);
+                hot(Act::Track, u, y, gap - 10, 78, k);
                 round(u, y, gap - 10, 68, 16,
                       selected                 ? lemon
                       : pressed(Act::Track, k) ? blue
@@ -77,13 +77,16 @@ void Paint::pick(bool isCup) {
             hot(Act::Cup, x, y, ww - 42, 171, c);
             round(x, y, ww - 42, 171, 20, selected ? lemon : slate, 255, selected ? 0xffb930 : 0x244268);
             float start = x - ww * .5f + 78;
-            cup(start, y, 35, selected ? 0xffef87 : soft);
+            // El color indica la medalla ganada en la dificultad elegida, como en Trofeos.
+            int medal = p.trophies[c][p.skill];
+            disk(start, y, 45, 0x0b2548);
+            cup(start, y, 31, medal == 1 ? lemon : medal == 2 ? ice : medal == 3 ? 0xff8a59 : 0x486488);
             Color col = selected ? navy : white;
-            label(x + 36, y - 52, cups[c], 32, col, ww - 161);
+            label(x + 36, y - 52, cups[c], 32, col, ww - 236);
             for (int row = 0; row < 2; row++) {
                 int k = c * 4 + row * 2;
                 label(x + 36, y - 5 + row * 39, string(routes[k].name) + "  ·  " + routes[k + 1].name, 23,
-                      col, ww - 162);
+                      col, ww - 200);
             }
             if (selected)
                 check(x + ww * .5f - 54, y - 54, 18, navy);
@@ -157,7 +160,7 @@ void Paint::garage() {
         round(x, y, gap - 8, 105, 14, chosen ? lemon : slate, 255, chosen ? 0xffad25 : 0x1e3961);
         portrait(i, x, y - 13, 78);
         round(x, y + 33, gap - 9, 34, 11, chosen ? 0xffca36 : night);
-        label(x, y + 32, drivers[i].name, 21, chosen ? night : white, gap - 19);
+        label(x, y + 32, drivers[i].name, 23, chosen ? night : white, gap - 19);
         if (chosen) {
             disk(x + gap * .5f - 18, y - 37, 12, navy);
             check(x + gap * .5f - 18, y - 37, 11, cyan);
@@ -170,13 +173,13 @@ void Paint::garage() {
         hot(Act::Model, x, y, gap - 8, 91, i);
         round(x, y, gap - 8, 90, 14, chosen ? lemon : slate, 255, chosen ? 0xffb323 : 0x163359);
         portrait(8 + i, x, y - 17, 75);
-        label(x, y + 28, vehicles[i].name, 21, chosen ? navy : white, gap - 16);
+        label(x, y + 28, vehicles[i].name, 23, chosen ? navy : white, gap - 16);
     }
     gap = (ww - 36) / 8;
     for (int i = 0; i < 8; i++) {
         float x = right + (i - 3.5f) * gap, y = t + 589;
         float rad = std::min(23.f, gap * .398f);
-        hot(Act::Paint, x, y, gap - 3, 61, i);
+        hot(Act::Paint, x, y, gap - 3, 84, i);
         disk(x, y, rad + 4, i == a.finish ? white : i == g.blockedPaint ? lemon : night);
         disk(x, y, rad, paint(a.car, i));
         if (!p.unlocked(i)) {
@@ -201,7 +204,7 @@ void Paint::garage() {
     label(right, t + 644, caption, 22, g.blockedPaint < 0 ? cyan : lemon, ww - 42);
 }
 void Paint::settings() {
-    rect(cx, cy, s.w, s.h, night, 149);
+    rect(s.w * .5f, s.h * .5f, s.w, s.h, night, 149);
     header("Ajustes");
     float ww = std::min(921.f, w - 70);
     panel(cx, cy + 26, ww, 553);
@@ -214,16 +217,20 @@ void Paint::settings() {
         label(cx - ww * .5f + 44, y, labels[i], 29, white, ww * .321f, 0);
         if (i == 1)
             segment(keys[i], x, y, ww2, assists, p.aid);
-        else
+        else {
+            hot(keys[i], x, y, ww2 - 8, 84);
             chip(keys[i], x, y, ww2 - 8, 59,
                  i == 0 ? (states[i] ? "Automática" : "Manual") : (states[i] ? "Sí" : "No"), states[i], 0,
                  27);
+        }
     }
-    label(cx, b - 102, p.automatic ? "Mantén Freno para parar" : "Mantén Gas o Derrape para acelerar", 22,
-          soft, ww - 63);
+    label(cx, b - 102,
+          p.automatic ? "Aceleración automática: mantén Freno para parar"
+                      : "Aceleración manual: mantén Gas o Derrape para acelerar",
+          22, soft, ww - 63);
 }
 void Paint::records() {
-    rect(cx, cy, s.w, s.h, night, 147);
+    rect(s.w * .5f, s.h * .5f, s.w, s.h, night, 147);
     header("Trofeos y récords");
     float gap = std::min(w * .47f, 647.f);
     for (int c = 0; c < 2; c++) {
@@ -234,9 +241,11 @@ void Paint::records() {
         for (int j = 0; j < 3; j++) {
             int medal = p.trophies[c][j];
             float xx = x + (j - 1) * ww * .305f;
-            cup(xx, t + 235, 29, medal == 1 ? lemon : medal == 2 ? ice : medal == 3 ? 0xff8a59 : 0x486488);
-            label(xx, t + 288, levels[j], 21, medal ? white : soft, ww * .284f);
+            cup(xx, t + 224, 27, medal == 1 ? lemon : medal == 2 ? ice : medal == 3 ? 0xff8a59 : 0x486488);
+            label(xx, t + 273, levels[j], 21, medal ? white : soft, ww * .284f);
         }
+        label(x + ww * .061f, t + 310, "Puesto", 18, soft);
+        label(x + ww * .293f, t + 310, "Récord", 18, soft);
         for (int j = 0; j < 4; j++) {
             float y = t + 353 + j * 68;
             int id = 4 * c + j;
@@ -246,9 +255,6 @@ void Paint::records() {
             label(x + ww * .293f, y, clockString(p.best[id].time), 24, cyan, ww * .292f);
         }
     }
-    bold(cx, b - 42,
-         number(p.wins) + (p.wins == 1 ? " victoria" : " victorias") +
-             "  ·  Mejor puesto  ·  Récord de contrarreloj",
-         23, white, w - 62);
+    bold(cx, b - 42, number(p.wins) + (p.wins == 1 ? " victoria" : " victorias"), 23, white, w - 62);
 }
 } // namespace kart::hud

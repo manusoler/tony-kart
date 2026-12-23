@@ -60,5 +60,6 @@ int main() {
         puts("");
         assert(gain / n > 4 && better > n * .8f && shortcuts > n * 2);
     }
-    assert(wins[0] > wins[1] && wins[1] > wins[2] && wins[2] > 0);
+    // Con coches parejos el conductor activo gana casi siempre hasta Sport. Experto sigue exigiendo más.
+    assert(wins[0] >= wins[1] && wins[1] > wins[2] * 2 && wins[2] > 0);
 }

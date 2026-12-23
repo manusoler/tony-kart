@@ -90,7 +90,8 @@ void Paint::race() {
     flag(lx - 63, top + 31, 16);
     label(lx + 18, top + 31, "Vuelta " + number(std::min(laps, driver.lap + 1)) + "/3", 26, white, 125);
     if (!clock) {
-        bold(lx, top + 85, routes[tr.id].name, 22, white, 204);
+        round(lx, top + 85, std::min(204.f, width(routes[tr.id].name, 22)) + 26, 34, 13, night, 170);
+        label(lx, top + 85, routes[tr.id].name, 22, white, 204);
     } else {
         round(lx + 13, top + 98, 211, 52, 15, night, 206);
         label(lx + 13, top + 98, "Mejor " + clockString(g.previousBest), 24, cyan, 191);
@@ -112,7 +113,7 @@ void Paint::race() {
         if (a == Act::Left || a == Act::Right)
             arrow(x, y, a == Act::Left ? -PI * .5f : PI * .5f, 64, white, .298f);
         else {
-            Color fg = a == Act::Drift && !active ? navy : white;
+            Color fg = (a == Act::Drift || a == Act::Gas) && !active ? navy : white;
             if (a == Act::Gas || a == Act::Brake)
                 arrow(x, y - 16, a == Act::Gas ? 0 : PI, 39, fg, .316f);
             if (a == Act::Drift) {
@@ -128,11 +129,11 @@ void Paint::race() {
         control(j ? Act::Right : Act::Left, x0 + (67 + 144 * j) * scale, y, 131 * scale, 127 * scale,
                 0x254972, 0x10233e, "");
     if (p.automatic) {
-        control(Act::Brake, x1 - 227 * scale, y + 8 * scale, 106 * scale, 111 * scale, 0xff7357, 0xec263b,
+        control(Act::Brake, x1 - 227 * scale, y + 8 * scale, 106 * scale, 111 * scale, 0xe8452f, 0xd81f36,
                 "FRENO");
         control(Act::Drift, x1 - 80 * scale, y, 157 * scale, 128 * scale, 0xffeb46, 0xff9a15, "DERRAPE");
     } else {
-        control(Act::Brake, x1 - 301 * scale, y + 7 * scale, 96 * scale, 111 * scale, 0xff7357, 0xec263b,
+        control(Act::Brake, x1 - 301 * scale, y + 7 * scale, 96 * scale, 111 * scale, 0xe8452f, 0xd81f36,
                 "FRENO");
         control(Act::Drift, x1 - 181 * scale, y, 121 * scale, 127 * scale, 0xffeb46, 0xff9a15, "DERRAPE");
         control(Act::Gas, x1 - 54 * scale, y, 106 * scale, 127 * scale, 0x11df96, 0x008f82, "GAS");
@@ -149,9 +150,9 @@ void Paint::race() {
             arc(xx, yy, rad - 5, 4, 0, TAU, itemColors[it]);
         badge(driver.take > 0 ? Item(1 + int(driver.take * 44) % 6) : it, xx, yy, rad * .571f);
         if (it) {
-            float len = std::min(178.f, width(itemNames[it], 19) + 22);
+            float len = std::min(206.f, width(itemNames[it], 23) + 24);
             round(xx, yy - rad - 21, len, 37, 13, night, 207);
-            label(xx, yy - rad - 21, itemNames[it], 19, lemon, len - 9);
+            label(xx, yy - rad - 21, itemNames[it], 23, lemon, len - 9);
         }
     }
     round(cx, bottom - 13, 159, 47, 19, night, 207);
@@ -178,7 +179,7 @@ void Paint::race() {
     if (run.alert)
         bold(cx, top + 142, "¡Tomate!", 34, lemon);
     if (run.flash > 0)
-        rect(cx, cy, s.w, s.h, 0xff7339, int(420 * run.flash));
+        rect(s.w * .5f, s.h * .5f, s.w, s.h, 0xff7339, int(420 * run.flash));
     float tick = run.start > 0 ? run.start : g.resumeTime;
     if (tick > 0 || run.timer < .702f) {
         float n = tick <= 0 ? 0 : std::min(3.f, ceilf(tick));
@@ -194,13 +195,13 @@ void Paint::race() {
                 disk(cx + 53 * (j - 1), y + 88, 14, (3 - n) >= j ? redCoral : slate);
             }
         }
-    } else if (run.lapMsg > 0) {
+    } else if (run.lapMsg > 0 && !run.alert) {
         round(cx, top + 142, 335, 70, 23, night, 202);
         label(cx, top + 142, driver.lap == 2 ? "¡Última vuelta!" : "¡Vuelta 2!", 34, lemon);
     }
 }
 void Paint::learn() {
-    rect(cx, cy, s.w, s.h, night, 149);
+    rect(s.w * .5f, s.h * .5f, s.w, s.h, night, 149);
     float ww = std::min(w - 100, 844.f);
     panel(cx, cy, ww, 512);
     const char* title[] = {"Gira y frena", "Derrapa para ganar turbo", "Usa los objetos"};

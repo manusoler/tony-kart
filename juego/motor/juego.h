@@ -60,7 +60,8 @@ enum class Act {
     Gas,
     Brake,
     Drift,
-    Use
+    Use,
+    Mute
 };
 struct Button {
     Act act;
@@ -85,6 +86,9 @@ class Game {
     Scene land;
     Track preview;
     Race race;
+    // Estado de los karts antes del último paso. El dibujo lo mezcla con el actual.
+    array<Racer, pilots> past{};
+    float between = 1;
     Profile profile;
     Page page = Page::Home, previous = Page::Home, settingsParent = Page::Home;
     Mode mode = Mode::Quick;
@@ -108,6 +112,7 @@ class Game {
     void cancel();
     bool held(Act a) const;
     Drive control() const;
+    Racer shown(int i) const;
     const Button* find(Act a, int value = 0) const;
     void begin(bool tutorial = true);
     void finish();

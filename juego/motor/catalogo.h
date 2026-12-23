@@ -2,7 +2,7 @@
 #include "base.h"
 namespace kart {
 constexpr int pilots = 8, cars = 6, tracks = 8, laps = 3;
-constexpr float introDuration = 3.65f;
+constexpr float introDuration = 3.65f, finishGuard = .75f;
 struct Driver {
     const char* name;
     Color suit, trim;
@@ -19,6 +19,10 @@ struct Vehicle {
 constexpr Vehicle vehicles[cars] = {{"Clásico", 7, 7, 7, 0xf43136},  {"Buggy", 6, 9, 6, 0xffad15},
                                     {"Fórmula", 10, 5, 6, 0x1d7cff}, {"Todoterreno", 5, 7, 9, 0x0fb97f},
                                     {"Retro", 9, 7, 5, 0xcf49c6},    {"Lancha", 7, 5, 9, 0x18b9dd}};
+// Peso de cada punto de las barras del garaje en la simulación.
+constexpr float topShare = .34f, turboShare = .05f, gripShare = .2f, gripCorner = .03f;
+// Con coches parejos el grupo ya no lo estira el más veloz. Los rivales recuperan ese ritmo.
+constexpr float rivalPace[3] = {.030f, .022f, .028f};
 constexpr const char* finishes[] = {"Original", "Coral", "Turquesa", "Lima",
                                     "Noche",    "Perla", "Oro",      "Aurora"};
 constexpr Color paints[] = {0, 0xf83845, 0x00c5d6, 0xaceb21, 0x392469, 0xfffceb, 0xffc124, 0xeb4cde};

@@ -1,7 +1,7 @@
 #include "interfaz.h"
 namespace kart::hud {
 void Paint::pause() {
-    rect(cx, cy, s.w, s.h, night, 145);
+    rect(s.w * .5f, s.h * .5f, s.w, s.h, night, 145);
     float ww = std::min(w - 100, 707.f);
     panel(cx, cy, ww, 568);
     label(cx, cy - 208, "Pausa", 53, white);
@@ -9,28 +9,34 @@ void Paint::pause() {
           ww - 53);
     button(Act::Resume, cx, cy - 47, ww - 135, 77, "Seguir", true, 0, 35);
     float gap = (ww - 114) * .5f;
+    // Zonas activas más altas que el dibujo en los cuatro botones secundarios.
+    hot(Act::Reset, cx - gap * .5f, cy + 54, gap - 17, 88);
+    hot(Act::Recover, cx + gap * .5f, cy + 54, gap - 17, 88);
+    hot(Act::Options, cx - gap * .5f, cy + 149, gap - 17, 88);
+    hot(Act::Retire, cx + gap * .5f, cy + 149, gap - 17, 88);
     button(Act::Reset, cx - gap * .5f, cy + 54, gap - 17, 66, "Reiniciar", false, 0, 28);
     button(Act::Recover, cx + gap * .5f, cy + 54, gap - 17, 66, "Recolocar", false, 0, 28);
     button(Act::Options, cx - gap * .5f, cy + 149, gap - 17, 66, "Ajustes", false, 0, 28);
     button(Act::Retire, cx + gap * .5f, cy + 149, gap - 17, 66, "Salir", false, 0, 28);
-    label(cx, cy + 231, "La carrera se detiene mientras estás aquí.", 21, soft, ww - 80);
+    label(cx, cy + 231, "La carrera se detiene mientras estás aquí.", 23, soft, ww - 80);
 }
 void Paint::confirm() {
     bool erase = g.page == Page::Replace;
-    rect(cx, cy, s.w, s.h, night, 163);
+    rect(s.w * .5f, s.h * .5f, s.w, s.h, night, 163);
     panel(cx, cy, 773, 360);
     label(cx, cy - 101, erase ? "¿Empezar de nuevo?" : "¿Salir de la carrera?", 42, white, 696);
     string msg = erase                 ? "Se borrarán los puntos de esta copa en curso."
                  : g.mode == Mode::Cup ? "Conservarás los puntos de las pruebas terminadas."
                                        : "Perderás el progreso de esta carrera.";
     label(cx, cy - 20, msg, 26, ice, 688);
-    button(Act::Back, cx - 157, cy + 86, 281, 70, "Volver", true);
-    button(Act::Confirm, cx + 157, cy + 86, 281, 70, erase ? "Nueva copa" : "Salir");
+    // «Volver» queda bajo el «Salir» de la pausa. Un doble toque no confirma la salida.
+    button(Act::Confirm, cx - 157, cy + 86, 281, 70, erase ? "Nueva copa" : "Salir");
+    button(Act::Back, cx + 157, cy + 86, 281, 70, "Volver", true);
 }
 void Paint::finish() {
     auto& run = g.race;
     float ww = w * .469f, x = r - ww * .5f - 31, xl = l + w * .257f;
-    gradient(cx, cy, s.w, s.h, night, 7, 92, true);
+    gradient(s.w * .5f, s.h * .5f, s.w, s.h, night, 7, 92, true);
     int place = run.position();
     bool clock = g.mode == Mode::Clock, inCup = g.mode == Mode::Cup;
     round(xl, t + 86, w * .407f, 101, 27, night, 223);
@@ -67,8 +73,10 @@ void Paint::finish() {
             label(x - ww * .403f, y, number(j + 1) + "º", 23, fg);
             portrait(car.driver, x - ww * .297f, y, 46);
             label(x - ww * .227f, y, drivers[car.driver].name, 26, fg, ww * .317f, 0);
-            label(x + ww * .256f, y, inCup ? "+" + number(points[j]) + " pts" : vehicles[car.car].name, 21,
-                  order[j] ? soft : navy, ww * .32f);
+            label(x + ww * .256f, y,
+                  inCup ? "+" + number(points[j]) + (points[j] == 1 ? " pt" : " pts")
+                        : vehicles[car.car].name,
+                  21, order[j] ? soft : navy, ww * .32f);
         }
     }
     if (g.newPaint >= 0) {
@@ -78,7 +86,7 @@ void Paint::finish() {
     float gap = ww * .5f;
     button(Act::Menu, x - gap * .5f, b - 54, gap - 13, 68, "Inicio", false, 0, 28);
     button(inCup ? Act::Places : Act::Replay, x + gap * .5f, b - 54, gap - 13, 68,
-           inCup ? "Puntos" : "Repetir", true, 0, 28);
+           inCup ? "Ver puntos" : "Repetir", true, 0, 28);
 }
 void Paint::standings() {
     auto& c = p.cup[g.cupId];
@@ -103,7 +111,8 @@ void Paint::standings() {
         label(x - ww * .389f, y, number(j + 1) + "º", 24, fg);
         portrait(id, x - ww * .28f, y, 47);
         label(x - ww * .205f, y, drivers[id].name, 27, fg, ww * .319f, 0);
-        label(x + ww * .29f, y, number(c.scores[id]) + " pts", 24, me ? navy : cyan, ww * .284f);
+        label(x + ww * .29f, y, number(c.scores[id]) + (c.scores[id] == 1 ? " pt" : " pts"), 24,
+              me ? navy : cyan, ww * .284f);
     }
     if (last && pos <= 3)
         cup(xl, b - 73, 42, pos == 1 ? lemon : pos == 2 ? ice : 0xff9f58);

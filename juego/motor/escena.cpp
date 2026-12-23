@@ -82,9 +82,15 @@ void Game::sceneIntro() {
 }
 void Game::sceneRace() {
     auto& t = race.track;
-    auto& player = race.k[0];
+    array<Racer, pilots> karts;
+    for (int i = 0; i < race.count; i++)
+        karts[i] = shown(i);
+    auto level = [&](const Racer& r) { return std::max(r.height, t.rampHeight(r.s, r.d)); };
+    const auto& player = karts[0];
+    // Tiempo que el dibujo va por detrás del último paso de la simulación.
+    const float late = race.timer > 0 ? (1 - between) / 120 : 0;
     auto center = t.get(player.s);
-    float h = race.height(0);
+    float h = level(player);
     float intro = smooth((race.start - 1.42f) / 1.93f);
     const bool victory = page == Page::Finish || page == Page::Standings;
     float speed = sat(player.speed / 32.f), turbo = smooth(player.boost * 2.3f),
@@ -134,7 +140,8 @@ void Game::sceneRace() {
                 prize(mobile, Pose{p.pos(a.d, 1.2f + .135f * sinf(3.21f * time + i))}.yaw(p.yaw), time + i);
             }
         for (const auto& shot : race.shots) {
-            mobile.pose = t.get(shot.s).frame(shot.d, 1.022f + .22f * sinf(time * 18)).roll(time * 6);
+            mobile.pose =
+                t.get(shot.s - late * 48).frame(shot.d, 1.022f + .22f * sinf(time * 18)).roll(time * 6);
             tomato(mobile);
             for (int j = 0; j < 6; j++)
                 mobile.ball({0, .1f * sinf(j * 3), .562f + j * .341f}, {.114f, .107f, .19f}, 0xffce44, 5, 3,
@@ -150,12 +157,12 @@ void Game::sceneRace() {
     }
     mobile.pose = {};
     for (int i = 0; i < race.count; i++) {
-        auto& r = race.k[i];
+        const auto& r = karts[i];
         auto& mesh = mobile;
         float ds = t.delta(r.s, player.s);
         if (i && (victory || ds < -9 || ds > 155))
             continue;
-        float height = race.height(i);
+        float height = level(r);
         auto p = t.get(r.s);
         float tilt = height > .008f ? std::clamp(r.up * .029f, -.21f, .171f) : 0;
         if (t.rampHeight(r.s, r.d) > .02f)
@@ -205,7 +212,7 @@ void Game::sceneRace() {
     if (!victory && race.mode == Mode::Clock && profile.ghost) {
         auto& best = profile.best[t.id];
         if (best.time > race.timer && race.timer > .2f) {
-            auto g = best.get(race.timer);
+            auto g = best.get(race.timer - late);
             if (fabsf(g.s - player.s) < 140) {
                 ghost.pose = t.get(g.s).frame(g.d, g.h).yaw(g.yaw);
                 Motion a;

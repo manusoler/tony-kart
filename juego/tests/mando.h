@@ -40,5 +40,7 @@ inline void runTo(Game& g, float distance, bool use = true) {
 inline void reachFinish(Game& g, bool use = true) {
     runTo(g, g.race.track.length * laps + 1, use);
     assert(g.page == Page::Finish && g.race.ended);
+    // Los botones de la meta se activan tras una breve espera.
+    waitFor(g, finishGuard + .05f);
 }
 } // namespace prueba

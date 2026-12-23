@@ -32,6 +32,8 @@ public final class Tony extends Activity {
     private static native void size(int w, int h, int left, int right, int top, int bottom);
     private static native byte[] render();
     private static native boolean needsFrame();
+    private static native void clock(long nanos);
+    private static native boolean awake();
     private static native void touch(int action, int id, float x, float y);
     private static native boolean back();
     private static native byte[] paused();
@@ -46,12 +48,30 @@ public final class Tony extends Activity {
     private volatile boolean focused;
     private boolean running;
     private long previousFrame;
+    private volatile long frameTime;
+    private long frameGap = 8333333L;
+    private int paceCheck;
+    // Un fotograma cada n refrescos de la pantalla, para dibujar entre 60 y 120 imágenes
+    // por segundo también a 90, 120 o 144 Hz.
+    private void pace() {
+        float hz = getWindowManager().getDefaultDisplay().getRefreshRate();
+        if (!(hz >= 30f && hz <= 480f))
+            hz = 60f;
+        int n = Math.max(1, (int)(hz / 60f + .01f));
+        long period = (long)(1e9 / hz);
+        frameGap = n * period - period / 2;
+    }
     private final Choreographer.FrameCallback frame = new Choreographer.FrameCallback() {
         @Override
         public void doFrame(long now) {
             if (!running)
                 return;
-            if (focused && view.animating && now - previousFrame >= 15500000L) {
+            if (++paceCheck >= 120) {
+                paceCheck = 0;
+                pace();
+            }
+            if (focused && view.animating && now - previousFrame >= frameGap) {
+                frameTime = now;
                 view.requestRender();
                 previousFrame = now;
             }
@@ -79,7 +99,6 @@ public final class Tony extends Activity {
         super.onCreate(bundle);
         prefs = getSharedPreferences("tony", MODE_PRIVATE);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
-        getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams params = getWindow().getAttributes();
             params.layoutInDisplayCutoutMode =
@@ -123,6 +142,7 @@ public final class Tony extends Activity {
         view.onResume();
         view.requestRender();
         running = true;
+        pace();
         Choreographer.getInstance().postFrameCallback(frame);
         active = true;
         audio = new Thread(this::stream, "Sonido");
@@ -198,6 +218,7 @@ public final class Tony extends Activity {
 
     private final class Motor extends GLSurfaceView implements GLSurfaceView.Renderer {
         private volatile boolean animating = true;
+        private boolean screenOn;
         private volatile int left, right, top, bottom;
         private int surfaceW, surfaceH;
         Motor() {
@@ -257,8 +278,15 @@ public final class Tony extends Activity {
         }
         @Override
         public void onDrawFrame(GL10 gl) {
+            Tony.clock(frameTime);
             save(render());
             animating = Tony.needsFrame();
+            // Fuera de la carrera rige el tiempo de espera de pantalla del sistema.
+            final boolean on = Tony.awake();
+            if (on != screenOn) {
+                screenOn = on;
+                runOnUiThread(() -> setKeepScreenOn(on));
+            }
         }
         private void input(MotionEvent event, int action, int index) {
             final int id = event.getPointerId(index);

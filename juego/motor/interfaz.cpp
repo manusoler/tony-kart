@@ -7,7 +7,8 @@ void Paint::panel(float x, float y, float width, float height, float radius, int
 }
 void Paint::button(Act a, float x, float y, float width, float height, const string& name, bool gold, int v,
                    float size) {
-    hot(a, x, y, width, height, v);
+    // La zona activa mide al menos 84 unidades de alto, unos 42 dp en un teléfono pequeño.
+    hot(a, x, y, width, std::max(height, 84.f), v);
     float rad = std::min(height * .41f, 31.f);
     float yy = y + (pressed(a, v) ? 4 : 0);
     round(x, y + 6, width + 4, height + 3, rad + 3, night, 187);
@@ -80,10 +81,10 @@ void Paint::icon(Act a, float x, float y, float z, Color c) {
             for (float i : {-1.f, 1.f})
                 round(x + i * .359f * z, y, .421f * z, 1.512f * z, .128f * z, c);
             break;
-        case Act::Sound:
+        case Act::Mute:
             rect(x - z * .56f, y, z * .594f, z * .784f, c);
             tri(pt(-.67f, 0), pt(.04f, -.873f), pt(.04f, .873f), c);
-            if (p.sound) {
+            if (p.sound || p.music) {
                 for (float r : {.481f, .813f})
                     arc(x, y, r * z, .153f * z, .68f, 2.447f, c);
             } else {
@@ -119,7 +120,8 @@ void Paint::icon(Act a, float x, float y, float z, Color c) {
     }
 }
 void Paint::circle(Act a, float x, float y, float rad) {
-    hot(a, x, y, rad * 2.15f, rad * 2.15f);
+    // La zona activa supera al dibujo para alcanzar unos 48 dp en un teléfono.
+    hot(a, x, y, rad * 2.6f, rad * 2.6f);
     disk(x, y + 5, rad + 2, night, 129);
     disk(x, y, rad + 2, white);
     disk(x, y, rad, pressed(a) ? blue : navy, 246);
@@ -135,6 +137,7 @@ void Paint::header(const string& name, bool garageButton) {
 void Paint::segment(Act a, float x, float y, float width, const char* const names[], int current, int count) {
     for (int j = 0; j < count; j++) {
         float step = width / count;
+        hot(a, x + (j - (count - 1) * .5f) * step, y, step, 84, j);
         chip(a, x + (j - (count - 1) * .5f) * step, y, step - 7, 53, names[j], current == j, j, 24);
     }
 }
@@ -178,10 +181,10 @@ void Paint::home() {
     button(Act::Garage, x - gap * .5f, cy + 218, gap - 12, 70, "Garaje", false, 0, 30);
     button(Act::Records, x + gap * .5f, cy + 218, gap - 12, 70, "Trofeos", false, 0, 30);
     for (int i = 0; i < 3; i++)
-        circle(i == 0 ? Act::Options : i == 1 ? Act::Sound : Act::Learn, r - 59 - i * 86, t + 57, 34);
+        circle(i == 0 ? Act::Options : i == 1 ? Act::Mute : Act::Learn, r - 59 - i * 86, t + 57, 34);
 }
 void Paint::modes() {
-    rect(cx, cy, s.w, s.h, night, 131);
+    rect(s.w * .5f, s.h * .5f, s.w, s.h, night, 131);
     header("Elige el modo", true);
     float width = std::min(1188.f, w - 70);
     const char* desc[] = {"Elige circuito y compite", "Suma puntos en 4 carreras", "Mejora tu tiempo"};
@@ -200,7 +203,7 @@ void Paint::modes() {
             watch(x, cy - 66, 46);
         label(x, cy + 53, kart::modes[j], 38, white, ww - 25);
         label(x, cy + 107, desc[j], 24, c, ww - 25);
-        label(x, cy + 151, sub[j], 21, soft, ww - 22);
+        label(x, cy + 151, sub[j], 23, soft, ww - 22);
         button(Act::PickMode, x, cy + 227, ww - 43, 67, "Elegir", !j, j);
         hot(Act::PickMode, x, cy + 30, ww, 411, j);
     }

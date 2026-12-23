@@ -89,6 +89,67 @@ void raceMatrix() {
            positions[2] / 48.f);
 }
 
+// Las tres barras del garaje pesan en la carrera y ningún coche domina a los demás.
+void carBalance() {
+    auto lap = [](int car, int id, int aid) {
+        Race r;
+        r.init(id, Mode::Clock, 1, aid, 0, car, 0);
+        while (!r.ended && r.timer < 200)
+            r.tick(tick, {0, 1});
+        assert(r.ended);
+        return r.finishTime;
+    };
+    float sum[cars]{}, low = 1e9f, high = 0;
+    for (int car = 0; car < cars; car++) {
+        for (int id = 0; id < tracks; id++)
+            sum[car] += lap(car, id, 2) / tracks;
+        low = std::min(low, sum[car]);
+        high = std::max(high, sum[car]);
+    }
+    // Sin tocar la pantalla solo cuentan la velocidad y el agarre. Es el caso más desigual.
+    assert(high - low < 7.5f);
+    // Velocidad: el Fórmula corre más en recta que el Todoterreno.
+    auto straight = [](int car) {
+        Race r;
+        r.init(0, Mode::Clock, 1, 2, 0, car, 0);
+        float best = 0;
+        for (int n = 0; n < 120 * 16; n++) {
+            r.tick(tick, {0, 1});
+            if (fabsf(r.track.curvature(r.k[0].s + 4, 17)) < .004f && !r.k[0].boost)
+                best = std::max(best, r.k[0].speed);
+        }
+        return best;
+    };
+    assert(straight(2) > straight(0) + .5f && straight(0) > straight(3) + .3f);
+    // Aceleración: el Buggy saca más partido al mismo impulso que la Lancha.
+    auto turbo = [](int car) {
+        Race r;
+        r.init(0, Mode::Clock, 1, 2, 0, car, 0);
+        r.boost(0, 1);
+        return r.k[0].boost;
+    };
+    assert(turbo(1) > turbo(0) && turbo(0) > turbo(5));
+    // Agarre: el Todoterreno pasa por curva más deprisa que el Retro, que corre más en recta.
+    auto bend = [](int car) {
+        Race r;
+        r.init(4, Mode::Clock, 1, 2, 0, car, 0);
+        float sum = 0;
+        int n = 0;
+        while (!r.ended && r.timer < 200) {
+            r.tick(tick, {0, 1});
+            if (fabsf(r.track.curvature(r.k[0].s + 4, 17)) > .03f && !r.k[0].boost && !r.k[0].bump) {
+                sum += r.k[0].speed;
+                n++;
+            }
+        }
+        assert(n > 500);
+        return sum / n;
+    };
+    assert(bend(3) > bend(4));
+    printf("Seis coches con %.1f s de diferencia máxima sin tocar la pantalla. Velocidad, aceleración y "
+           "agarre con efecto propio.\n",
+           high - low);
+}
 void manualSteering() {
     // Un pulso de 125 ms por decisión, con los mismos valores digitales de las flechas.
     for (int id = 0; id < tracks; id++) {
@@ -178,6 +239,41 @@ void itemRules() {
     r.shots.push_back({p.s - 9, p.d, 1, 1, 0});
     r.activate(0);
     assert(p.horn > 0 && other.spin > 0 && !r.shots[0].life);
+    // Un rival que ya ha cruzado la meta no detiene el tomate dirigido al siguiente.
+    Race late;
+    late.init(0, Mode::Quick, 1, 2, 2, 4, 0);
+    late.start = 0;
+    for (int i = 1; i < pilots; i++) {
+        late.k[i].s = 400 + 15 * i;
+        late.k[i].d = 0;
+    }
+    late.k[0].s = 100;
+    late.k[0].d = 0;
+    late.k[1].s = 110;
+    late.k[1].finish = 1;
+    late.k[2].s = 130;
+    late.k[0].item = Tomato;
+    late.activate(0);
+    assert(late.shots.size() == 1 && late.shots[0].to == 2);
+    for (int i = 0; i < 300 && !late.shots.empty(); i++)
+        late.tick(tick, {0, 1});
+    assert(late.shots.empty() && late.k[2].spin > 0 && !late.k[1].spin);
+    // Un tomate dirigido a otro piloto avisa al jugador si viene por su carril.
+    for (float lane : {0.f, 4.f}) {
+        Race near;
+        near.init(0, Mode::Quick, 1, 2, 0, 0, 0);
+        near.start = 0;
+        for (int i = 1; i < pilots; i++) {
+            near.k[i].s = 500 + 15 * i;
+            near.k[i].d = lane;
+        }
+        near.k[0].s = 200;
+        near.k[0].d = 0;
+        near.k[3].s = 150;
+        near.shots.push_back({185, lane, 1, 3, 2});
+        near.tick(tick, {0, 1});
+        assert((near.alert > 0) == (lane == 0));
+    }
     int catchup[2]{};
     for (int i = 0; i < 2; ++i)
         for (int j = 0; j < 8000; ++j) {
@@ -188,6 +284,29 @@ void itemRules() {
     puts("Seis objetos, reparto por puesto, defensa, invulnerabilidad y recolocación comprobados.");
 }
 
+// El avance que se dibuja debe ser uniforme aunque la pantalla no vaya a un múltiplo de 120 Hz.
+void smoothDrawing() {
+    for (float hz : {60.f, 90.f, 144.f}) {
+        Game g;
+        g.init();
+        g.profile.tutorial = false;
+        g.begin(false);
+        assert(g.shown(0).s == g.race.k[0].s);
+        Random noise;
+        float worst = 0;
+        for (int f = 0; f < int(hz * 9); f++) {
+            float dt = 1 / hz + noise.range(-.0005f, .0005f);
+            float before = g.shown(0).s, speed = g.race.k[0].speed;
+            g.step(dt);
+            if (f > hz * 7 && g.page == Page::Running) {
+                assert(speed > 15);
+                worst = std::max(worst, fabsf((g.shown(0).s - before) / (speed * dt) - 1));
+            }
+        }
+        assert(g.between >= 0 && g.between <= 1 && worst < .05f);
+    }
+    puts("Avance dibujado uniforme a 60, 90 y 144 Hz con fluctuación de reloj.");
+}
 void checkButtons(const Game& g) {
     auto& screen = g.screen;
     assert(!g.buttons.empty());
@@ -206,6 +325,60 @@ void checkButtons(const Game& g) {
     }
     for (auto point : g.ui.points)
         assert(std::isfinite(point.x) && std::isfinite(point.y));
+}
+// Los toques de conducción al cruzar la meta no deben pulsar los botones de resultados.
+void finishTaps() {
+    for (Act control : {Act::Drift, Act::Brake}) {
+        Game g;
+        g.init();
+        g.profile.tutorial = false;
+        g.begin(false);
+        waitFor(g, 4);
+        V at = center(g, control);
+        g.race.k[0].s = g.race.track.length * laps - 4;
+        g.race.k[0].lap = laps - 1;
+        g.race.k[0].speed = 24;
+        const auto starts = g.profile.starts;
+        for (int f = 0; f < 150; f++) {
+            // El jugador deja de pulsar medio segundo después de ver los resultados.
+            if (f % 12 == 0 && (g.page == Page::Running || g.since < .5f))
+                g.touch(0, 3, at.x, at.z + 25);
+            if (f % 12 == 3)
+                g.touch(1, 3, at.x, at.z + 25);
+            g.step(1.f / 60);
+            if (g.page == Page::Finish && g.since > finishGuard + .1f)
+                break;
+        }
+        assert(g.page == Page::Finish && g.profile.starts == starts);
+        tap(g, Act::Replay);
+        assert(g.page == Page::Running && g.profile.starts == starts + 1);
+    }
+    puts("Toques de derrape y freno al cruzar la meta sin saltarse los resultados.");
+}
+// Un pulgar apoyado en el canto o entre las flechas sigue conduciendo.
+void edgeTouches() {
+    for (int margin : {0, 86}) {
+        Game g;
+        g.init();
+        Screen s;
+        s.size(1560, 720, margin, 16, 0, margin ? 22 : 0);
+        g.resize(s);
+        g.profile.tutorial = false;
+        g.begin(false);
+        checkButtons(g);
+        V left = center(g, Act::Left), right = center(g, Act::Right);
+        g.touch(0, 1, 1, g.screen.h - 1);
+        assert(g.held(Act::Left) && !g.held(Act::Right));
+        g.touch(2, 1, (left.x + right.x) * .5f + 1, left.z);
+        assert(g.held(Act::Right) && !g.held(Act::Left));
+        g.touch(0, 2, g.screen.w - 1, g.screen.h - 1);
+        assert(g.held(Act::Drift));
+        g.touch(3, 0, 0, 0);
+        g.touch(0, 3, g.screen.w * .5f, g.screen.h * .5f);
+        g.touch(0, 4, left.x, left.z - 190);
+        assert(!g.control().turn && !g.control().drift && !g.control().brake && !g.useTap);
+    }
+    puts("Mandos de conducción activos hasta el borde de la pantalla y entre las flechas.");
 }
 void interfaceTests() {
     int displays[][6] = {{1280, 720, 0, 0, 0, 0}, {960, 480, 0, 0, 0, 0},    {2400, 1080, 110, 16, 0, 28},
@@ -238,6 +411,34 @@ void interfaceTests() {
         assert(g.spin > 1);
         tap(g, Act::Back, 1);
         assert(g.page == Page::Home);
+        // El altavoz de la portada silencia música y efectos, y los devuelve juntos.
+        {
+            auto& u = g.profile;
+            Mixer mix;
+            vector<int16_t> out(2400);
+            auto level = [&]() {
+                long sum = 0;
+                for (int n = 0; n < 40; n++) {
+                    mix.sync(g);
+                    mix.produce(out.data(), int(out.size()));
+                    for (auto v : out)
+                        sum += abs(v);
+                }
+                return sum;
+            };
+            assert(u.sound && u.music && level() > 0);
+            tap(g, Act::Mute);
+            assert(!u.sound && !u.music && g.dirty);
+            level();
+            assert(level() == 0);
+            tap(g, Act::Mute);
+            assert(u.sound && u.music);
+            u.sound = false;
+            tap(g, Act::Mute);
+            assert(!u.sound && !u.music);
+            tap(g, Act::Mute);
+            assert(u.sound && u.music);
+        }
         tap(g, Act::Records);
         checkButtons(g);
         assert(!g.back());
@@ -334,6 +535,17 @@ void interfaceTests() {
         tap(g, Act::Retire);
         checkButtons(g);
         tap(g, Act::Back);
+        assert(g.page == Page::Pause);
+        // Dos toques seguidos sobre «Salir» no confirman la salida.
+        V exit = center(g, Act::Retire);
+        for (float dz = -42; dz <= 42; dz += 4) {
+            for (int n = 0; n < 2; n++)
+                for (int state : {0, 1})
+                    g.touch(state, 3, exit.x, exit.z + dz);
+            assert(g.page == Page::Pause || g.page == Page::Retire);
+            if (g.page == Page::Retire)
+                tap(g, Act::Back);
+        }
         assert(g.page == Page::Pause);
         tap(g, Act::Retire);
         tap(g, Act::Confirm);
@@ -524,7 +736,11 @@ int main() {
     setbuf(stdout, nullptr);
     itemRules();
     manualSteering();
+    carBalance();
     interfaceTests();
+    smoothDrawing();
+    edgeTouches();
+    finishTaps();
     cupsAndMedals();
     ghostsAndData();
     audioTest();

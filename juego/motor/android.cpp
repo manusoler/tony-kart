@@ -9,7 +9,25 @@ std::unique_ptr<Game> app;
 Render renderer;
 Mixer mixer;
 Clock::time_point last;
-bool ready = false;
+// Marcas de vsync de Choreographer en nanosegundos. Cero si la actividad no las envía.
+jlong stamp = 0, lastStamp = 0;
+bool ready = false, idle = false;
+// Pantallas con movimiento. Las demás solo se redibujan al tocarlas.
+bool animated() {
+    switch (app->page) {
+        case Page::Home:
+        case Page::Intro:
+        case Page::Running:
+        case Page::Finish:
+        case Page::Standings:
+        case Page::Pick:
+        case Page::Garage:
+        case Page::Cups:
+            return true;
+        default:
+            return false;
+    }
+}
 // Mantener todo el acceso al estado de partida en el hilo de GLSurfaceView.
 jbyteArray save(JNIEnv* env) {
     if (!app || !app->dirty || !env)
@@ -40,6 +58,8 @@ JNI_METHOD(jboolean, init)(JNIEnv* env, jclass, jbyteArray bytes) {
         app->pause();
     ready = app->initGraphics(renderer);
     last = Clock::now();
+    lastStamp = 0;
+    idle = false;
     if (ready)
         INFO("Motor listo. Pista %d. Guardado %u", app->land.id, app->profile.starts);
     return ready;
@@ -57,27 +77,30 @@ JNI_METHOD(jbyteArray, render)(JNIEnv* env, jclass) {
     auto now = Clock::now();
     float delta = std::chrono::duration<float>(now - last).count();
     last = now;
+    // Entre fotogramas seguidos manda el intervalo de la pantalla, no el instante en que
+    // despierta este hilo, que varía de un fotograma a otro.
+    if (!idle && lastStamp > 0 && stamp >= lastStamp && stamp - lastStamp < 1000000000)
+        delta = float(double(stamp - lastStamp) * 1e-9);
+    // Un fotograma tras una pantalla estática trae una marca antigua. No sirve de referencia.
+    lastStamp = idle ? 0 : stamp;
+    // Tras una pantalla estática el reloj acumula la espera. No debe restarse de la cuenta atrás.
+    if (idle)
+        delta = std::min(delta, 1.f / 60);
     app->step(delta);
     app->frame(renderer);
+    idle = !animated();
     mixer.sync(*app);
     return save(env);
 }
 JNI_METHOD(jboolean, needsFrame)(JNIEnv*, jclass) {
-    if (!ready)
-        return false;
-    switch (app->page) {
-        case Page::Home:
-        case Page::Intro:
-        case Page::Running:
-        case Page::Finish:
-        case Page::Standings:
-        case Page::Pick:
-        case Page::Garage:
-        case Page::Cups:
-            return true;
-        default:
-            return false;
-    }
+    return ready && animated();
+}
+JNI_METHOD(void, clock)(JNIEnv*, jclass, jlong nanos) {
+    stamp = nanos;
+}
+// La pantalla solo debe mantenerse encendida mientras se corre.
+JNI_METHOD(jboolean, awake)(JNIEnv*, jclass) {
+    return ready && (app->page == Page::Intro || app->page == Page::Running);
 }
 JNI_METHOD(void, touch)(JNIEnv*, jclass, jint action, jint id, jfloat x, jfloat y) {
     if (ready)
@@ -92,6 +115,7 @@ JNI_METHOD(jbyteArray, paused)(JNIEnv* env, jclass) {
     app->pause();
     mixer.sync(*app);
     last = Clock::now();
+    lastStamp = 0;
     return save(env);
 }
 JNI_METHOD(void, pcm)(JNIEnv* env, jclass, jshortArray samples) {

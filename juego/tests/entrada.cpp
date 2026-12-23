@@ -2,6 +2,7 @@
 #include "egl.h"
 #include "mando.h"
 #include "../motor/android.cpp"
+#include <thread>
 
 using namespace prueba;
 namespace {
@@ -69,9 +70,19 @@ int main() {
         assert(TK(render)(&env, nullptr));
         Profile p;
         assert(p.load(disk) && p.chosen.driver == 7 && p.chosen.car == 3);
+        // Una pantalla estática breve no deja una marca de vsync antigua como referencia.
+        TK(clock)(&env, nullptr, jlong(1000000000LL));
+        TK(render)(&env, nullptr);
         press(Act::Play);
+        TK(render)(&env, nullptr);
         assert(!TK(needsFrame)(&env, nullptr));
         press(Act::PickMode, 0);
+        TK(render)(&env, nullptr);
+        TK(clock)(&env, nullptr, jlong(1600000000LL));
+        const float before = app->since;
+        TK(render)(&env, nullptr);
+        assert(app->since - before < .05f);
+        TK(clock)(&env, nullptr, 0);
         press(Act::Track, 3);
         TK(render)(&env, nullptr);
         readDisplay(d);
@@ -83,6 +94,20 @@ int main() {
         assert(app->page == Page::Running);
         TK(render)(&env, nullptr);
         waitFor(*app, 6);
+        // Con marcas de vsync, el tiempo de juego sigue a la pantalla y no al reloj del hilo.
+        assert(TK(awake)(&env, nullptr));
+        float t0 = 0;
+        for (int f = 0; f <= 30; f++) {
+            TK(clock)(&env, nullptr, jlong(5000000000LL + f * 16666667LL));
+            if (f == 20)
+                std::this_thread::sleep_for(std::chrono::milliseconds(60));
+            TK(render)(&env, nullptr);
+            if (!f)
+                t0 = app->race.timer;
+        }
+        assert(fabsf(app->race.timer - t0 - .5f) < .02f);
+        TK(clock)(&env, nullptr, 0);
+        TK(render)(&env, nullptr);
         TK(pcm)(&env, nullptr, &wave);
         assert(std::any_of(block.begin(), block.end(), [](int v) { return abs(v) > 15; }));
         auto b = center(*app, Act::Right);
@@ -99,9 +124,13 @@ int main() {
         d.bind();
         TK(render)(&env, nullptr);
         readDisplay(d);
-        assert(!TK(needsFrame)(&env, nullptr));
+        assert(!TK(needsFrame)(&env, nullptr) && !TK(awake)(&env, nullptr));
         assert(!TK(back)(&env, nullptr));
         assert(TK(needsFrame)(&env, nullptr));
+        // La espera en la pausa no acorta la cuenta de reanudación.
+        std::this_thread::sleep_for(std::chrono::milliseconds(300));
+        TK(render)(&env, nullptr);
+        assert(app->page == Page::Running && app->resumeTime > 1.5f && app->race.timer == timer);
         assert(!TK(paused)(&env, nullptr));
         press(Act::Options);
         press(Act::Music);

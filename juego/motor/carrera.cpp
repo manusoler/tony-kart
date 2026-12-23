@@ -64,7 +64,8 @@ void Race::boost(int i, float duration) {
     auto& r = k[i];
     if (i == 0 && r.boost < .35f)
         sound(Sound::Turbo);
-    r.boost = std::min(4.5f, r.boost + duration);
+    // La aceleración aprovecha mejor cada impulso.
+    r.boost = std::min(4.5f, r.boost + duration * (1 + (vehicles[r.car].acc - 7) * turboShare));
     r.speed = std::max(r.speed, 12.f);
 }
 Item Race::pick(int rank) {
@@ -165,9 +166,13 @@ void Race::weapons(float dt) {
             if (dist < -3)
                 m.to = -1;
         }
+        // Un tomate dirigido a otro piloto también avisa si viene por nuestro carril.
+        float behind = track.delta(k[0].s, m.s);
+        if (m.from != 0 && behind > 0 && behind < 31 && fabsf(m.d - k[0].d) < 2.5f)
+            alert = 1;
         for (int j = 0; j < count; j++)
-            if (j != m.from && fabsf(track.delta(k[j].s, m.s)) < 1.6f && fabsf(k[j].d - m.d) < 1.32f &&
-                k[j].height < 1.6f) {
+            if (j != m.from && !k[j].finish && fabsf(track.delta(k[j].s, m.s)) < 1.6f &&
+                fabsf(k[j].d - m.d) < 1.32f && k[j].height < 1.6f) {
                 impact(j);
                 m.life = 0;
                 break;
@@ -230,7 +235,7 @@ Drive Race::bot(int i, float dt) {
     if (level > 0 && (r.driver + track.id) % 3 == 1 && fabsf(ds) < 50)
         lane = track.shortcut.side * (track.half + 3.1f) * smooth((50 - fabsf(ds)) / 26);
     float steer = std::clamp(.19f * (lane - r.d) - r.yaw * .67f, -1.f, 1.f);
-    float pace = .77f + level * .087f + .007f * i + .017f * sinf(timer * .83f + i * 4.37f);
+    float pace = .77f + level * .087f + rivalPace[level] + .007f * i + .017f * sinf(timer * .83f + i * 4.37f);
     pace += std::clamp(gap * .0004f, -.027f, .035f);
     pace -= std::min(.12f, fabsf(cur) * 1.25f) * (1.27f - level * .28f);
     bool drift = level == 2 && fabsf(cur) > .022f && r.speed > 16;
@@ -281,18 +286,24 @@ void Race::advance(int i, Drive in, float dt) {
             boost(i, r.drift >= 1.35f ? 1.64f : .81f);
         r.drift = 0;
     }
-    float top = 25.3f + (spec.top - 7) * .78f;
-    float accel = 9.6f + (spec.acc - 7) * .97f;
+    // Cada punto de velocidad, aceleración o agarre vale un tiempo parecido por carrera.
+    float top = 25.3f + (spec.top - 7) * topShare;
+    float accel = 9.6f + (spec.acc - 7) * 1.5f;
     float grip = spec.grip * .068f + .54f;
+    // El agarre conserva el ritmo al girar y al derrapar.
+    float hold = 1 - (spec.grip - 7) * gripShare;
     // La asistencia alta reduce el gas en los virajes cerrados si soltamos el volante.
     // Conducir hacia el vértice, escoger un carril y cargar el derrape recupera el ritmo.
-    float corner = i || aid < 2 ? 0.f : track.curvature(r.s + 4, 17);
+    float bend = track.curvature(r.s + 4, 17);
+    float corner = i || aid < 2 ? 0.f : bend;
     float automatic = sat(1 - std::copysign(1.f, corner) * in.turn);
     float maxSpeed = top * in.gas * (1 - .128f * smooth((fabsf(corner) - .009f) * 55) * automatic);
-    if (r.spin > 0)
-        maxSpeed = r.speed * .965f;
     if (r.boost > 0)
         maxSpeed = top + 10.7f;
+    // En curva, cada punto de agarre por encima o por debajo de 7 suma o resta velocidad de paso.
+    maxSpeed *= 1 + (spec.grip - 7) * gripCorner * smooth((fabsf(bend) - .006f) * 70);
+    if (r.spin > 0)
+        maxSpeed = r.speed * .965f;
     if (r.magnet > 0)
         maxSpeed += 2.9f;
     if (in.gas > 0)
@@ -335,7 +346,7 @@ void Race::advance(int i, Drive in, float dt) {
     r.slip = mix(r.slip, drift ? .42f * r.steer : 0, follow(8, dt));
     r.lean = mix(r.lean, (r.yaw * .72f + curve * .28f) * sn, follow(6, dt));
     r.wheel = wrap(r.wheel + r.speed * dt / .34f);
-    float pace = r.speed * (1 - (drift ? .074f : .025f) * fabsf(r.steer));
+    float pace = r.speed * (1 - (drift ? .074f : .025f) * hold * fabsf(r.steer));
     float prev = r.s;
     float delta = pace * dt * cosf(r.yaw) / std::clamp(1 - road.curve * r.d, .62f, 1.36f);
     r.s += delta;
