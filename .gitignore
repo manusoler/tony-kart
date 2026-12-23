@@ -1,0 +1,11 @@
+/build/
+/.cache/
+/.firma/
+*.p12
+*.jks
+*.keystore
+*.apk
+*.idsig
+*.mp4
+*.pdf
+__pycache__/
