@@ -106,6 +106,10 @@ JNI_METHOD(void, touch)(JNIEnv*, jclass, jint action, jint id, jfloat x, jfloat 
     if (ready)
         app->touch(action, id, x * app->screen.w, y * app->screen.h);
 }
+JNI_METHOD(void, key)(JNIEnv*, jclass, jint code, jboolean down) {
+    if (ready)
+        app->key(Key(code), down);
+}
 JNI_METHOD(jboolean, back)(JNIEnv*, jclass) {
     return !ready || app->back();
 }

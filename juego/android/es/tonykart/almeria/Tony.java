@@ -15,6 +15,8 @@ import android.util.Base64;
 import android.util.Log;
 import android.view.Choreographer;
 import android.view.DisplayCutout;
+import android.view.InputDevice;
+import android.view.KeyEvent;
 import android.view.MotionEvent;
 import android.view.View;
 import android.view.WindowInsets;
@@ -35,12 +37,102 @@ public final class Tony extends Activity {
     private static native void clock(long nanos);
     private static native boolean awake();
     private static native void touch(int action, int id, float x, float y);
+    private static native void key(int code, boolean down);
     private static native boolean back();
     private static native byte[] paused();
     private static native void pcm(short[] block);
     private static native void quiet();
 
     private static final String TAG = "TonyKart";
+    // Mismo orden que Key en juego.h.
+    private static final int LEFT = 0, RIGHT = 1, UP = 2, DOWN = 3, ACCEPT = 4, CANCEL = 5, DRIFT = 6,
+                             BRAKE = 7, GAS = 8, ITEM = 9, PAUSE = 10;
+    private final boolean[] stick = new boolean[6];
+    private static int keyOf(int code) {
+        switch (code) {
+            case KeyEvent.KEYCODE_DPAD_LEFT:
+            case KeyEvent.KEYCODE_A:
+                return LEFT;
+            case KeyEvent.KEYCODE_DPAD_RIGHT:
+            case KeyEvent.KEYCODE_D:
+                return RIGHT;
+            case KeyEvent.KEYCODE_DPAD_UP:
+            case KeyEvent.KEYCODE_W:
+                return UP;
+            case KeyEvent.KEYCODE_DPAD_DOWN:
+            case KeyEvent.KEYCODE_S:
+                return DOWN;
+            case KeyEvent.KEYCODE_ENTER:
+            case KeyEvent.KEYCODE_NUMPAD_ENTER:
+            case KeyEvent.KEYCODE_DPAD_CENTER:
+            case KeyEvent.KEYCODE_BUTTON_A:
+                return ACCEPT;
+            case KeyEvent.KEYCODE_BUTTON_B:
+                return CANCEL;
+            case KeyEvent.KEYCODE_SPACE:
+            case KeyEvent.KEYCODE_BUTTON_X:
+            case KeyEvent.KEYCODE_BUTTON_R1:
+                return DRIFT;
+            case KeyEvent.KEYCODE_BUTTON_L2:
+                return BRAKE;
+            case KeyEvent.KEYCODE_BUTTON_R2:
+                return GAS;
+            case KeyEvent.KEYCODE_BUTTON_Y:
+            case KeyEvent.KEYCODE_BUTTON_L1:
+            case KeyEvent.KEYCODE_E:
+                return ITEM;
+            case KeyEvent.KEYCODE_ESCAPE:
+            case KeyEvent.KEYCODE_BUTTON_START:
+            case KeyEvent.KEYCODE_P:
+                return PAUSE;
+            default:
+                return -1;
+        }
+    }
+    private void press(final int code, final boolean down) {
+        view.queueEvent(() -> {
+            key(code, down);
+            view.requestRender();
+        });
+    }
+    // Teclado y mando. El resto de teclas, como el volumen o «atrás», siguen su curso.
+    @Override
+    public boolean dispatchKeyEvent(KeyEvent event) {
+        int code = keyOf(event.getKeyCode());
+        if (code < 0 || view == null)
+            return super.dispatchKeyEvent(event);
+        if (event.getAction() == KeyEvent.ACTION_DOWN && event.getRepeatCount() == 0)
+            press(code, true);
+        else if (event.getAction() == KeyEvent.ACTION_UP)
+            press(code, false);
+        return true;
+    }
+    private void axis(int slot, int code, boolean down) {
+        if (stick[slot] != down) {
+            stick[slot] = down;
+            press(code, down);
+        }
+    }
+    // La cruceta y la palanca izquierda giran. Los gatillos derrapan y frenan.
+    @Override
+    public boolean dispatchGenericMotionEvent(MotionEvent event) {
+        if (view == null || event.getAction() != MotionEvent.ACTION_MOVE ||
+            (event.getSource() & InputDevice.SOURCE_JOYSTICK) != InputDevice.SOURCE_JOYSTICK)
+            return super.dispatchGenericMotionEvent(event);
+        float hatX = event.getAxisValue(MotionEvent.AXIS_HAT_X), hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y);
+        float x = Math.abs(hatX) > .5f ? hatX : event.getAxisValue(MotionEvent.AXIS_X);
+        // La palanca en vertical necesita más recorrido, para no frenar al girar.
+        float y = Math.abs(hatY) > .5f ? hatY : event.getAxisValue(MotionEvent.AXIS_Y) * .62f;
+        float right = Math.max(event.getAxisValue(MotionEvent.AXIS_RTRIGGER), event.getAxisValue(MotionEvent.AXIS_GAS));
+        float left = Math.max(event.getAxisValue(MotionEvent.AXIS_LTRIGGER), event.getAxisValue(MotionEvent.AXIS_BRAKE));
+        axis(0, LEFT, x < -.5f);
+        axis(1, RIGHT, x > .5f);
+        axis(2, UP, y < -.5f);
+        axis(3, DOWN, y > .5f);
+        axis(4, DRIFT, right > .5f);
+        axis(5, BRAKE, left > .5f);
+        return true;
+    }
     private SharedPreferences prefs;
     private Motor view;
     private volatile Thread audio;
@@ -151,6 +243,7 @@ public final class Tony extends Activity {
     }
     @Override
     protected void onPause() {
+        java.util.Arrays.fill(stick, false);
         running = false;
         active = false;
         Choreographer.getInstance().removeFrameCallback(frame);
@@ -174,38 +267,80 @@ public final class Tony extends Activity {
             view.requestRender();
         });
     }
+    // Con «fast» se pide la ruta de baja latencia de Android y un búfer de dos bloques.
+    private static AudioTrack open(int hz, int frames, boolean fast) {
+        try {
+            int min =
+                AudioTrack.getMinBufferSize(hz, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
+            if (min < 0)
+                return null;
+            AudioTrack.Builder builder =
+                new AudioTrack.Builder()
+                    .setAudioAttributes(new AudioAttributes.Builder()
+                                            .setUsage(AudioAttributes.USAGE_GAME)
+                                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                                            .build())
+                    .setAudioFormat(new AudioFormat.Builder()
+                                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                                        .setSampleRate(hz)
+                                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                                        .build())
+                    .setBufferSizeInBytes(Math.max(frames * (fast ? 4 : 8), min))
+                    .setTransferMode(AudioTrack.MODE_STREAM);
+            if (fast && Build.VERSION.SDK_INT >= 26)
+                builder.setPerformanceMode(AudioTrack.PERFORMANCE_MODE_LOW_LATENCY);
+            AudioTrack track = builder.build();
+            if (track.getState() == AudioTrack.STATE_INITIALIZED)
+                return track;
+            track.release();
+        } catch (RuntimeException ex) {
+            Log.w(TAG, "Salida de sonido no disponible a " + hz + " Hz", ex);
+        }
+        return null;
+    }
     private void stream() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
         final int hz = 24000;
         AudioTrack track = null;
         try {
-            int min =
-                AudioTrack.getMinBufferSize(hz, AudioFormat.CHANNEL_OUT_MONO, AudioFormat.ENCODING_PCM_16BIT);
-            if (min < 0)
+            // La ruta rápida exige la frecuencia del dispositivo. Si es de 48 kHz se entrega
+            // cada muestra del motor dos veces, interpolada.
+            boolean twice = false;
+            if (Build.VERSION.SDK_INT >= 26) {
+                AudioManager manager = (AudioManager)getSystemService(AUDIO_SERVICE);
+                twice = manager != null &&
+                        "48000".equals(manager.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE));
+                if (twice)
+                    track = open(48000, 768, true);
+            }
+            if (track == null) {
+                twice = false;
+                track = open(hz, 384, false);
+            }
+            if (track == null)
                 return;
-            track = new AudioTrack.Builder()
-                        .setAudioAttributes(new AudioAttributes.Builder()
-                                                .setUsage(AudioAttributes.USAGE_GAME)
-                                                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                                                .build())
-                        .setAudioFormat(new AudioFormat.Builder()
-                                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                                            .setSampleRate(hz)
-                                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                                            .build())
-                        .setBufferSizeInBytes(Math.max(3072, min))
-                        .setTransferMode(AudioTrack.MODE_STREAM)
-                        .build();
-            if (track.getState() != AudioTrack.STATE_INITIALIZED)
-                return;
-            short[] block = new short[384], zeros = new short[384];
+            short[] block = new short[384], zeros = new short[twice ? 768 : 384];
+            short[] wide = twice ? new short[768] : null;
+            short last = 0;
             quiet();
             track.play();
             while (active && audio == Thread.currentThread()) {
                 boolean audible = focused;
-                if (audible)
+                short[] out = zeros;
+                if (audible) {
                     pcm(block);
-                if (track.write(audible ? block : zeros, 0, block.length, AudioTrack.WRITE_BLOCKING) < 0)
+                    out = block;
+                    if (twice) {
+                        for (int i = 0; i < block.length; i++) {
+                            wide[2 * i] = (short)((last + block[i]) >> 1);
+                            wide[2 * i + 1] = block[i];
+                            last = block[i];
+                        }
+                        out = wide;
+                    }
+                } else
+                    last = 0;
+                if (track.write(out, 0, out.length, AudioTrack.WRITE_BLOCKING) < 0)
                     break;
             }
         } catch (RuntimeException ex) {

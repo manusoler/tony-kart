@@ -94,6 +94,14 @@ int main() {
         assert(app->page == Page::Running);
         TK(render)(&env, nullptr);
         waitFor(*app, 6);
+        // Las teclas del teclado o del mando conducen igual que los dedos.
+        TK(key)(&env, nullptr, jint(Key::Right), true);
+        TK(key)(&env, nullptr, jint(Key::Drift), true);
+        assert(app->control().turn > 0 && app->control().drift);
+        TK(key)(&env, nullptr, jint(Key::Right), false);
+        TK(key)(&env, nullptr, jint(Key::Drift), false);
+        TK(key)(&env, nullptr, 99, true);
+        assert(!app->control().turn && !app->control().drift && app->page == Page::Running);
         // Con marcas de vsync, el tiempo de juego sigue a la pantalla y no al reloj del hilo.
         assert(TK(awake)(&env, nullptr));
         float t0 = 0;
