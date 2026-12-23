@@ -26,4 +26,4 @@ Juego de karts 3D original para Android, en español, horizontal y para un jugad
 
 ## Entrega 1.0.0
 
-Las seis etapas se han implementado. El [informe de pruebas](juego/PRUEBAS.md) recoge la comprobación de cada parte, el entorno utilizado y los límites de la validación. La [guía del jugador](README.md) enlaza el APK, el manual ilustrado y las dos grabaciones. El [manual técnico](juego/README.md) explica cómo reproducir la compilación.
+Las seis etapas se han implementado. El [informe de pruebas](juego/PRUEBAS.md) recoge la comprobación de cada parte, el entorno utilizado y los límites de la validación. La [portada](README.md) incluye las instrucciones de instalación y la [guía del jugador](juego/GUIA.md) contiene los ocho mapas. El [manual técnico](juego/README.md) explica cómo reproducir la compilación, el manual ilustrado y las dos grabaciones.

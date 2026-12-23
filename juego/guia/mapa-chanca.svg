@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450" role="img" aria-labelledby="nombre descripcion">
+<title id="nombre">07 · La Chanca · 1.150 m</title>
+<desc id="descripcion">Una vuelta en el sentido de las flechas. Izquierda en la señal del atajo a 619 m. El aro turquesa indica el turbo del desvío.</desc>
+<defs>
+<pattern id="puntos" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="1.5" fill="#294567"/></pattern>
+<pattern id="bandera" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 0h10v10H0zM10 10h10v10H10z" fill="#b0d1ee"/></pattern>
+<path id="pista" d="M259.3,399.5 265.7,399.5 272.1,399.5 278.5,399.5 284.9,399.5 291.3,399.5 297.7,399.5 304.0,399.5 310.4,399.5 316.8,399.5 323.2,399.5 329.6,399.5 336.0,399.5 342.4,399.5 348.8,399.5 355.2,399.5 361.6,399.3 368.0,399.0 374.4,398.6 380.8,397.9 387.1,397.0 393.4,395.8 399.6,394.3 405.7,392.5 411.7,390.1 417.4,387.3 422.7,383.8 427.6,379.6 431.6,374.7 434.8,369.1 436.9,363.1 437.9,356.8 438.1,350.4 437.5,344.1 436.4,337.7 434.9,331.5 432.8,325.5 430.2,319.6 427.1,314.1 423.3,309.0 418.9,304.3 414.0,300.2 408.7,296.6 403.1,293.7 397.1,291.3 391.0,289.4 384.8,288.0 378.5,287.0 372.1,286.3 365.8,285.7 359.4,284.8 353.2,283.7 347.0,282.1 340.9,280.0 335.1,277.4 329.7,274.0 325.1,269.6 321.6,264.3 319.5,258.3 319.0,252.0 319.6,245.6 321.2,239.4 323.8,233.6 327.3,228.3 331.7,223.7 336.7,219.7 342.2,216.4 347.9,213.6 353.9,211.4 360.1,209.6 366.3,208.1 372.6,207.0 378.9,206.1 385.2,205.3 391.5,204.1 397.7,202.5 403.7,200.3 409.4,197.3 414.4,193.4 418.5,188.5 421.2,182.7 422.6,176.5 422.8,170.1 422.1,163.8 420.6,157.5 418.7,151.4 416.3,145.5 413.2,139.9 409.4,134.8 405.0,130.2 400.1,126.0 394.8,122.4 389.3,119.2 383.5,116.5 377.6,114.1 371.5,112.0 365.4,110.2 359.2,108.6 353.0,107.3 346.7,106.2 340.3,105.3 334.0,104.5 327.6,103.9 321.2,103.4 314.9,103.0 308.5,102.7 302.1,102.6 295.7,102.5 289.3,102.5 282.9,102.6 276.5,102.8 270.1,103.0 263.7,103.3 257.4,103.7 251.0,104.1 244.6,104.5 238.2,105.0 231.8,105.6 225.5,106.2 219.1,107.0 212.8,107.7 206.4,108.6 200.1,109.6 193.8,110.6 187.5,111.8 181.2,113.0 175.0,114.4 168.8,115.9 162.6,117.5 156.5,119.3 150.4,121.3 144.3,123.4 138.4,125.7 132.5,128.2 126.7,131.0 121.1,134.1 115.7,137.4 110.4,141.1 105.5,145.1 100.8,149.5 96.3,154.0 92.1,158.8 88.1,163.8 84.6,169.1 81.6,174.8 79.4,180.7 78.0,187.0 77.9,193.3 79.1,199.6 81.6,205.5 85.0,210.8 89.2,215.6 93.8,220.0 98.9,223.8 104.4,227.0 110.2,229.7 116.3,231.7 122.5,233.0 128.9,233.9 135.2,234.2 141.6,234.1 148.0,233.6 154.3,232.7 160.6,231.5 166.8,230.1 173.1,228.8 179.4,227.9 185.8,227.6 192.1,228.2 198.2,230.0 203.3,233.8 206.6,239.2 208.0,245.4 208.0,251.8 207.2,258.1 205.8,264.3 203.8,270.4 201.3,276.3 198.3,281.9 194.8,287.3 190.8,292.3 186.4,296.9 181.7,301.2 176.7,305.1 171.4,308.7 165.8,311.9 160.2,314.9 154.4,317.5 148.4,319.9 142.4,322.1 136.3,324.0 130.2,325.9 124.1,327.8 118.1,330.0 112.2,332.5 106.4,335.2 100.9,338.4 95.7,342.1 91.1,346.5 87.6,351.9 85.9,358.0 86.4,364.3 88.8,370.3 92.3,375.6 96.7,380.2 101.8,384.0 107.4,387.2 113.2,389.8 119.2,392.0 125.4,393.8 131.6,395.2 137.9,396.4 144.2,397.3 150.6,398.0 156.9,398.6 163.3,399.0 169.7,399.3 176.1,399.5 182.5,399.5 188.9,399.5 195.3,399.5 201.7,399.5 208.1,399.5 214.5,399.5 220.9,399.5 227.3,399.5 233.7,399.5 240.1,399.5 246.5,399.5 252.9,399.5Z"/>
+</defs>
+<rect width="800" height="450" rx="22" fill="#0e2648"/>
+<rect x="14" y="74" width="488" height="356" rx="16" fill="url(#puntos)"/>
+<g font-family="Inter,DejaVu Sans,sans-serif" font-weight="700" fill="#fff">
+<rect x="20" y="15" width="62" height="46" rx="13" fill="#ffda39"/>
+<text x="51" y="48" font-size="29" fill="#061a34" text-anchor="middle">07</text>
+<text x="100" y="49" font-size="33">La Chanca</text>
+<rect x="526" y="24" width="60" height="30" fill="url(#bandera)"/>
+<text x="766" y="49" text-anchor="end" fill="#cee4ff" font-size="30">1.150 m</text>
+<g fill="none" stroke-linejoin="round">
+<use href="#pista" stroke="#061a34" stroke-width="27"/>
+<use href="#pista" stroke="#f4faff" stroke-width="13"/>
+</g>
+<path d="M-5-7 3 0-5 7" transform="translate(436.9 363.1) rotate(-80.5)" stroke="#2b567e" fill="none" stroke-width="4" stroke-linecap="round"/>
+<path d="M-5-7 3 0-5 7" transform="translate(413.2 139.9) rotate(-126.5)" stroke="#2b567e" fill="none" stroke-width="4" stroke-linecap="round"/>
+<path d="M-5-7 3 0-5 7" transform="translate(79.4 180.7) rotate(101.9)" stroke="#2b567e" fill="none" stroke-width="4" stroke-linecap="round"/>
+<path d="M-5-7 3 0-5 7" transform="translate(91.1 346.5) rotate(123.4)" stroke="#2b567e" fill="none" stroke-width="4" stroke-linecap="round"/>
+<g transform="translate(420.1 193.0)"><circle r="18" fill="#061a34"/><rect x="-10" y="-10" width="20" height="20" rx="4" fill="#49b8ff"/></g>
+<g transform="translate(205.1 229.9)"><circle r="18" fill="#061a34"/><rect x="-10" y="-10" width="20" height="20" rx="4" fill="#49b8ff"/></g>
+<g transform="translate(123.0 148.6)"><circle r="18" fill="#061a34"/><circle r="10" stroke="#48f7db" stroke-width="6" fill="none"/></g>
+<g transform="translate(354.9 288.1)"><circle r="18" fill="#061a34"/><path fill="#ff963d" d="M0-13 13 10H-13Z"/></g>
+<g transform="translate(195.7 106.2)"><circle r="18" fill="#061a34"/><path fill="#ff963d" d="M0-13 13 10H-13Z"/></g>
+<g transform="translate(101.8 384.0)"><circle r="18" fill="#061a34"/><path fill="#ff963d" d="M0-13 13 10H-13Z"/></g>
+<g transform="translate(259.3 399.5)"><circle r="18" fill="#061a34"/><path fill="#ffda39" d="M-10-12 14 0-10 12Z"/></g>
+<rect x="519" y="75" width="260" height="354" rx="18" fill="#17395e"/>
+<text x="544" y="111" font-size="19" letter-spacing="2" fill="#48f7db">ATAJO</text>
+<text x="544" y="156" font-size="37">Izquierda</text>
+<text x="544" y="190" font-size="23" fill="#cae2ff">Señal a 619 m</text>
+<path d="M542 212H755" stroke="#47688a" stroke-width="2"/>
+<g transform="translate(554.0 247.0)"><circle r="18" fill="#061a34"/><path fill="#ffda39" d="M-10-12 14 0-10 12Z"/></g>
+<text x="585" y="254" font-size="22">Salida y meta</text>
+<g transform="translate(554.0 294.0)"><circle r="18" fill="#061a34"/><path fill="#ff963d" d="M0-13 13 10H-13Z"/></g>
+<text x="585" y="301" font-size="22">Rampa</text>
+<g transform="translate(554.0 341.0)"><circle r="18" fill="#061a34"/><rect x="-10" y="-10" width="20" height="20" rx="4" fill="#49b8ff"/></g>
+<text x="585" y="348" font-size="22">Turbo</text>
+<g transform="translate(554.0 388.0)"><circle r="18" fill="#061a34"/><circle r="10" stroke="#48f7db" stroke-width="6" fill="none"/></g>
+<text x="585" y="395" font-size="22">Turbo del atajo</text>
+</g>
+</svg>

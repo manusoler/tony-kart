@@ -2,7 +2,7 @@
 
 La versión 1.0.0 es un APK universal con paquete `es.tonykart.almeria`, actividad `.Tony`, SDK mínimo 23 y objetivo 35. Requiere OpenGL ES 3.0. La interfaz se controla con la pantalla táctil en horizontal.
 
-[Guía del jugador](../README.md) · [Plan](../PLAN.md) · [Resultados de las pruebas](PRUEBAS.md) · [Referencias y recursos](REFERENCIAS.md)
+[Portada](../README.md) · [Guía del jugador](GUIA.md) · [Plan](../PLAN.md) · [Resultados de las pruebas](PRUEBAS.md) · [Referencias y recursos](REFERENCIAS.md)
 
 ## Compilar e instalar
 
@@ -29,7 +29,7 @@ Para instalar desde el ordenador con un dispositivo de desarrollo autorizado, pu
 "$ANDROID_SDK_ROOT/platform-tools/adb" shell am start -W -n es.tonykart.almeria/.Tony
 ```
 
-Para instalar directamente en el móvil solo necesitas el [APK](../TonyKart.apk). Si la app ya estaba instalada, comprueba la firma antes de actualizar. Desinstalarla borra el perfil.
+Para [instalar directamente en el móvil](../README.md#instalar-en-android) solo necesitas `TonyKart.apk`. Si la app ya estaba instalada, comprueba la firma antes de actualizar. Desinstalarla borra el perfil.
 
 ### Firma de las actualizaciones
 
@@ -130,3 +130,10 @@ python3 juego/tools/medios.py
 - Los dos comandos de vídeo generan `TonyKart.mp4` y `Carrera-Zapillo.mp4`. Requieren FFmpeg con libx264 y AAC, además de ffprobe. [demo.cpp](tests/demo.cpp) acciona los mandos del juego, dibuja cada fotograma en Linux y graba el audio del mezclador. El resumen combina escenas. La carrera de El Zapillo transcurre seguida desde la presentación hasta los resultados. El vídeo se codifica a 1280 × 720 y 30 imágenes por segundo. Su cadencia no mide el rendimiento del móvil.
 - Los capítulos se calculan al mostrar cada panorámica y al cruzar la meta en cada vuelta. El último comando necesita también Ghostscript. Comprueba las 17 páginas del PDF, los datos de los ocho desvíos, los capítulos y la decodificación completa, la duración y el nivel de sonido de los vídeos.
 - Para cambiar los rótulos, `python3 juego/tools/letras.py` usa Pillow, Fontconfig e Inter Display Black. Los glifos comprimidos ya están en [datos/](datos/). Para regenerar los iconos ejecuta `juego/tools/host.sh icono && build/host/icono && build/host/icono adaptativo`. El formateo del C++ se hace con `juego/tools/formato.sh`.
+
+### Portada y mapas de GitHub
+
+Las imágenes de la [portada](../README.md) y los [mapas de la guía](GUIA.md#mapas-y-atajos) están en Git. El APK, el manual en PDF y los dos vídeos se distribuyen por separado.
+
+- Si cambian las pistas, actualiza las capturas con `juego/tools/guia.sh --capturas` y ejecuta `python3 juego/tools/mapas.py`. El script dibuja los ocho SVG desde [pistas.csv](guia/pistas.csv). Revisa las indicaciones del desvío en cada ficha.
+- Para rehacer la [animación de diez segundos](guia/avance.webp), genera `TonyKart.mp4` con `juego/tools/video.sh` y ejecuta `juego/tools/avance.sh`. Utiliza FFmpeg con `libwebp_anim`. Si cambia el montaje de la presentación, ajusta los intervalos de fotogramas en [avance.sh](tools/avance.sh). La alternativa estática es [portada.jpg](guia/portada.jpg).

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="450" viewBox="0 0 800 450" role="img" aria-labelledby="nombre descripcion">
+<title id="nombre">05 · Puerta Purchena · 1.060 m</title>
+<desc id="descripcion">Una vuelta en el sentido de las flechas. Derecha en la señal del atajo a 235 m. El aro turquesa indica el turbo del desvío.</desc>
+<defs>
+<pattern id="puntos" width="22" height="22" patternUnits="userSpaceOnUse"><circle cx="11" cy="11" r="1.5" fill="#294567"/></pattern>
+<pattern id="bandera" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M0 0h10v10H0zM10 10h10v10H10z" fill="#b0d1ee"/></pattern>
+<path id="pista" d="M266.1,399.5 271.9,399.5 277.7,399.5 283.5,399.5 289.3,399.5 295.0,399.5 300.8,399.5 306.6,399.5 312.4,399.5 318.2,399.5 324.0,399.5 329.8,399.5 335.6,399.5 341.4,399.5 347.2,399.3 352.9,398.8 358.7,398.2 364.4,397.2 370.1,395.9 375.6,394.3 381.0,392.2 386.2,389.6 391.1,386.6 395.6,382.9 399.6,378.7 403.0,374.0 405.7,369.0 407.8,363.6 409.3,358.0 410.2,352.2 410.7,346.5 410.7,340.7 410.4,334.9 409.8,329.2 408.7,323.5 407.1,317.9 405.0,312.5 402.2,307.5 398.7,302.8 394.5,298.8 389.8,295.4 384.7,292.8 379.3,290.8 373.6,289.4 367.9,288.6 362.1,288.2 356.3,288.2 350.5,288.1 344.8,287.7 339.0,287.0 333.4,285.8 327.9,284.0 322.6,281.6 317.7,278.5 313.4,274.6 309.9,270.0 307.2,264.9 305.3,259.4 304.2,253.8 303.7,248.0 303.7,242.2 304.3,236.4 305.6,230.8 307.7,225.4 310.6,220.4 314.3,216.0 318.6,212.2 323.5,209.0 328.7,206.6 334.2,204.6 339.8,203.1 345.5,202.1 351.2,201.3 357.0,200.9 362.8,200.7 368.6,200.6 374.4,200.2 380.1,199.5 385.8,198.5 391.4,197.1 396.9,195.2 402.1,192.7 407.0,189.7 411.5,186.0 415.4,181.7 418.5,176.8 421.0,171.6 422.7,166.1 423.8,160.4 424.4,154.6 424.5,148.8 423.9,143.1 422.3,137.5 419.9,132.3 416.5,127.6 412.5,123.4 407.9,119.8 403.0,116.8 397.8,114.2 392.5,112.1 387.0,110.2 381.4,108.6 375.8,107.3 370.1,106.2 364.4,105.3 358.6,104.5 352.9,103.9 347.1,103.4 341.3,103.1 335.5,102.8 329.7,102.6 323.9,102.5 318.1,102.5 312.4,102.6 306.6,102.7 300.8,102.9 295.0,103.1 289.2,103.5 283.4,104.0 277.7,104.5 271.9,105.2 266.2,106.0 260.5,107.0 254.8,108.1 249.1,109.4 243.6,110.9 238.0,112.6 232.6,114.7 227.3,117.1 222.3,119.8 217.5,123.1 213.0,126.8 209.1,131.1 206.0,135.9 203.6,141.2 202.2,146.8 201.6,152.5 201.9,158.3 202.2,164.1 202.2,169.9 201.7,175.7 200.6,181.3 198.8,186.8 196.2,192.0 192.9,196.7 188.8,200.8 184.1,204.3 179.0,207.0 173.6,209.1 168.1,210.6 162.4,211.7 156.6,212.4 150.8,212.8 145.1,213.0 139.3,213.4 133.5,214.2 127.9,215.4 122.4,217.1 117.0,219.4 112.0,222.3 107.4,225.8 103.3,229.9 99.9,234.5 97.1,239.6 94.9,245.0 93.4,250.5 92.3,256.2 91.7,262.0 91.5,267.8 91.6,273.6 92.0,279.3 92.6,285.1 93.6,290.8 95.0,296.4 96.8,301.9 99.1,307.2 102.1,312.2 105.6,316.8 109.6,320.9 114.3,324.4 119.4,327.2 124.7,329.3 130.3,330.8 136.1,331.7 141.8,332.1 147.6,332.2 153.4,332.6 159.2,333.2 164.9,334.2 170.5,335.6 175.9,337.6 181.1,340.3 185.7,343.7 189.6,347.9 192.6,352.9 194.5,358.4 195.4,364.1 195.7,369.9 196.6,375.6 198.3,381.1 200.9,386.3 204.5,390.8 209.1,394.3 214.3,396.9 219.8,398.4 225.6,399.3 231.3,399.5 237.1,399.5 242.9,399.5 248.7,399.5 254.5,399.5 260.3,399.5Z"/>
+</defs>
+<rect width="800" height="450" rx="22" fill="#0e2648"/>
+<rect x="14" y="74" width="488" height="356" rx="16" fill="url(#puntos)"/>
+<g font-family="Inter,DejaVu Sans,sans-serif" font-weight="700" fill="#fff">
+<rect x="20" y="15" width="62" height="46" rx="13" fill="#ffda39"/>
+<text x="51" y="48" font-size="29" fill="#061a34" text-anchor="middle">05</text>
+<text x="100" y="49" font-size="33">Puerta Purchena</text>
+<rect x="526" y="24" width="60" height="30" fill="url(#bandera)"/>
+<text x="766" y="49" text-anchor="end" fill="#cee4ff" font-size="30">1.060 m</text>
+<g fill="none" stroke-linejoin="round">
+<use href="#pista" stroke="#061a34" stroke-width="27"/>
+<use href="#pista" stroke="#f4faff" stroke-width="13"/>
+</g>
+<path d="M-5-7 3 0-5 7" transform="translate(409.3 358.0) rotate(-80.7)" stroke="#2b567e" fill="none" stroke-width="4" stroke-linecap="round"/>
+<path d="M-5-7 3 0-5 7" transform="translate(402.1 192.7) rotate(-31.9)" stroke="#2b567e" fill="none" stroke-width="4" stroke-linecap="round"/>
+<path d="M-5-7 3 0-5 7" transform="translate(203.6 141.2) rotate(104.4)" stroke="#2b567e" fill="none" stroke-width="4" stroke-linecap="round"/>
+<path d="M-5-7 3 0-5 7" transform="translate(136.1 331.7) rotate(4.3)" stroke="#2b567e" fill="none" stroke-width="4" stroke-linecap="round"/>
+<g transform="translate(354.9 204.6)"><circle r="18" fill="#061a34"/><rect x="-10" y="-10" width="20" height="20" rx="4" fill="#49b8ff"/></g>
+<g transform="translate(126.7 219.5)"><circle r="18" fill="#061a34"/><rect x="-10" y="-10" width="20" height="20" rx="4" fill="#49b8ff"/></g>
+<g transform="translate(315.3 246.6)"><circle r="18" fill="#061a34"/><circle r="10" stroke="#48f7db" stroke-width="6" fill="none"/></g>
+<g transform="translate(399.1 309.4)"><circle r="18" fill="#061a34"/><path fill="#ff963d" d="M0-13 13 10H-13Z"/></g>
+<g transform="translate(324.0 98.9)"><circle r="18" fill="#061a34"/><path fill="#ff963d" d="M0-13 13 10H-13Z"/></g>
+<g transform="translate(173.8 336.7)"><circle r="18" fill="#061a34"/><path fill="#ff963d" d="M0-13 13 10H-13Z"/></g>
+<g transform="translate(266.1 399.5)"><circle r="18" fill="#061a34"/><path fill="#ffda39" d="M-10-12 14 0-10 12Z"/></g>
+<rect x="519" y="75" width="260" height="354" rx="18" fill="#17395e"/>
+<text x="544" y="111" font-size="19" letter-spacing="2" fill="#48f7db">ATAJO</text>
+<text x="544" y="156" font-size="37">Derecha</text>
+<text x="544" y="190" font-size="23" fill="#cae2ff">Señal a 235 m</text>
+<path d="M542 212H755" stroke="#47688a" stroke-width="2"/>
+<g transform="translate(554.0 247.0)"><circle r="18" fill="#061a34"/><path fill="#ffda39" d="M-10-12 14 0-10 12Z"/></g>
+<text x="585" y="254" font-size="22">Salida y meta</text>
+<g transform="translate(554.0 294.0)"><circle r="18" fill="#061a34"/><path fill="#ff963d" d="M0-13 13 10H-13Z"/></g>
+<text x="585" y="301" font-size="22">Rampa</text>
+<g transform="translate(554.0 341.0)"><circle r="18" fill="#061a34"/><rect x="-10" y="-10" width="20" height="20" rx="4" fill="#49b8ff"/></g>
+<text x="585" y="348" font-size="22">Turbo</text>
+<g transform="translate(554.0 388.0)"><circle r="18" fill="#061a34"/><circle r="10" stroke="#48f7db" stroke-width="6" fill="none"/></g>
+<text x="585" y="395" font-size="22">Turbo del atajo</text>
+</g>
+</svg>

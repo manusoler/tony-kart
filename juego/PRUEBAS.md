@@ -69,13 +69,13 @@ El entorno carecía de aceleración KVM. Durante la emulación por software hubo
 
 ## Documentos y vídeos
 
-La [guía](../Guia-Tony-Kart.pdf) se renderizó y se extrajo su texto con Ghostscript. Contiene 17 páginas, 38 imágenes, 78 enlaces internos y un índice de marcadores. Las indicaciones de los ocho desvíos se contrastaron con el fichero de trazados.
+Se renderizó `Guia-Tony-Kart.pdf` y se extrajo su texto con Ghostscript. Contiene 17 páginas, 38 imágenes, 78 enlaces internos y un índice de marcadores. Las indicaciones de los ocho desvíos se contrastaron con el fichero de trazados. También se pueden consultar en la [guía con mapas](GUIA.md#mapas-y-atajos).
 
 Los vídeos se generaron con el motor C++, OpenGL ES y el mezclador de Tony Kart en Linux. La captura usa toques programados. Se decodificaron las dos pistas de imagen y sonido de principio a fin con FFmpeg. La diferencia de duración entre imagen y audio fue inferior a un fotograma.
 
 | Grabación | Duración | Fotogramas a 30 por segundo | Capítulos |
 | --- | ---: | ---: | ---: |
-| [Presentación y ocho recorridos](../TonyKart.mp4) | 87,27 s | 2.618 | 10 |
-| [Carrera íntegra de El Zapillo](../Carrera-Zapillo.mp4) | 121,37 s | 3.641 | 5 |
+| `TonyKart.mp4` · [Avance](guia/avance.webp) | 87,27 s | 2.618 | 10 |
+| `Carrera-Zapillo.mp4` | 121,37 s | 3.641 | 5 |
 
 En la carrera completa, Pita cruza la meta en el Buggy en primera posición con un tiempo de 1:49,94. La grabación incluye la panorámica, la cuenta atrás y los resultados.

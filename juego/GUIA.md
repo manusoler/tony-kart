@@ -1,0 +1,155 @@
+# Guía de Tony Kart · Almería
+
+[Portada](../README.md) · [Instalación](../README.md#instalar-en-android) · [Mandos](#mandos-y-ayudas) · [Garaje](#coches-y-pinturas) · [Mapas](#mapas-y-atajos) · [Campeonato](#puntos-y-guardado) · [Contrarreloj](#correr-contra-tu-fantasma)
+
+## Mandos y ayudas
+
+Para empezar, abre **Jugar**, elige **Carrera rápida** y selecciona **El Zapillo** en **Paseo**. Toca **¡A correr!**. La primera vez verás un tutorial en tres pasos. Puedes saltarlo y volver a él con **?** en la portada.
+
+| Con la mano izquierda | Con la mano derecha |
+| --- | --- |
+| Mantén una flecha para girar. Desliza el dedo de una a otra para cambiar de dirección. | Toca el objeto para usarlo. Mantén **Freno** para parar. Con aceleración manual, mantén **Gas** o **Derrape** para avanzar. |
+
+![Pita con el gas manual activado. A la derecha aparecen Freno, Derrape y Gas.](guia/gas.jpg)
+
+**Pausa** está arriba a la derecha. Si te has quedado contra una barrera, pulsa **Recolocar**. También puedes abrir **Ajustes**, reiniciar o salir. Pulsa **Seguir** para volver a la carrera.
+
+En **Ajustes** puedes elegir entre tres ayudas al giro. Con **Alta**, el kart sigue la curva y afloja el gas en los giros cerrados. **Suave** te deja abrir más la trazada. **Sin ayuda** exige que gires tú en cada curva. La aceleración se configura por separado.
+
+### Cómo ganar velocidad
+
+1. **Derrapa.** Entra en una curva a más de 36 km/h. Mantén una flecha y **Derrape**. En cuanto aparezca «¡Suelta!», suelta el botón derecho. Si tienes espacio para aguantar hasta las chispas rosas, el turbo durará aproximadamente el doble.
+2. **Busca el rebufo.** Sigue de cerca a otro kart en su mismo carril. Cuando veas «Rebufo», prepara el adelantamiento por un lado.
+3. **Salta con velocidad.** Las rampas son naranjas. Si el salto dura lo suficiente, recibirás otro impulso al aterrizar. Las flechas azules también dan turbo. Los impulsos se acumulan hasta un máximo de 4,5 segundos.
+4. **Prueba los dos caminos.** El punto turquesa del mapa marca el atajo. El cartel verde anuncia la entrada. Si te pilla en el lado contrario, sigue por la pista principal y prepara la maniobra en la próxima vuelta.
+
+### Cómo defenderte
+
+Si aparece **¡Tomate!**, activa el escudo solar o espera a que el tomate esté cerca y toca la bocina. El escudo dura hasta 6,5 segundos y absorbe un golpe. La bocina alcanza a los rivales que estén a menos de 13 metros.
+
+Tras recibir un impacto tienes **2,65 segundos de protección**. Aprovecha para recuperar la trazada. Si llevas un objeto, úsalo antes de atravesar otra caja para dejar espacio al siguiente. [Consulta los seis objetos](../README.md#seis-objetos-para-remontar).
+
+## Coches y pinturas
+
+Elige piloto, vehículo y pintura en **Garaje**. Arrastra el modelo para girarlo y toca **Listo** para guardar la elección. Compara los coches por **velocidad (V)**, **aceleración (A)** y **agarre (G)**. Cada barra tiene diez segmentos.
+
+| Coche | V | A | G |
+| --- | :---: | :---: | :---: |
+| Clásico | 7 | 7 | 7 |
+| Buggy | 6 | 9 | 6 |
+| Fórmula | 10 | 5 | 6 |
+| Todoterreno | 5 | 7 | 9 |
+| Retro | 9 | 7 | 5 |
+| Lancha | 7 | 5 | 9 |
+
+**Para aprender**, empieza con el Clásico. Si aún chocas al salir de una curva, prueba el Buggy para recuperar velocidad. Cuando conozcas las rectas del Puerto, intenta mejorar tu tiempo con el Fórmula.
+
+El piloto y la pintura son elecciones estéticas. Las 48 combinaciones están disponibles desde el principio. Puedes usar Original, Coral, Turquesa y Lima desde el primer día. Las demás pinturas se ganan en la pista.
+
+| Pintura | Objetivo |
+| --- | --- |
+| **Noche** | Gana una carrera. |
+| **Perla** | Completa un contrarreloj válido. |
+| **Oro** | Gana una copa. |
+| **Aurora** | Sube al podio en las dos copas. |
+
+## Mapas y atajos
+
+| Copa del Mar | Copa de la Alcazaba |
+| --- | --- |
+| [01 · El Zapillo](#el-zapillo) | [05 · Puerta Purchena](#puerta-purchena) |
+| [02 · Cable Inglés](#cable-inglés) | [06 · La Catedral](#la-catedral) |
+| [03 · Puerto](#puerto) | [07 · La Chanca](#la-chanca) |
+| [04 · Feria del Andarax](#feria-del-andarax) | [08 · La Alcazaba](#la-alcazaba) |
+
+La flecha amarilla señala la meta y el sentido de la vuelta. Los triángulos naranjas son rampas, los cuadrados azules son turbos y el aro turquesa marca el turbo del atajo. Las distancias se cuentan desde la línea de meta. Izquierda y derecha indican el lado de la pista **tal como lo ves desde el kart**.
+
+Las formas y las distancias proceden de los [datos de pista del juego](guia/pistas.csv). Cada mapa representa una vuelta por el recorrido adaptado.
+
+### El Zapillo
+
+![El Zapillo y Nueva Almería. 1.020 m por vuelta. Señal de atajo a 151 m por la izquierda.](guia/mapa-zapillo.svg)
+
+Deja el auditorio Maestro Padilla a tu izquierda. La rampa de los 145 m está en el mismo lado que el desvío. Mantén ese lado después de aterrizar y busca el turbo del atajo. Vuelve a la derecha a tiempo para pisar las flechas de los 349 m.
+
+[Ver la salida junto al mar](guia/barrio0-0.jpg) · [Volver a los mapas](#mapas-y-atajos)
+
+### Cable Inglés
+
+![Cable Inglés y Estación. 1.080 m por vuelta. Señal de atajo a 613 m por la derecha.](guia/mapa-cable.svg)
+
+Tras pasar bajo los arcos de hierro, sigue el muelle hasta la antigua estación. La rampa de esa curva queda a la izquierda. Al aterrizar, cambia a la derecha. Mantente ahí a la salida del atajo para recoger el turbo de los 797 m.
+
+[Ver la antigua estación](guia/viaje1-1.jpg) · [Volver a los mapas](#mapas-y-atajos)
+
+### Puerto
+
+![Puerto y San Telmo. 1.120 m por vuelta. Señal de atajo a 698 m por la izquierda.](guia/mapa-puerto.svg)
+
+Al subir hacia San Telmo puedes encadenar dos impulsos a la izquierda, uno a los 759 m y otro a los 827 m. Céntrate después del segundo para saltar por la última rampa antes de la meta.
+
+[Ver el faro de San Telmo](guia/viaje2-1.jpg) · [Volver a los mapas](#mapas-y-atajos)
+
+### Feria del Andarax
+
+![Feria del Andarax y Estadio. 1.140 m por vuelta. Señal de atajo a 184 m por la izquierda.](guia/mapa-feria.svg)
+
+Pasa bajo la portada iluminada. En la recta de la noria tienes que elegir pronto. La rampa está a la derecha y el atajo a la izquierda. Prueba una vuelta por cada lado y compara el tiempo.
+
+[Ver el estadio de los Juegos Mediterráneos](guia/viaje3-1.jpg) · [Volver a los mapas](#mapas-y-atajos)
+
+### Puerta Purchena
+
+![Puerta Purchena y Plaza Vieja. 1.060 m por vuelta. Señal de atajo a 235 m por la derecha.](guia/mapa-purchena.svg)
+
+Tras la primera rampa, pasa de la izquierda a la derecha para entrar en el atajo. Sal por el mismo lado para coger el siguiente impulso. Cuando veas los soportales de la Plaza Vieja, busca la rampa junto al Ayuntamiento.
+
+[Ver a Camu con el escudo en la plaza](guia/barrio4-3.jpg) · [Volver a los mapas](#mapas-y-atajos)
+
+### La Catedral
+
+![Catedral y Almedina. 1.100 m por vuelta. Señal de atajo a 810 m por la izquierda.](guia/mapa-catedral.svg)
+
+Deja atrás el Sol de Portocarrero y reserva un turbo para la cuesta de la Almedina. Las flechas de los 804 m quedan a la derecha, justo antes del desvío. Si buscas el atajo, déjalas pasar y colócate a la izquierda.
+
+[Ver la plaza y la Catedral](guia/viaje5-1.jpg) · [Volver a los mapas](#mapas-y-atajos)
+
+### La Chanca
+
+![La Chanca y Pescadería. 1.150 m por vuelta. Señal de atajo a 619 m por la izquierda.](guia/mapa-chanca.svg)
+
+Después de San Roque subes hacia las casas de colores. Cuando llegues a las cuevas, evita la rampa de la derecha y entra por el lado izquierdo. El turbo del desvío te impulsa en la bajada a Pescadería.
+
+[Ver el paso por San Roque](guia/barrio6-0.jpg) · [Volver a los mapas](#mapas-y-atajos)
+
+### La Alcazaba
+
+![Alcazaba y La Hoya. 1.180 m por vuelta. Señal de atajo a 605 m por la derecha.](guia/mapa-alcazaba.svg)
+
+Toma la rampa bajo el arco durante la subida. En el fondo de La Hoya puedes saltar por la izquierda o tomar el desvío a la derecha. El impulso del atajo te ayuda a salir hacia el cerro de San Cristóbal.
+
+[Ver la muralla de Jayrán](guia/viaje7-1.jpg) · [Volver a los mapas](#mapas-y-atajos)
+
+## Puntos y guardado
+
+En **Campeonato**, elige una copa y la dificultad. Cada prueba se corre a tres vueltas contra siete rivales. Al cruzar la meta, los pilotos que todavía están en carrera se ordenan según la distancia recorrida.
+
+Los ocho puestos reparten **15, 12, 10, 8, 6, 4, 2 y 1 puntos**. Gana quien más puntos suma tras cuatro carreras. En caso de empate cuentan las victorias y después el puesto en la última prueba.
+
+![Campeonato con la segunda carrera de la Copa de la Alcazaba pendiente y el botón Continuar.](guia/continuar.jpg)
+
+Para reanudar, vuelve a **Jugar → Campeonato**, elige la misma copa y toca **Continuar**. Recuperas los puntos, el piloto, el vehículo, la pintura y la dificultad. Puedes alternar las dos copas. **Nueva copa** permite sustituir el progreso de la copa seleccionada tras confirmarlo.
+
+Si sales a mitad de una carrera se conserva la última prueba terminada. Los datos se guardan en el almacenamiento privado de la aplicación. Desinstalarla o borrar sus datos elimina las partidas y marcas.
+
+## Correr contra tu fantasma
+
+1. Elige **Jugar → Contrarreloj** y una pista. Completa las tres vueltas en solitario, sin objetos.
+2. Pulsa **Repetir** para perseguir tu mejor carrera. El fantasma no tiene colisiones. Debajo del crono verás la diferencia en metros.
+3. Compara los tiempos de las tres vueltas al llegar a la meta. Si bates tu marca, el nuevo fantasma sustituye al anterior. Si tardas más, conservas el mejor.
+
+![Resultados de un contrarreloj en el Cable Inglés con los tiempos de las tres vueltas y la pintura Perla.](guia/record.jpg)
+
+El registro admite hasta 30 minutos por carrera. Puedes ocultar al fantasma en **Ajustes**. En **Trofeos** encontrarás las medallas de cada copa, tus mejores puestos y las marcas de contrarreloj.
+
+[Volver a la portada](../README.md) · [Consultar los mapas](#mapas-y-atajos) · [Generar la guía en PDF y los vídeos](README.md#guía-vídeo-rótulos-e-icono)

@@ -1,89 +1,203 @@
-# Tony Kart · Almería
+<h1 align="center">Tony Kart · Almería</h1>
 
-Un juego de carreras 3D para Android. Empieza en el paseo marítimo con Pita en un buggy, cruza bajo el Cable Inglés con Bruno o sube hasta la muralla de Jayrán con Indalín. Todos los pilotos, vehículos y circuitos están disponibles desde la primera partida.
+<p align="center">
+  <strong>Carreras de karts en 3D desde el paseo marítimo hasta la Alcazaba.</strong><br>
+  Android 6.0 o posterior · En español · Sin conexión, cuentas, anuncios ni compras
+</p>
 
-![La parrilla de pilotos en el paseo marítimo](juego/guia/grupo.jpg)
+<p align="center">
+  <a href="#instalar-en-android"><strong>Instalar en Android</strong></a> ·
+  <a href="#tu-primera-carrera">Cómo jugar</a> ·
+  <a href="#dos-copas-y-ocho-circuitos">Circuitos</a> ·
+  <a href="juego/GUIA.md">Guía y mapas</a> ·
+  <a href="#compilar-el-juego">Compilar</a>
+</p>
 
-[Instalar el APK](TonyKart.apk) · [Guía de juego con mapas](Guia-Tony-Kart.pdf) · [Presentación de 1 min 27 s](TonyKart.mp4) · [Carrera completa de 2 min 1 s](Carrera-Zapillo.mp4)
+<p align="center">
+  <a href="juego/guia/avance.webp">
+    <picture>
+      <source media="(prefers-reduced-motion: no-preference)" type="image/webp" srcset="juego/guia/avance.webp">
+      <img src="juego/guia/portada.jpg" width="720" alt="Tony en el paseo marítimo de Almería. Abre el avance para ver cuatro circuitos en movimiento.">
+    </picture>
+  </a><br>
+  <sub><a href="juego/guia/avance.webp">10 segundos de juego</a> · Cable Inglés, Puerto, Feria del Andarax y Alcazaba</sub>
+</p>
 
-En un reproductor compatible, abre los capítulos del primer vídeo para saltar a cualquiera de los ocho circuitos. En el segundo puedes elegir la parrilla de salida, cada vuelta o la clasificación de Pita en El Zapillo.
+Sales el último. Tienes **tres vueltas** para adelantar a siete rivales, saltar por las rampas y encontrar el atajo de cada barrio. Si ves venir un tomate, guarda la bocina para el último momento.
 
-## Jugar en el teléfono
+Elige entre **8 pilotos y 6 coches** desde la primera partida. Una carrera dura unos dos o tres minutos. Puedes disputar una copa entera o intentar ganarle al fantasma de tu mejor carrera.
 
-1. Copia `TonyKart.apk` al teléfono y abre el archivo. Necesitas Android 6.0 o posterior y OpenGL ES 3.0.
-2. Pulsa **Instalar**. Si Android lo pide, concede a la aplicación desde la que abriste el archivo permiso para instalarlo. Puedes retirarle ese permiso al terminar.
-3. Abre **Tony Kart · Almería** y gira el teléfono en horizontal. Pulsa **Jugar → Carrera rápida → El Zapillo → Paseo → ¡A correr!**.
+## Tu primera carrera
 
-El juego funciona sin conexión. No usa cuentas, publicidad ni compras. El APK no solicita permisos. La aplicación tiene su propia firma y se puede instalar junto con Isla Turbo. Para compartir el juego en privado basta con enviar el APK.
+Gira el móvil en horizontal y toca **Jugar → Carrera rápida → El Zapillo → Paseo → ¡A correr!** El kart acelera solo. Para repetir el tutorial, toca **?** en la portada.
 
-## Conducir
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="juego/guia/salida.jpg" width="100%" alt="Pita sale octava en El Zapillo. Las flechas están a la izquierda y el freno y el derrape a la derecha."><br>
+      <strong>En la salida</strong><br>
+      Gira con el pulgar izquierdo. Colócate detrás de otro kart para aprovechar el rebufo.
+    </td>
+    <td width="50%" valign="top">
+      <img src="juego/guia/derrape.jpg" width="100%" alt="Pita derrapa al pasar el Maestro Padilla. En la barra del turbo ya se lee ¡Suelta!"><br>
+      <strong>En la curva</strong><br>
+      Mantén una flecha y <strong>Derrape</strong>. Cuando veas «¡Suelta!», levanta el pulgar derecho para salir con turbo.
+    </td>
+  </tr>
+</table>
 
-![Salida de la carrera con Pita](juego/guia/salida.jpg)
+**Prueba este atajo.** Al pasar el auditorio Maestro Padilla, salta por la rampa naranja y mantente a la izquierda. Sigue el bordillo turquesa hasta las flechas de impulso. Al salir, cruza a la derecha para encadenar otro turbo.
 
-- **Pulgar izquierdo**. Toca las flechas para cambiar de lado. Puedes deslizar el dedo de una a otra.
-- **Pulgar derecho**. El kart acelera solo. Mantén Freno para parar. Con gas manual, mantén Gas o Derrape para acelerar.
-- **Derrape**. Entra en una curva a más de 36 km/h. Mantén una flecha y Derrape. Al aparecer «¡Suelta!», levanta el pulgar derecho para salir con turbo. Si sostienes el giro hasta las chispas rosas, el impulso dura más.
-- **Atajos**. El punto turquesa del mapa marca el ramal. Sigue el cartel verde y los bordillos turquesa. Las flechas azules aceleran y las rampas naranjas dan un salto con impulso al aterrizar a suficiente velocidad.
-- **Objetos**. Atraviesa una caja azul con interrogación y pulsa el icono que aparece a la derecha. Solo puedes llevar uno a la vez. Tras recibir un impacto tienes 2,65 segundos de protección.
-- **Pausa**. Puedes cambiar los ajustes, recolocar el kart, reiniciar o salir de la carrera. El botón **?** de la portada repite el tutorial.
+En **Ajustes** puedes cambiar la ayuda al giro, pasar a gas manual o activar y desactivar la música y los efectos por separado. [Ver todos los mandos](juego/GUIA.md#mandos-y-ayudas).
 
-En **Ajustes** puedes modificar la ayuda al giro, la aceleración, el sonido, la música y el fantasma. La ayuda alta sigue las curvas y reduce la velocidad en los giros cerrados. Suave permite abrir más la trazada. Sin ayuda deja el rumbo en tus manos.
+## Dos copas y ocho circuitos
 
-## Modos y copas
+Los recorridos combinan calles, cuestas y monumentos de Almería con curvas y saltos diseñados para el juego. **Toca una captura para abrir su mapa** y localizar las rampas, los turbos y la entrada del atajo.
 
-| Modo | Objetivo |
+### Copa del Mar
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="juego/GUIA.md#el-zapillo"><img src="juego/guia/viaje0-1.jpg" width="100%" alt="Mapa de El Zapillo. Vista del auditorio Maestro Padilla junto a la playa."><br><strong>01 · El Zapillo</strong></a><br>
+      Recorre el paseo marítimo hasta Nueva Almería.
+    </td>
+    <td width="50%" valign="top">
+      <a href="juego/GUIA.md#cable-inglés"><img src="juego/guia/barrio1-0.jpg" width="100%" alt="Mapa del Cable Inglés. Bruno se abre paso entre los karts bajo la estructura de hierro."><br><strong>02 · Cable Inglés</strong></a><br>
+      Pasa bajo el cargadero y enfila la antigua estación.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="juego/GUIA.md#puerto"><img src="juego/guia/barrio2-1.jpg" width="100%" alt="Mapa del Puerto. Vega se acerca al faro del dique al atardecer."><br><strong>03 · Puerto</strong></a><br>
+      Apura la curva del faro antes de subir a San Telmo.
+    </td>
+    <td width="50%" valign="top">
+      <a href="juego/GUIA.md#feria-del-andarax"><img src="juego/guia/barrio3-0.jpg" width="100%" alt="Mapa de la Feria del Andarax. Manu corre de noche entre la noria y la portada iluminada."><br><strong>04 · Feria del Andarax</strong></a><br>
+      Derrapa entre las luces de la noria camino del estadio.
+    </td>
+  </tr>
+</table>
+
+### Copa de la Alcazaba
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="juego/GUIA.md#puerta-purchena"><img src="juego/guia/viaje4-1.jpg" width="100%" alt="Mapa de Puerta Purchena. El Pingurucho y la torre del Ayuntamiento en la Plaza Vieja."><br><strong>05 · Puerta Purchena</strong></a><br>
+      Enlaza los giros del centro hasta la Plaza Vieja.
+    </td>
+    <td width="50%" valign="top">
+      <a href="juego/GUIA.md#la-catedral"><img src="juego/guia/barrio5-1.jpg" width="100%" alt="Mapa de la Catedral. Gavi persigue al grupo entre las palmeras y el Sol de Portocarrero."><br><strong>06 · La Catedral</strong></a><br>
+      Guarda un turbo para las cuestas de la Almedina.
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <a href="juego/GUIA.md#la-chanca"><img src="juego/guia/viaje6-1.jpg" width="100%" alt="Mapa de La Chanca. Las casas de colores escalonan la ladera."><br><strong>07 · La Chanca</strong></a><br>
+      Sube por San Roque y baja a toda velocidad por Pescadería.
+    </td>
+    <td width="50%" valign="top">
+      <a href="juego/GUIA.md#la-alcazaba"><img src="juego/guia/barrio7-2.jpg" width="100%" alt="Mapa de la Alcazaba. Indalín apunta hacia una rampa bajo el arco de la muralla."><br><strong>08 · La Alcazaba</strong></a><br>
+      Salta bajo la muralla y busca el desvío de La Hoya.
+    </td>
+  </tr>
+</table>
+
+## El garaje
+
+<p align="center">
+  <img src="juego/guia/grupo.jpg" width="780" alt="Los ocho pilotos saludan desde sus karts en el paseo marítimo del Zapillo.">
+</p>
+
+Corre con **Tony, Bruno, Vega o Manu**, con **Camu** el camaleón o **Gavi** la gaviota. También puedes elegir a **Pita**, con sus hojas de agave en flor, y a **Indalín**, con el arco del Indalo.
+
+Arrastra el kart para girarlo en 3D. El **Clásico** está equilibrado, el **Buggy** sale disparado y el **Fórmula** alcanza la mayor velocidad. El **Todoterreno** y la **Lancha** tienen mucho agarre. Con el **Retro** toca afinar el giro.
+
+<p align="center">
+  <a href="juego/GUIA.md#coches-y-pinturas"><img src="juego/guia/garaje.jpg" width="720" alt="Garaje con ocho pilotos, seis vehículos, pinturas y barras de velocidad, aceleración y agarre."></a><br>
+  <sub><a href="juego/GUIA.md#coches-y-pinturas">Compara los seis coches y descubre cómo conseguir las cuatro pinturas de premio</a></sub>
+</p>
+
+## Seis objetos para remontar
+
+Atraviesa una **caja azul** y toca el icono de la derecha para usar lo que te ha tocado. Solo cabe un objeto. En los últimos puestos tienes más opciones de recibir ayuda para remontar.
+
+| Objeto | Cómo aprovecharlo |
+| :---: | --- |
+| <img src="juego/guia/objeto1.png" width="44" alt="Dos flechas"> | **Turbo de levante**<br>Actívalo al salir de una curva para acelerar durante 2,6 segundos. |
+| <img src="juego/guia/objeto2.png" width="44" alt="Sol"> | **Escudo solar**<br>Absorbe un impacto. Úsalo cuando veas el aviso de tomate. |
+| <img src="juego/guia/objeto3.png" width="44" alt="Tomate"> | **Tomate teledirigido**<br>Persigue al rival más cercano que tengas delante. Si no encuentra objetivo, sigue la pista. |
+| <img src="juego/guia/objeto4.png" width="44" alt="Gota"> | **Charco de aceite**<br>Deja una trampa detrás del kart justo al salir de un giro. |
+| <img src="juego/guia/objeto5.png" width="44" alt="Bocina"> | **Onda de bocina**<br>Haz trompear a los rivales que te rodean y destruye los tomates cercanos. |
+| <img src="juego/guia/objeto6.png" width="44" alt="Imán"> | **Rebufo magnético**<br>Aprovecha la estela de otros karts incluso si van por otro carril. |
+
+## Tres formas de correr
+
+- **Carrera rápida.** Elige cualquier pista y compite en Paseo, Sport o Experto.
+- **Campeonato.** Suma puntos en cuatro carreras. Cada copa guarda tu progreso por separado. Vuelve a elegirla y pulsa **Continuar**.
+- **Contrarreloj.** Corre a solas, sin objetos. Tu mejor carrera en cada circuito se convierte en un fantasma al que puedes perseguir.
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="juego/guia/puntos4.jpg" width="100%" alt="Pita gana la Copa de la Alcazaba con 52 puntos."><br>
+      <strong>Gana una copa</strong> para estrenar la pintura Oro.
+    </td>
+    <td width="50%" valign="top">
+      <img src="juego/guia/fantasma.jpg" width="100%" alt="Indalín persigue a su fantasma bajo el Cable Inglés. El marcador indica seis metros de desventaja."><br>
+      <strong>Bate tu marca.</strong> Mira bajo el crono para saber cuántos metros te separan del fantasma.
+    </td>
+  </tr>
+</table>
+
+## Instalar en Android
+
+Necesitas **Android 6.0 o posterior** y **OpenGL ES 3.0**. El APK universal de la versión 1.0.0 ocupa **2,54 MB**. Funciona sin internet y el [manifiesto](juego/android/AndroidManifest.xml) no solicita permisos.
+
+1. Abre **Releases → Assets** en GitHub. Si la versión incluye **`TonyKart.apk`**, descarga solo ese archivo. También puedes usar el APK de la entrega local o [generarlo desde el código fuente](#compilar-el-juego).
+2. Abre el archivo en el móvil y toca **Instalar**. Si Android lo pide, autoriza la instalación desde esa aplicación. Puedes retirar la autorización al terminar.
+3. Pulsa **Abrir**, gira el móvil y toca **Jugar**. El tutorial se puede saltar.
+
+Tus récords, fantasmas, trofeos y copas se guardan en el móvil. Para conservarlos, actualiza con un APK firmado con la misma clave. Desinstalar el juego o borrar sus datos elimina la partida.
+
+<details>
+<summary><strong>Guía en PDF y vídeos de la versión 1.0.0</strong></summary>
+
+Estos archivos se distribuyen por separado. En GitHub puedes consultar la [guía con los ocho mapas](juego/GUIA.md) y ver el [avance animado](juego/guia/avance.webp) sin descargarlos.
+
+| Archivo | Contenido |
 | --- | --- |
-| Carrera rápida | Elige pista y dificultad. Compite tres vueltas contra siete rivales en Paseo, Sport o Experto. |
-| Campeonato | Elige una de las dos copas y suma puntos en cuatro carreras. Cada copa guarda su propio avance entre pruebas. |
-| Contrarreloj | Completa tres vueltas en solitario, sin objetos. El fantasma representa tu mejor carrera completa en esa pista. |
+| `Guia-Tony-Kart.pdf` | 17 páginas ilustradas con mapas, mandos y consejos. |
+| `TonyKart.mp4` | 1 min 27 s de juego con sonido y capítulos para saltar a cada circuito. |
+| `Carrera-Zapillo.mp4` | 2 min 1 s con Pita en el Buggy, desde la salida hasta la clasificación. |
 
-Los puntos del campeonato, del primero al octavo, son **15, 12, 10, 8, 6, 4, 2 y 1**. Los empates se resuelven por número de victorias y luego por posición en la última prueba. Para retomar una copa elige **Campeonato**, selecciona esa copa y pulsa **Continuar**. Se conservan el piloto, el coche, la pintura y la dificultad con los que empezaste.
+[Cómo generar la guía y los vídeos](juego/README.md#guía-vídeo-rótulos-e-icono)
 
-| Copa del Mar | Copa de la Alcazaba |
-| --- | --- |
-| 1. El Zapillo y Nueva Almería · 1.020 m | 5. Puerta Purchena y Plaza Vieja · 1.060 m |
-| ![El auditorio Maestro Padilla junto al paseo marítimo](juego/guia/viaje0-1.jpg) | ![Los soportales, el Pingurucho y la torre del Ayuntamiento](juego/guia/viaje4-1.jpg) |
-| 2. Cable Inglés y Estación · 1.080 m | 6. Catedral y Almedina · 1.100 m |
-| ![Bruno cruza bajo el Cable Inglés](juego/guia/barrio1-0.jpg) | ![La fachada de la Catedral y el Sol de Portocarrero](juego/guia/viaje5-1.jpg) |
-| 3. Puerto y San Telmo · 1.120 m | 7. La Chanca y Pescadería · 1.150 m |
-| ![La carrera de Vega por el dique al atardecer](juego/guia/barrio2-1.jpg) | ![Las casas de colores de La Chanca](juego/guia/viaje6-1.jpg) |
-| 4. Feria del Andarax y Estadio · 1.140 m | 8. Alcazaba y La Hoya · 1.180 m |
-| ![Manu llega a la portada de la Feria junto a la noria](juego/guia/barrio3-0.jpg) | ![La muralla de Jayrán y el cerro de San Cristóbal](juego/guia/viaje7-1.jpg) |
+</details>
 
-Las distancias corresponden a una vuelta. Las calles se han acortado y combinado para crear curvas, desniveles y atajos. La guía incluye un mapa de cada recorrido. Las panorámicas de inicio y el tutorial se pueden saltar.
+## Compilar el juego
 
-## Garaje, objetos y premios
+El motor genera los escenarios, los karts y los pilotos en **C++17 y OpenGL ES 3.0**. Una actividad Java gestiona Android y los mandos multitáctiles. La música y los efectos se sintetizan en el propio juego.
 
-![Garaje y prestaciones de los seis vehículos](juego/guia/garaje.jpg)
+En Linux x86-64, prepara el [entorno de compilación](juego/README.md#compilar-e-instalar) con JDK 21, SDK 35, Build Tools 35.0.0 y NDK. Desde la raíz del repositorio ejecuta estos comandos.
 
-Elige a **Tony, Bruno, Vega, Manu, Camu, Gavi, Pita o Indalín** y combina cualquiera con el Clásico, el Buggy, el Fórmula, el Todoterreno, el Retro o la Lancha. Arrastra el coche para girarlo. Las barras sirven para comparar modelos. El piloto y la pintura son elecciones estéticas.
+```bash
+juego/tools/compilar.sh
+juego/tools/validar.sh
+```
 
-| Objeto | Cuándo usarlo |
-| --- | --- |
-| Turbo de levante | En una recta o al salir de una curva. Se acumula con otros impulsos hasta un máximo de 4,5 s. |
-| Escudo solar | Ante un ataque. Absorbe un impacto durante 6,5 s. |
-| Tomate teledirigido | Para alcanzar al rival más próximo que tengas delante. Si no encuentra objetivo, sigue la pista. |
-| Charco de aceite | Para dejar una trampa detrás del kart en un punto de paso estrecho. |
-| Onda de bocina | Para hacer trompear a los rivales próximos y despejar los tomates cercanos. |
-| Rebufo magnético | Para ganar velocidad con la estela de los rivales que van por delante, incluso en otro carril. |
+La primera compilación crea una firma local. Conserva **`.firma/`** en privado para las actualizaciones. El APK incluye ARM y x86, en 32 y 64 bits.
 
-En **Trofeos** puedes consultar medallas, victorias, mejores puestos y tiempos. Además de las cuatro pinturas iniciales, hay cuatro de premio.
+El [informe de pruebas](juego/PRUEBAS.md) incluye las capturas del emulador Android 15 y los resultados de 144 carreras automáticas en Linux. El avance y las capturas de esta página proceden del motor del juego.
 
-| Pintura | Cómo conseguirla |
-| --- | --- |
-| Noche | Ganar una carrera. |
-| Perla | Completar un contrarreloj válido. |
-| Oro | Ganar una copa. |
-| Aurora | Hacer podio en las dos copas. |
+## Créditos
 
-Los datos se guardan en el almacenamiento privado del móvil. Salir a mitad de una carrera descarta esa carrera y conserva las pruebas terminadas. Actualizar con el mismo paquete y clave conserva el perfil. Desinstalar o borrar los datos de la app elimina las partidas, marcas y premios.
+Tony Kart adapta herramientas de **Isla Turbo**. Los personajes, los trazados, la música y los efectos se crearon para este juego. Consulta las [referencias de Almería](juego/REFERENCIAS.md) y la [licencia de Inter Display](juego/datos/OFL.txt).
 
-El registro del fantasma admite hasta 30 minutos por carrera. Al cruzar la meta se ordena a los rivales que quedan por la distancia recorrida.
-
-## Proyecto
-
-[Plan](PLAN.md) · [Pautas para trabajar en el código](AGENTS.md) · [Compilación](juego/README.md) · [Pruebas realizadas](juego/PRUEBAS.md) · [Referencias y recursos](juego/REFERENCIAS.md)
-
-En la entrega local, el repositorio Git se encuentra en `proyecto/`. La carpeta superior reúne las copias de la versión 1.0.0, el ZIP de fuentes y `SHA256SUMS.txt`. Desde esa carpeta puedes verificar los cinco archivos con `sha256sum -c SHA256SUMS.txt`.
-
-Para desarrollar, entra en `proyecto/` o descomprime el ZIP y entra en `tony-kart/`. Los scripts generan allí el APK, la guía y los vídeos. La identidad privada de firma se guarda por separado y queda fuera de las fuentes distribuidas.
+<p align="center">
+  <a href="juego/GUIA.md"><strong>Guía del jugador</strong></a> ·
+  <a href="juego/README.md">Manual técnico</a> ·
+  <a href="juego/PRUEBAS.md">Pruebas</a> ·
+  <a href="PLAN.md">Plan de diseño</a>
+</p>
