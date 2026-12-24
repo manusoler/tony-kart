@@ -127,14 +127,14 @@ Atraviesa una **caja azul** y toca el icono de la derecha para usar lo que te ha
 | :---: | --- |
 | <img src="juego/guia/objeto1.png" width="44" alt="Dos flechas"> | **Turbo de levante**<br>Actívalo al salir de una curva para acelerar durante 2,6 segundos. |
 | <img src="juego/guia/objeto2.png" width="44" alt="Sol"> | **Escudo solar**<br>Absorbe un impacto. Úsalo cuando veas el aviso de tomate. |
-| <img src="juego/guia/objeto3.png" width="44" alt="Tomate"> | **Tomate teledirigido**<br>Persigue al rival más cercano que tengas delante. Si no encuentra objetivo, sigue la pista. No se detiene en los pilotos que ya han llegado a la meta. |
-| <img src="juego/guia/objeto4.png" width="44" alt="Gota"> | **Charco de aceite**<br>Deja una trampa detrás del kart justo al salir de un giro. |
-| <img src="juego/guia/objeto5.png" width="44" alt="Bocina"> | **Onda de bocina**<br>Haz trompear a los rivales que te rodean y destruye los tomates cercanos. |
-| <img src="juego/guia/objeto6.png" width="44" alt="Imán"> | **Rebufo magnético**<br>Aprovecha la estela de otros karts incluso si van por otro carril. |
+| <img src="juego/guia/objeto3.png" width="44" alt="Tomate"> | **Tomate**<br>Teledirigido. Persigue al rival más cercano que tengas delante. Si no encuentra objetivo, sigue la pista. No se detiene en los pilotos que ya han llegado a la meta. |
+| <img src="juego/guia/objeto4.png" width="44" alt="Gota"> | **Aceite**<br>Deja una trampa detrás del kart justo al salir de un giro. |
+| <img src="juego/guia/objeto5.png" width="44" alt="Bocina"> | **Bocina**<br>Haz trompear a los rivales que te rodean y destruye los tomates cercanos. |
+| <img src="juego/guia/objeto6.png" width="44" alt="Imán"> | **Imán**<br>Aprovecha la estela de otros karts incluso si van por otro carril. |
 
 ## Tres formas de correr
 
-- **Carrera rápida.** Elige cualquier pista y compite en Paseo, Sport o Experto. En Paseo hay que conducir para ganar: sin tocar la pantalla se llega al podio, no a la victoria.
+- **Carrera rápida.** Elige cualquier pista y compite en Paseo, Sport o Experto. Cada nivel tiene rivales más rápidos. En los tres hay que conducir para ganar: si no giras en las curvas, el kart levanta el pie y lo normal es acabar a media parrilla.
 - **Campeonato.** Suma puntos en cuatro carreras. Cada copa guarda tu progreso por separado. Vuelve a elegirla y pulsa **Continuar**.
 - **Contrarreloj.** Corre a solas, sin objetos. Tu mejor carrera en cada circuito se convierte en un fantasma al que puedes perseguir.
 
@@ -153,7 +153,7 @@ Atraviesa una **caja azul** y toca el icono de la derecha para usar lo que te ha
 
 ## Instalar en Android
 
-Necesitas **Android 6.0 o posterior** y **OpenGL ES 3.0**. El APK universal de la versión 1.2.0 ocupa **2,58 MB**. Funciona sin internet y el [manifiesto](juego/android/AndroidManifest.xml) no solicita permisos.
+Necesitas **Android 6.0 o posterior** y **OpenGL ES 3.0**. El APK universal de la versión 1.2.1 ocupa **2,58 MB**. Funciona sin internet y el [manifiesto](juego/android/AndroidManifest.xml) no solicita permisos.
 
 1. Abre **Releases → Assets** en GitHub. Si la versión incluye **`TonyKart.apk`**, descarga solo ese archivo. También puedes usar el APK de la entrega local o [generarlo desde el código fuente](#compilar-el-juego).
 2. Abre el archivo en el móvil y toca **Instalar**. Si Android lo pide, autoriza la instalación desde esa aplicación. Puedes retirar la autorización al terminar.
@@ -162,7 +162,7 @@ Necesitas **Android 6.0 o posterior** y **OpenGL ES 3.0**. El APK universal de l
 Tus récords, fantasmas, trofeos y copas se guardan en el móvil. Para conservarlos, actualiza con un APK firmado con la misma clave. Desinstalar el juego o borrar sus datos elimina la partida.
 
 <details>
-<summary><strong>Guía en PDF de la versión 1.2.0 y vídeos de la 1.0.0</strong></summary>
+<summary><strong>Guía en PDF de la versión 1.2.1 y vídeos de la 1.0.0</strong></summary>
 
 Estos archivos se distribuyen por separado. En GitHub puedes consultar la [guía con los ocho mapas](juego/GUIA.md) y ver el [avance animado](juego/guia/avance.webp) sin descargarlos.
 

@@ -1,6 +1,6 @@
 # Motor de Tony Kart · Almería
 
-La versión 1.2.0 es un APK universal con paquete `es.tonykart.almeria`, actividad `.Tony`, SDK mínimo 23 y objetivo 35. Requiere OpenGL ES 3.0. La interfaz se controla con la pantalla táctil en horizontal, o con un teclado o un mando.
+La versión 1.2.1 es un APK universal con paquete `es.tonykart.almeria`, actividad `.Tony`, SDK mínimo 23 y objetivo 35. Requiere OpenGL ES 3.0. La interfaz se controla con la pantalla táctil en horizontal, o con un teclado o un mando.
 
 [Portada](../README.md) · [Guía del jugador](GUIA.md) · [Plan](../PLAN.md) · [Resultados de las pruebas](PRUEBAS.md) · [Referencias y recursos](REFERENCIAS.md)
 
@@ -60,7 +60,7 @@ git tag v1.0.1 && git push origin main v1.0.1
 | [juego.cpp](motor/juego.cpp), [progreso.cpp](motor/progreso.cpp) | Pantallas, toques, reglas del campeonato, premios y tiempos. Cada copa guarda su propio piloto, coche, pintura, dificultad y puntos después de cada prueba. El dibujo mezcla los dos últimos pasos de la simulación para que el avance sea uniforme a cualquier frecuencia de pantalla. |
 | [escenario.cpp](motor/escenario.cpp), [ciudad.cpp](motor/ciudad.cpp), [mar.cpp](motor/mar.cpp), [litoral.cpp](motor/litoral.cpp), [centro.cpp](motor/centro.cpp), [paisaje.cpp](motor/paisaje.cpp) | Calzada, ambiente y arquitectura de los barrios. Se construyen por secciones y se descartan las que están fuera de la vista. |
 | [pilotos.cpp](motor/pilotos.cpp), [coches.cpp](motor/coches.cpp), [escena.cpp](motor/escena.cpp) | Mallas, poses, ruedas, sombras de contacto, panorámica de salida, seguimiento, cámara del garaje y celebraciones. |
-| [vista.cpp](motor/vista.cpp), [malla.h](motor/malla.h), [pincel.inc](motor/pincel.inc) | OpenGL ES, iluminación, materiales, geometría, rótulos, retratos e interfaz en pantalla. |
+| [vista.cpp](motor/vista.cpp), [malla.h](motor/malla.h), [pincel.inc](motor/pincel.inc) | OpenGL ES, iluminación, materiales, geometría, rótulos, retratos e interfaz en pantalla. El mundo se dibuja con descarte de caras traseras: `box`, `rod` con tapas, `ball` y `roundBox` son volúmenes cerrados y orientan sus caras hacia fuera; `tri`, `quad`, `ground` y `face` son piezas planas y se emiten por las dos caras. Una pieza cerrada que se vea desde dentro o desde abajo necesita fondo. Hay dos variantes del sombreador del mundo: la que no descarta píxeles dibuja lo opaco, y la de recorte dibuja los rótulos del escenario, que `Mesh::apart` coloca al final de cada sección, y las secciones que pueden quedar entre la cámara y el piloto. |
 | [interfaz.cpp](motor/interfaz.cpp), [menus.cpp](motor/menus.cpp), [marcador.cpp](motor/marcador.cpp), [meta.cpp](motor/meta.cpp) | Una misma definición de controles genera las zonas táctiles y su dibujo. La escala respeta los márgenes de los recortes de pantalla. |
 | [audio.cpp](motor/audio.cpp), [android.cpp](motor/android.cpp) | Mezcla de música y efectos a 24 kHz en mono y comunicación por JNI con Android. |
 

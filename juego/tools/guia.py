@@ -171,7 +171,7 @@ photo("grupo",352,92,582,21)
 label(377,438,544,"Ocho pilotos. Dos copas. Toda la ciudad por delante.",18,WHITE,700,"center")
 tag(44,431,214,"Abrir el índice",MINT,NAVY)
 link(43,426,222,48,2)
-label(45,484,310,"ANDROID   /   1.2.0   /   SIN CONEXIÓN",13,"a8c6e8",800)
+label(45,484,310,"ANDROID   /   1.2.1   /   SIN CONEXIÓN",13,"a8c6e8",800)
 end()
 
 start("De la instalación a la salida","Primeros pasos")
@@ -225,10 +225,10 @@ start("Seis objetos para cambiar la carrera","Cajas azules con interrogación")
 powers=[
  ("Turbo de levante","Acelera durante 2,6 s. Guárdalo para una recta o una salida de curva."),
  ("Escudo solar","Absorbe un ataque durante 6,5 s. Actívalo si aparece el aviso de tomate."),
- ("Tomate teledirigido","Persigue al rival más cercano que tengas delante. Si no encuentra objetivo, sigue la pista."),
- ("Charco de aceite","Deja una mancha detrás del kart. Colócala tras una curva o a la salida del atajo."),
- ("Onda de bocina","Hace trompear a los rivales que estén a menos de 13 m y destruye los tomates cercanos."),
- ("Rebufo magnético","Aprovecha la estela de los karts que van por delante, incluso en otro carril.")]
+ ("Tomate","Teledirigido. Persigue al rival más cercano que tengas delante. Si no encuentra objetivo, sigue la pista."),
+ ("Aceite","Deja una mancha detrás del kart. Colócala tras una curva o a la salida del atajo."),
+ ("Bocina","Hace trompear a los rivales que estén a menos de 13 m y destruye los tomates cercanos."),
+ ("Imán","Aprovecha la estela de los karts que van por delante, incluso en otro carril.")]
 for i,(title,desc) in enumerate(powers):
     x=32+(i%2)*454
     y=98+(i//2)*111
