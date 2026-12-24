@@ -4,15 +4,17 @@
 
 ## Mandos y ayudas
 
-Para empezar, abre **Jugar**, elige **Carrera rápida** y selecciona **El Zapillo** en **Paseo**. Toca **¡A correr!**. La primera vez verás un tutorial en tres pasos. Puedes saltarlo y volver a él con **?** en la portada.
+Para empezar, abre **Jugar**, elige **Carrera rápida** y selecciona **El Zapillo** en **Paseo**, el nivel con el que empieza el juego. Toca **¡A correr!**. La primera vez verás un tutorial en tres pasos. Puedes saltarlo y volver a él con **?** en la portada.
 
 | Con la mano izquierda | Con la mano derecha |
 | --- | --- |
 | Mantén una flecha para girar. Desliza el dedo de una a otra para cambiar de dirección. | Toca el objeto para usarlo. Mantén **Freno** para parar. Con aceleración manual, mantén **Gas** o **Derrape** para avanzar. |
 
+Con **Mandos: Invertidos**, en **Ajustes**, las manos se intercambian: las flechas quedan a la derecha y los pedales a la izquierda.
+
 ![Pita con el gas manual activado. A la derecha aparecen Freno, Derrape y Gas.](guia/gas.jpg)
 
-**Pausa** está arriba a la derecha. Si te has quedado contra una barrera, pulsa **Recolocar**. También puedes abrir **Ajustes**, reiniciar o salir. Reiniciar y salir piden confirmación cuando la carrera ya ha empezado. Pulsa **Seguir** para volver a la carrera. Con aceleración manual, la carrera se pausa sola si pasan 75 segundos sin tocar nada. Al cruzar la meta, **Circuitos** abre la selección de recorrido sin pasar por la portada.
+**Pausa** está arriba a la derecha. Si te has quedado contra una barrera, pulsa **Recolocar**. También puedes abrir **Ajustes**, reiniciar o salir. Salir pide confirmación, y Reiniciar también cuando la carrera ya ha empezado. Pulsa **Seguir** para volver a la carrera. Con aceleración manual, la carrera se pausa sola si pasan 75 segundos sin tocar nada. Al cruzar la meta, **Circuitos** abre la selección de recorrido sin pasar por la portada.
 
 ### Teclado y mando
 
@@ -29,11 +31,11 @@ También puedes jugar con un teclado o un mando conectado al dispositivo. En los
 
 Si llegas al tutorial o a los ajustes con el teclado o el mando, sus textos nombran estas teclas en lugar de los botones de la pantalla.
 
-En **Ajustes** puedes elegir entre tres ayudas al giro. Con **Alta**, el kart sigue la curva. **Suave** te deja abrir más la trazada. Con las dos, el kart afloja el gas en las curvas si no giras: toca la flecha hacia la curva para mantener la velocidad. Si tardas, aparece el aviso «¡Gira!». **Sin ayuda** exige que gires tú en cada curva. La aceleración se configura por separado. Dejar una flecha apoyada contra el borde en una recta no cuenta como girar: pasado un segundo el kart vuelve solo hacia el centro y afloja en las curvas hasta que sueltes la flecha; el marcador avisa con «¡Suelta la flecha!». Si chocas con un muro, la cámara da una sacudida y el velocímetro se pone rojo un instante.
+En **Ajustes** puedes elegir entre tres ayudas al giro. Con **Alta**, el kart sigue la curva. **Suave** gira más despacio y centra menos. Las dos sujetan el kart junto al borde, también al derrapar: puedes mantener la flecha y Derrape en toda la curva sin acabar en el muro. Con las dos, el kart afloja el gas en las curvas si no giras: toca la flecha hacia la curva para mantener la velocidad. Si tardas, aparece el aviso «¡Gira!». **Sin ayuda** exige que gires tú en cada curva. La aceleración se configura por separado. Si eres zurdo, cambia **Mandos** de **Normal** a **Invertidos**: las flechas pasan a la derecha y Freno, Derrape y Gas a la izquierda; el objeto y la pausa no se mueven, y el teclado y el mando físico funcionan igual. Dejar una flecha apoyada contra el borde en una recta no cuenta como girar: pasado un segundo el kart vuelve solo hacia el centro y afloja en las curvas hasta que sueltes la flecha; el marcador avisa enseguida con «¡Suelta la flecha!». Tampoco cuenta alternar las dos flechas sin parar ni dar toques a una flecha sin mirar la pista: el kart afloja en las curvas hasta que sueltes un par de segundos y conduzcas hacia ellas. Mientras la flecha no cuenta tampoco carga el derrape. Girar tarde, pronto —aunque la curva sea suave— o de más hacia una curva sí cuenta. Si chocas con un muro, la cámara da una sacudida y el velocímetro se pone rojo un instante.
 
 ### Cómo ganar velocidad
 
-1. **Derrapa.** Entra en una curva a más de 36 km/h. Mantén una flecha y **Derrape**. En cuanto aparezca «¡Suelta!», suelta el botón derecho. Si tienes espacio para aguantar hasta las chispas rosas y el aviso «¡Turbo doble!», el turbo durará aproximadamente el doble. El turbo solo se carga girando hacia la curva, desde unos metros antes de entrar. En recta o a contramano el derrape mueve el kart, pero no da impulso: verás «Derrape» con la barra vacía. Tras un turbo de derrape, el siguiente no empieza a cargar hasta que el impulso se agota y pasa casi un segundo más. En una curva larga rinde más aguantar hasta el «¡Turbo doble!» que soltar y volver a pulsar.
+1. **Derrapa.** Entra en una curva a más de 36 km/h. Mantén una flecha y **Derrape**. En cuanto aparezca «¡Suelta!», suelta el botón derecho. Si tienes espacio para aguantar hasta las chispas rosas y el aviso «¡Turbo doble!», el turbo durará aproximadamente el doble. El turbo solo se carga girando hacia la curva, desde unos metros antes de entrar. En recta o a contramano el derrape mueve el kart, pero no da impulso: verás «Derrape» con la barra vacía. Tras un turbo de derrape, el siguiente no empieza a cargar hasta que el impulso se agota y pasa casi un segundo más. Mientras tanto el marcador dice «Recargando». En una curva larga rinde más aguantar hasta el «¡Turbo doble!» que soltar y volver a pulsar.
 2. **Busca el rebufo.** Sigue de cerca a otro kart en su mismo carril. Cuando veas «Rebufo», prepara el adelantamiento por un lado.
 3. **Salta con velocidad.** Las rampas son naranjas. Si el salto dura lo suficiente, recibirás otro impulso al aterrizar. Las flechas azules también dan turbo. Los impulsos se acumulan hasta un máximo de 4,5 segundos.
 4. **Prueba los dos caminos.** El punto turquesa del mapa marca el atajo. El cartel verde anuncia la entrada. Si te pilla en el lado contrario, sigue por la pista principal y prepara la maniobra en la próxima vuelta.
@@ -57,7 +59,7 @@ Elige piloto, vehículo y pintura en **Garaje**. Arrastra el modelo para girarlo
 | Retro | 9 | 7 | 5 |
 | Lancha | 7 | 5 | 9 |
 
-Las tres barras pesan parecido en la carrera y todos los coches suman 21 puntos. La **velocidad** se nota en las rectas. La **aceleración** recupera antes el ritmo tras un golpe y alarga cada turbo. El **agarre** permite pasar más rápido por las curvas y perder menos al girar y derrapar.
+Las tres barras pesan parecido en la carrera y todos los coches suman 21 puntos. La **velocidad** se nota en las rectas. La **aceleración** empuja al salir de cada curva, recupera antes el ritmo tras un golpe y alarga cada turbo. El **agarre** permite pasar más rápido por las curvas y perder menos al girar y derrapar.
 
 **Para aprender**, empieza con el Clásico. Si aún chocas al salir de una curva, prueba el Buggy para recuperar velocidad y exprimir los turbos. En los circuitos revirados del casco antiguo rinden el Todoterreno y la Lancha. El Fórmula y el Retro lucen en las rectas largas del Puerto, pero piden trazar bien las curvas. Ningún coche es el más rápido en todos los circuitos.
 
@@ -155,7 +157,7 @@ Los ocho puestos reparten **15, 12, 10, 8, 6, 4, 2 y 1 puntos**. Gana quien más
 
 ![Campeonato con la segunda carrera de la Copa de la Alcazaba pendiente y el botón Continuar.](guia/continuar.jpg)
 
-Para reanudar, vuelve a **Jugar → Campeonato**, elige la misma copa y toca **Continuar**. Recuperas los puntos, el piloto, el vehículo, la pintura y la dificultad. Puedes alternar las dos copas. **Nueva copa** permite sustituir el progreso de la copa seleccionada tras confirmarlo.
+Para reanudar, vuelve a **Jugar → Campeonato**: la copa a medias aparece ya elegida y su tarjeta indica «En curso · prueba 2 de 4». Toca **Continuar**. Recuperas los puntos, el piloto, el vehículo, la pintura y la dificultad. Puedes alternar las dos copas. **Nueva copa** permite sustituir el progreso de la copa seleccionada tras confirmarlo.
 
 Si sales a mitad de una carrera se conserva la última prueba terminada. Los datos se guardan en el almacenamiento privado de la aplicación. Desinstalarla o borrar sus datos elimina las partidas y marcas.
 
