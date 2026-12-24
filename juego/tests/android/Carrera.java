@@ -184,7 +184,7 @@ public final class Carrera extends Instrumentation {
         render = nativeMethod("render");
         pcm = nativeMethod("pcm", short[].class);
         needsFrame = nativeMethod("needsFrame");
-        check((Boolean)nativeMethod("init", byte[].class).invoke(null, (Object)new byte[0]), "inicio del motor");
+        check((Boolean)nativeMethod("init", byte[].class, byte[].class).invoke(null, new byte[0], new byte[0]), "inicio del motor");
         nativeMethod("size", int.class, int.class, int.class, int.class, int.class, int.class)
                 .invoke(null, W, H, 0, 0, 0, 0);
         check(frame() == null, "perfil inicial");

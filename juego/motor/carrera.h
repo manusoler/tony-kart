@@ -15,6 +15,10 @@ struct Racer {
     // Derrape pulsado, cargue o no, y tiempo perdiendo gas en curva por no girar.
     bool slide = false;
     float idle = 0;
+    // Tiempo que falta para que el derrape vuelva a cargar tras un turbo de derrape.
+    float cool = 0;
+    // Tiempo con la flecha apoyada contra el borde en recta, con el signo del giro.
+    float pin = 0;
     int lap = 0;
     Item item = None;
 };
@@ -59,6 +63,8 @@ struct Ghost {
     int driver = 0, car = 0, paint = 0;
     vector<GhostFrame> data;
     void add(const Racer& r) { data.push_back({r.s, r.d, r.yaw + r.slip, r.height}); }
+    // Un récord puede conservar su tiempo sin la trazada, si su fichero se perdió.
+    bool ready() const { return time > 0 && !data.empty(); }
     GhostFrame get(float t) const;
 };
 struct Race {

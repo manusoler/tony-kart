@@ -124,6 +124,9 @@ void Game::sceneRace() {
             camera.offset -= .088f * v.side * view;
         }
         camera.fov = 55.8f + speed * 2.96f + turbo * 6.f + intro * 5.31f;
+        // Un golpe contra el muro sacude la cámara un cuarto de segundo.
+        float jolt = sat((player.bump - .35f) * 4);
+        camera.p += Y * (.2f * jolt * sinf(player.bump * 58));
         camera.subject = focus;
         camera.guard = .211f;
         camera.floor = center.pos(player.d, 0).y;
@@ -219,7 +222,7 @@ void Game::sceneRace() {
     }
     if (!victory && race.mode == Mode::Clock && profile.ghost) {
         auto& best = profile.best[t.id];
-        if (best.time > race.timer && race.timer > .2f) {
+        if (best.ready() && best.time > race.timer && race.timer > .2f) {
             auto g = best.get(race.timer - late);
             if (fabsf(g.s - player.s) < 140) {
                 ghost.pose = t.get(g.s).frame(g.d, g.h).yaw(g.yaw);

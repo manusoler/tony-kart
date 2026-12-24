@@ -3,6 +3,9 @@
 namespace kart {
 constexpr int pilots = 8, cars = 6, tracks = 8, laps = 3;
 constexpr float introDuration = 3.65f, finishGuard = .75f;
+// Con el acelerador manual, una carrera sin entradas se pausa sola pasado este tiempo, para
+// que un teléfono olvidado no mantenga la pantalla encendida.
+constexpr float idlePause = 75;
 struct Driver {
     const char* name;
     Color suit, trim;
@@ -25,11 +28,19 @@ constexpr float topShare = .34f, turboShare = .05f, gripShare = .2f, gripCorner 
 // Curvatura a partir de la cual el derrape empieza a cargar turbo. Al doble carga entero.
 // También cuenta la curva que empieza unos metros por delante.
 constexpr float driftCurve = .008f, driftAhead = 20;
+// Tras un turbo de derrape, el siguiente derrape no carga hasta que el impulso se agota
+// y pasa este respiro. Sin él, encadenar derrapes en una curva daba turbo casi continuo.
+constexpr float driftRest = .9f;
 // Gas que se pierde en curva con ayuda al giro y el volante suelto.
 constexpr float idleCut = .300f;
+// Una flecha apoyada contra el borde en recta deja de contar como giro pasado este tiempo.
+constexpr float pinLimit = 1.f;
 // Corrección lateral máxima por paso al separar dos karts: unos 5 m/s.
 constexpr float pushStep = .045f;
 constexpr float rivalPace[3] = {.090f, .030f, .018f};
+// Ritmo extra de los rivales de Paseo en cada circuito. Donde hay más recta, el recorte
+// por no girar pesa menos y se ganaba a menudo usando solo los objetos.
+constexpr float easyPace[8] = {.015f, .030f, .010f, .050f, 0, .015f, .015f, .020f};
 constexpr const char* finishes[] = {"Original", "Coral", "Turquesa", "Lima",
                                     "Noche",    "Perla", "Oro",      "Aurora"};
 constexpr Color paints[] = {0, 0xf83845, 0x00c5d6, 0xaceb21, 0x392469, 0xfffceb, 0xffc124, 0xeb4cde};

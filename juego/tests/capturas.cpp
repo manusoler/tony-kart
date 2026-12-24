@@ -64,6 +64,11 @@ void capture(int w, int h, const string& folder, int layout = 0) {
     tap(g, Act::Start);
     for (int i = 0; i < 3; i++) {
         snap("tutorial" + number(i));
+        // La misma lección para quien llega con teclado o mando.
+        g.keyFocus = true;
+        g.focusDefault();
+        g.layout();
+        snap("teclas" + number(i));
         tap(g, Act::Next);
     }
     tap(g, Act::Grid);

@@ -3,7 +3,7 @@
 namespace kart::hud {
 constexpr Color navy = 0x102545, night = 0x071734, blue = 0x116cdd, sky = 0x37b9ff, cyan = 0x4af9e6,
                 lemon = 0xffdb36, orange = 0xff8a15, mint = 0x12d59a, slate = 0x294975, ice = 0xe6f8ff,
-                soft = 0xaac7e6, redCoral = 0xf84a48;
+                soft = 0xaac7e6, redCoral = 0xf84a48, deepCoral = 0xd81f36;
 class Paint {
   public:
     Game& g;

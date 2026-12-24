@@ -21,7 +21,12 @@ struct Profile {
     array<int, tracks> podium{};
     array<Ghost, tracks> best;
     bool unlocked(int finish) const;
-    vector<uint8_t> save() const;
+    // El perfil completo, o sin las trazadas de los fantasmas cuando van en su propio fichero.
+    vector<uint8_t> save(bool replays = true) const;
     bool load(const vector<uint8_t>& bytes);
+    // Las trazadas, aparte del perfil: solo se reescriben al batir un récord. Cada una lleva
+    // su tiempo y solo se adjunta al récord con el que se grabó.
+    vector<uint8_t> ghosts() const;
+    bool attach(const vector<uint8_t>& bytes);
 };
 } // namespace kart

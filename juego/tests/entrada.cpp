@@ -6,24 +6,30 @@
 
 using namespace prueba;
 namespace {
-vector<uint8_t> disk;
+// El perfil y las trazadas de los fantasmas, como los dos ficheros de preferencias.
+vector<uint8_t> disk, tape;
+vector<uint8_t>* fresh = &disk;
 array<jshort, 384> block{};
-_jbyteArray bytes;
+_jbyteArray bytes, replays;
 _jshortArray wave;
+vector<uint8_t>& store(jarray a) {
+    assert(a == &bytes || a == &replays);
+    return a == &bytes ? disk : tape;
+}
 jsize JNICALL length(JNIEnv*, jarray a) {
-    return a == &bytes ? jsize(disk.size()) : jsize(block.size());
+    return a == &wave ? jsize(block.size()) : jsize(store(a).size());
 }
 jbyteArray JNICALL allocBytes(JNIEnv*, jsize n) {
-    disk.resize(n);
-    return &bytes;
+    fresh->resize(n);
+    return fresh == &disk ? &bytes : &replays;
 }
 void JNICALL setBytes(JNIEnv*, jbyteArray a, jsize offset, jsize n, const jbyte* buf) {
-    assert(a == &bytes && offset >= 0 && offset + n <= jsize(disk.size()));
-    std::copy(buf, buf + n, disk.begin() + offset);
+    assert(offset >= 0 && offset + n <= jsize(store(a).size()));
+    std::copy(buf, buf + n, store(a).begin() + offset);
 }
 void JNICALL readBytes(JNIEnv*, jbyteArray a, jsize offset, jsize n, jbyte* buf) {
-    assert(a == &bytes && offset >= 0 && offset + n <= jsize(disk.size()));
-    std::copy(disk.begin() + offset, disk.begin() + offset + n, buf);
+    assert(offset >= 0 && offset + n <= jsize(store(a).size()));
+    std::copy(store(a).begin() + offset, store(a).begin() + offset + n, buf);
 }
 void JNICALL setShorts(JNIEnv*, jshortArray a, jsize offset, jsize n, const jshort* buf) {
     assert(a == &wave && offset >= 0 && offset + n <= jsize(block.size()));
@@ -57,7 +63,7 @@ int main() {
     JNIEnv env{&api};
     {
         DisplayTest d(1024, 512, 0);
-        assert(TK(init)(&env, nullptr, nullptr));
+        assert(TK(init)(&env, nullptr, nullptr, nullptr));
         TK(size)(&env, nullptr, 1024, 512, 46, 2, 0, 9);
         d.bind();
         assert(!TK(render)(&env, nullptr));
@@ -126,7 +132,7 @@ int main() {
     {
         // El proceso sobrevive a la destrucción del contexto EGL.
         DisplayTest d(800, 600, 4);
-        assert(TK(init)(&env, nullptr, &bytes));
+        assert(TK(init)(&env, nullptr, &bytes, nullptr));
         assert(app->page == Page::Pause && !app->control().turn && app->race.timer == timer);
         TK(size)(&env, nullptr, 800, 600, 0, 0, 0, 0);
         d.bind();
@@ -142,15 +148,36 @@ int main() {
         assert(!TK(paused)(&env, nullptr));
         press(Act::Options);
         press(Act::Music);
-        assert(TK(paused)(&env, nullptr));
+        // Un récord nuevo viaja en dos partes: el perfil sin trazadas y el fichero de fantasmas.
+        assert(!TK(ghosts)(&env, nullptr));
+        auto& run = app->profile.best[2];
+        run.time = 100;
+        run.driver = 4;
+        for (int n = 0; n <= 1000; n++)
+            run.data.push_back({n * 3.f, 0, 0, 0});
+        app->ghostsDirty = true;
+        fresh = &tape;
+        assert(TK(ghosts)(&env, nullptr) == &replays && !TK(ghosts)(&env, nullptr));
+        fresh = &disk;
+        assert(TK(paused)(&env, nullptr) == &bytes);
+        assert(disk.size() < 400 && tape.size() > 8000);
         TK(quiet)(&env, nullptr);
+        app.reset();
+    }
+    {
+        // Sin el fichero de fantasmas el perfil conserva la marca, pero no hay trazada.
+        DisplayTest d(854, 480, 0);
+        assert(TK(init)(&env, nullptr, &bytes, nullptr));
+        assert(fabsf(app->profile.best[2].time - 100) < .01f && !app->profile.best[2].ready());
         app.reset();
     }
     {
         // Al reiniciar el proceso, el perfil se reconstruye únicamente a partir de los bytes de Java.
         DisplayTest d(854, 480, 0);
-        assert(TK(init)(&env, nullptr, &bytes));
+        assert(TK(init)(&env, nullptr, &bytes, &replays));
         TK(size)(&env, nullptr, 854, 480, 0, 0, 0, 0);
+        assert(app->profile.best[2].ready() && app->profile.best[2].data.size() == 1001);
+        assert(!TK(ghosts)(&env, nullptr));
         assert(app->page == Page::Home && app->profile.starts == 1 && app->profile.route == 3);
         assert(!app->profile.music && !app->profile.tutorial && app->profile.chosen.driver == 7);
         d.bind();

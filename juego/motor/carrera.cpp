@@ -133,8 +133,9 @@ void Race::activate(int i) {
             r.horn = .48f;
             {
                 // Suena la bocina propia y también la del rival que alcanza al jugador.
+                // En Paseo las bocinas de los rivales no alcanzan al jugador.
                 bool heard = !i;
-                for (int j = 0; j < count; j++)
+                for (int j = i && !level ? 1 : 0; j < count; j++)
                     if (j != i && sq(track.delta(k[j].s, r.s)) + sq(k[j].d - r.d) < sq(13.f)) {
                         impact(j, .87f);
                         heard = heard || !j;
@@ -245,13 +246,15 @@ Drive Race::bot(int i, float dt) {
         lane = track.shortcut.side * (track.half + 3.1f) * smooth((50 - fabsf(ds)) / 26);
     float steer = std::clamp(.19f * (lane - r.d) - r.yaw * .67f, -1.f, 1.f);
     float pace = .77f + level * .087f + rivalPace[level] + .007f * i + .017f * sinf(timer * .83f + i * 4.37f);
+    if (!level)
+        pace += easyPace[track.id];
     pace += std::clamp(gap * .0004f, -.027f, .035f);
     pace -= std::min(.12f, fabsf(cur) * 1.25f) * (1.27f - level * .28f);
     bool drift = level == 2 && fabsf(cur) > .022f && r.speed > 16;
     bool use = r.item != None && r.waiting <= 0;
     if (r.item == Horn && r.waiting > -1.9f) {
         use = false;
-        for (int j = 0; j < count; j++)
+        for (int j = level ? 0 : 1; j < count; j++)
             if (j != i && fabsf(track.delta(k[j].s, r.s)) < 10)
                 use = true;
     }
@@ -271,6 +274,7 @@ void Race::advance(int i, Drive in, float dt) {
     dec(r.bump);
     dec(r.spray);
     dec(r.kick);
+    dec(r.cool);
     r.waiting -= dt;
     if (in.use)
         activate(i);
@@ -296,10 +300,14 @@ void Race::advance(int i, Drive in, float dt) {
         float side = std::copysign(1.f, in.turn);
         float curve = std::max(bend * side, track.curvature(r.s + driftAhead, 24) * side);
         float into = sat((curve - driftCurve) / driftCurve);
-        r.drift = std::min(2.4f, r.drift + dt * into);
+        if (r.cool <= 0)
+            r.drift = std::min(2.4f, r.drift + dt * into);
     } else {
-        if (r.drift >= .46f)
-            boost(i, r.drift >= 1.35f ? 1.64f : .81f);
+        if (r.drift >= .46f) {
+            const float turbo = r.drift >= 1.35f ? 1.64f : .81f;
+            boost(i, turbo);
+            r.cool = turbo + driftRest;
+        }
         r.drift = 0;
         r.slide = false;
     }
@@ -312,7 +320,10 @@ void Race::advance(int i, Drive in, float dt) {
     // Con ayuda al giro, el kart levanta el pie en los virajes si soltamos el volante.
     // Conducir hacia el vértice, escoger un carril y cargar el derrape recupera el ritmo.
     float corner = i || aid < 1 ? 0.f : bend;
-    float automatic = sat(1 - std::copysign(1.f, corner) * in.turn);
+    // Dejar una flecha apoyada contra el borde no es conducir: no cuenta hasta soltarla,
+    // y mientras tanto la ayuda lleva el kart como si nadie tocara.
+    const bool pinned = fabsf(r.pin) > pinLimit;
+    float automatic = pinned ? 1.f : sat(1 - std::copysign(1.f, corner) * in.turn);
     float cut = idleCut * smooth((fabsf(corner) - .009f) * 55) * automatic;
     float maxSpeed = top * in.gas * (1 - cut);
     r.idle = cut > .12f && in.gas > 0 && r.boost <= 0 ? r.idle + dt : 0;
@@ -334,13 +345,17 @@ void Race::advance(int i, Drive in, float dt) {
     const float rate = dt * (r.boost > 0 ? 26.f : r.magnet > 0 ? 18.f : accel);
     r.speed = approach(r.speed, maxSpeed, r.speed < maxSpeed ? rate : (in.brake ? 27.f : 8.f) * dt);
     r.speed = std::clamp(r.speed - (r.speed > 0 ? dt * road.grade * 6.f : 0.f), 0.f, 42.f);
-    r.steer = mix(r.steer, in.turn, follow(11, dt));
+    r.steer = mix(r.steer, pinned ? 0.f : in.turn, follow(11, dt));
     float assist = i ? 1.f : aid == 2 ? .96f : aid == 1 ? .52f : 0.f;
     float curve = road.curve * r.speed;
     float driveAngle = r.steer * (drift ? .78f : .59f) * grip;
     float limit = track.width(r.s, r.d) - 1;
     float edge = smooth((fabsf(r.d) - limit + 2.55f) / 2.9f);
     if (i == 0) {
+        if (fabsf(in.turn) < .08f || in.turn * r.pin < 0)
+            r.pin = 0;
+        else if (aid && edge > .5f && in.turn * r.d > 0 && fabsf(bend) < .009f)
+            r.pin += std::copysign(dt, in.turn);
         float center = std::clamp(r.d * .049f, -.25f, .25f);
         driveAngle -= assist * (1 - fabsf(r.steer)) * center;
         if (fabsf(r.d) > track.half - 1 && track.shortcut.bump(track.local(r.s)) > .69f)

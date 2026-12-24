@@ -65,7 +65,9 @@ enum class Act {
     Circuits
 };
 // Teclas de un teclado o de un mando. La actividad traduce los códigos de Android.
-enum class Key { Left, Right, Up, Down, Accept, Cancel, Drift, Brake, Gas, Item, Pause, Count };
+// Main es el botón A del mando: acepta en los menús y, en carrera, usa el objeto con
+// aceleración automática o acelera con la manual.
+enum class Key { Left, Right, Up, Down, Accept, Cancel, Drift, Brake, Gas, Item, Pause, Main, Count };
 struct Button {
     Act act;
     int value;
@@ -101,8 +103,12 @@ class Game {
     array<Pointer, 32> fingers{};
     float time = 0, since = 0, spin = 0, spinRate = 0, lapFlash = 0, previousBest = 0;
     float accumulator = 0, resumeTime = 0;
+    // Tiempo en carrera con el acelerador manual y sin tocar nada.
+    float quiet = 0;
     int lesson = 0, cupId = 0, newPaint = -1, blockedPaint = -1;
     bool dirty = false, record = false, fromRace = false, useTap = false;
+    // Hay trazadas de fantasma que aún no están en su fichero.
+    bool ghostsDirty = false;
     // La página de confirmación sirve para salir y para reiniciar la carrera.
     bool resetting = false;
     // Teclas mantenidas y botón resaltado al navegar los menús sin tocar la pantalla.
@@ -112,7 +118,7 @@ class Game {
     int focusValue = 0;
     vector<Event> sounds;
     uint32_t seed = 97731;
-    void init(const vector<uint8_t>& data = {});
+    void init(const vector<uint8_t>& data = {}, const vector<uint8_t>& replays = {});
     void resize(Screen s);
     void step(float dt);
     void change(Page to);

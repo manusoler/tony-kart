@@ -1,7 +1,13 @@
 #include "juego.h"
 namespace kart {
-void Game::init(const vector<uint8_t>& data) {
+void Game::init(const vector<uint8_t>& data, const vector<uint8_t>& replays) {
     profile.load(data);
+    // Un perfil de una versión anterior trae las trazadas dentro: pasan a su fichero en el
+    // primer guardado. Las del fichero solo completan los récords que no la traen.
+    for (const auto& g : profile.best)
+        ghostsDirty = ghostsDirty || !g.data.empty();
+    dirty = ghostsDirty;
+    profile.attach(replays);
     home.create(0);
     preview.create(profile.route);
     cupId = profile.route / 4;
@@ -9,6 +15,11 @@ void Game::init(const vector<uint8_t>& data) {
     layout();
 }
 void Game::resize(Screen s) {
+    // Android repite los márgenes sin que cambien: eso no debe soltar los mandos.
+    const Screen& o = screen;
+    if (s.width == o.width && s.height == o.height && s.px == o.px && s.L == o.L && s.R == o.R &&
+        s.T == o.T && s.B == o.B)
+        return;
     screen = s;
     cancel();
     layout();
@@ -34,7 +45,7 @@ bool Game::held(Act a) const {
         case Act::Right:
             return down(Key::Right);
         case Act::Gas:
-            return down(Key::Gas) || down(Key::Up);
+            return down(Key::Gas) || down(Key::Up) || down(Key::Main);
         case Act::Brake:
             return down(Key::Brake) || down(Key::Down) || down(Key::Cancel);
         case Act::Drift:
@@ -93,10 +104,11 @@ void Game::key(Key k, bool down) {
     if (int(k) < 0 || k >= Key::Count)
         return;
     keys[int(k)] = down;
+    quiet = 0;
     if (!down)
         return;
     if (page == Page::Running) {
-        if (k == Key::Item || k == Key::Accept)
+        if (k == Key::Item || k == Key::Accept || (k == Key::Main && profile.automatic))
             useTap = true;
         if (k == Key::Pause) {
             auto held = keys;
@@ -125,7 +137,7 @@ void Game::key(Key k, bool down) {
         layout();
         return;
     }
-    if (k == Key::Accept || k == Key::Item) {
+    if (k == Key::Accept || k == Key::Item || k == Key::Main) {
         Button b = *now;
         action(b.act, b.value);
         return;
@@ -173,6 +185,7 @@ void Game::change(Page p) {
     keys = held;
     page = p;
     since = 0;
+    quiet = 0;
     layout();
 }
 void Game::select(int route) {
@@ -235,6 +248,7 @@ void Game::finish() {
         if ((!best.time || race.finishTime < best.time) && race.finishTime <= 1800) {
             best = race.record;
             record = true;
+            ghostsDirty = true;
         }
     } else {
         int& best = profile.podium[id];
@@ -531,6 +545,7 @@ void Game::touch(int state, int id, float x, float y) {
         return;
     V p{x, y};
     Pointer& f = fingers[id];
+    quiet = 0;
     // Al tocar la pantalla desaparece el resaltado del teclado.
     if (state == 0)
         keyFocus = false;
@@ -611,6 +626,16 @@ void Game::step(float dt) {
         return;
     if (resumeTime > 0) {
         resumeTime = std::max(0.f, resumeTime - dt);
+        return;
+    }
+    // Nadie conduce: ni dedos ni teclas, y con el acelerador manual el kart no avanza solo.
+    // Con el automático la carrera termina por sí misma.
+    bool touched = std::any_of(keys.begin(), keys.end(), [](bool down) { return down; });
+    for (const auto& f : fingers)
+        touched = touched || f.which != Act::Nil;
+    quiet = touched || profile.automatic ? 0 : quiet + dt;
+    if (quiet >= idlePause) {
+        pause();
         return;
     }
     accumulator += dt;

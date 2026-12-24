@@ -3,6 +3,7 @@ package es.tonykart.almeria;
 import android.app.Activity;
 import android.app.AlertDialog;
 import android.content.SharedPreferences;
+import android.hardware.input.InputManager;
 import android.media.AudioAttributes;
 import android.media.AudioFormat;
 import android.media.AudioManager;
@@ -18,6 +19,7 @@ import android.view.DisplayCutout;
 import android.view.InputDevice;
 import android.view.KeyEvent;
 import android.view.MotionEvent;
+import android.view.Surface;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -30,7 +32,7 @@ import javax.microedition.khronos.opengles.GL10;
 @SuppressWarnings("deprecation")
 public final class Tony extends Activity {
     static { System.loadLibrary("tony"); }
-    private static native boolean init(byte[] state);
+    private static native boolean init(byte[] state, byte[] replays);
     private static native void size(int w, int h, int left, int right, int top, int bottom);
     private static native byte[] render();
     private static native boolean needsFrame();
@@ -40,13 +42,14 @@ public final class Tony extends Activity {
     private static native void key(int code, boolean down);
     private static native boolean back();
     private static native byte[] paused();
+    private static native byte[] ghosts();
     private static native void pcm(short[] block);
     private static native void quiet();
 
     private static final String TAG = "TonyKart";
     // Mismo orden que Key en juego.h.
     private static final int LEFT = 0, RIGHT = 1, UP = 2, DOWN = 3, ACCEPT = 4, CANCEL = 5, DRIFT = 6,
-                             BRAKE = 7, GAS = 8, ITEM = 9, PAUSE = 10;
+                             BRAKE = 7, GAS = 8, ITEM = 9, PAUSE = 10, MAIN = 11;
     private final boolean[] stick = new boolean[6];
     private static int keyOf(int code) {
         switch (code) {
@@ -65,8 +68,10 @@ public final class Tony extends Activity {
             case KeyEvent.KEYCODE_ENTER:
             case KeyEvent.KEYCODE_NUMPAD_ENTER:
             case KeyEvent.KEYCODE_DPAD_CENTER:
-            case KeyEvent.KEYCODE_BUTTON_A:
                 return ACCEPT;
+            // Acepta en los menús. En carrera usa el objeto o, con aceleración manual, acelera.
+            case KeyEvent.KEYCODE_BUTTON_A:
+                return MAIN;
             case KeyEvent.KEYCODE_BUTTON_B:
                 return CANCEL;
             case KeyEvent.KEYCODE_SPACE:
@@ -109,6 +114,23 @@ public final class Tony extends Activity {
             press(code, false);
         return true;
     }
+    // Un mando que se apaga o se desconecta con la palanca desviada no envía el regreso al centro.
+    private void center() {
+        final int[] codes = {LEFT, RIGHT, UP, DOWN, DRIFT, BRAKE};
+        for (int slot = 0; slot < codes.length; slot++)
+            axis(slot, codes[slot], false);
+    }
+    private final InputManager.InputDeviceListener devices = new InputManager.InputDeviceListener() {
+        @Override
+        public void onInputDeviceAdded(int id) {}
+        @Override
+        public void onInputDeviceChanged(int id) {}
+        @Override
+        public void onInputDeviceRemoved(int id) {
+            if (view != null)
+                center();
+        }
+    };
     private void axis(int slot, int code, boolean down) {
         if (stick[slot] != down) {
             stick[slot] = down;
@@ -118,8 +140,13 @@ public final class Tony extends Activity {
     // La cruceta y la palanca izquierda giran. Los gatillos derrapan y frenan.
     @Override
     public boolean dispatchGenericMotionEvent(MotionEvent event) {
-        if (view == null || event.getAction() != MotionEvent.ACTION_MOVE ||
-            (event.getSource() & InputDevice.SOURCE_JOYSTICK) != InputDevice.SOURCE_JOYSTICK)
+        if (view == null || (event.getSource() & InputDevice.SOURCE_JOYSTICK) != InputDevice.SOURCE_JOYSTICK)
+            return super.dispatchGenericMotionEvent(event);
+        if (event.getAction() == MotionEvent.ACTION_CANCEL) {
+            center();
+            return true;
+        }
+        if (event.getAction() != MotionEvent.ACTION_MOVE)
             return super.dispatchGenericMotionEvent(event);
         float hatX = event.getAxisValue(MotionEvent.AXIS_HAT_X), hatY = event.getAxisValue(MotionEvent.AXIS_HAT_Y);
         float x = Math.abs(hatX) > .5f ? hatX : event.getAxisValue(MotionEvent.AXIS_X);
@@ -135,7 +162,7 @@ public final class Tony extends Activity {
         axis(5, BRAKE, left > .5f);
         return true;
     }
-    private SharedPreferences prefs;
+    private SharedPreferences prefs, replays;
     private Motor view;
     private volatile Thread audio;
     private volatile boolean active;
@@ -145,6 +172,7 @@ public final class Tony extends Activity {
     private volatile long frameTime;
     private long frameGap = 8333333L;
     private int paceCheck;
+    private volatile float requested;
     // Un fotograma cada n refrescos de la pantalla, para dibujar entre 60 y 120 imágenes
     // por segundo también a 90, 120 o 144 Hz.
     private void pace() {
@@ -154,6 +182,20 @@ public final class Tony extends Activity {
         int n = Math.max(1, (int)(hz / 60f + .01f));
         long period = (long)(1e9 / hz);
         frameGap = n * period - period / 2;
+        // Si se salta refrescos, se le dice al sistema el ritmo real. Así puede bajar el
+        // refresco de la pantalla, sin parpadeo, en lugar de repetir cada imagen.
+        float rate = hz / n;
+        if (n > 1 && Build.VERSION.SDK_INT >= 30 && view != null && Math.abs(rate - requested) > .5f) {
+            try {
+                Surface surface = view.getHolder().getSurface();
+                if (surface != null && surface.isValid()) {
+                    surface.setFrameRate(rate, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
+                    requested = rate;
+                }
+            } catch (RuntimeException ex) {
+                Log.w(TAG, "No se ha podido indicar el ritmo de dibujo.", ex);
+            }
+        }
     }
     private final Choreographer.FrameCallback frame = new Choreographer.FrameCallback() {
         @Override
@@ -172,14 +214,19 @@ public final class Tony extends Activity {
             Choreographer.getInstance().postFrameCallback(this);
         }
     };
+    // Las trazadas de los fantasmas van en su propio fichero, que solo se reescribe al batir
+    // un récord. Se encolan antes que el perfil, que ya no las lleva.
     private void save(byte[] snapshot) {
+        byte[] runs = ghosts();
+        if (runs != null)
+            replays.edit().putString("fantasmas", Base64.encodeToString(runs, Base64.NO_WRAP)).apply();
         if (snapshot != null)
             prefs.edit().putString("progreso", Base64.encodeToString(snapshot, Base64.NO_WRAP)).apply();
     }
 
-    private byte[] load() {
+    private static byte[] load(SharedPreferences from, String key) {
         try {
-            String state = prefs.getString("progreso", "");
+            String state = from.getString(key, "");
             if (state != null && state.length() <= 1800000)
                 return Base64.decode(state, Base64.NO_WRAP);
         } catch (IllegalArgumentException | ClassCastException ignored) {
@@ -192,6 +239,7 @@ public final class Tony extends Activity {
     public void onCreate(Bundle bundle) {
         super.onCreate(bundle);
         prefs = getSharedPreferences("tony", MODE_PRIVATE);
+        replays = getSharedPreferences("tony-fantasmas", MODE_PRIVATE);
         setVolumeControlStream(AudioManager.STREAM_MUSIC);
         if (Build.VERSION.SDK_INT >= 28) {
             WindowManager.LayoutParams params = getWindow().getAttributes();
@@ -241,6 +289,9 @@ public final class Tony extends Activity {
         running = true;
         pace();
         Choreographer.getInstance().postFrameCallback(frame);
+        InputManager input = (InputManager) getSystemService(INPUT_SERVICE);
+        if (input != null)
+            input.registerInputDeviceListener(devices, null);
         active = true;
         audio = new Thread(this::stream, "Sonido");
         audio.start();
@@ -248,6 +299,9 @@ public final class Tony extends Activity {
     }
     @Override
     protected void onPause() {
+        InputManager input = (InputManager) getSystemService(INPUT_SERVICE);
+        if (input != null)
+            input.unregisterInputDeviceListener(devices);
         java.util.Arrays.fill(stick, false);
         running = false;
         active = false;
@@ -412,9 +466,13 @@ public final class Tony extends Activity {
                 size(surfaceW, surfaceH, Math.round(left * sx), Math.round(right * sx), Math.round(top * sy),
                      Math.round(bottom * sy));
         }
+        private boolean ready, reported;
         @Override
         public void onSurfaceCreated(GL10 gl, EGLConfig config) {
-            if (!init(load())) {
+            // Una superficie nueva no conserva el ritmo de dibujo pedido.
+            requested = 0;
+            ready = init(load(prefs, "progreso"), load(replays, "fantasmas"));
+            if (!ready) {
                 runOnUiThread(() -> {
                     if (!isFinishing())
                         new AlertDialog.Builder(Tony.this)
@@ -434,6 +492,11 @@ public final class Tony extends Activity {
         public void onDrawFrame(GL10 gl) {
             Tony.clock(frameTime);
             save(render());
+            // La portada ya está en pantalla: marca para medir el arranque completo.
+            if (ready && !reported) {
+                reported = true;
+                runOnUiThread(Tony.this::reportFullyDrawn);
+            }
             animating = Tony.needsFrame();
             // Fuera de la carrera rige el tiempo de espera de pantalla del sistema.
             final boolean on = Tony.awake();

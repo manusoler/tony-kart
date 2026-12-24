@@ -29,7 +29,8 @@ void Paint::map(const Track& track, float x, float y, float width, float height,
                 navigation(mark.x, mark.z, yaw, 11.76f, lemon);
             }
         }
-        if (g.mode == Mode::Clock && p.ghost && p.best[track.id].time > g.race.timer) {
+        if (g.mode == Mode::Clock && p.ghost && p.best[track.id].ready() &&
+            p.best[track.id].time > g.race.timer) {
             V mark = at(p.best[track.id].get(g.race.timer).s);
             arc(mark.x, mark.z, 5, 3, 0, TAU, cyan);
         }
@@ -86,6 +87,9 @@ void Paint::pick(bool isCup) {
             disk(start, y, 45, 0x0b2548);
             cup(start, y, 31, medal == 1 ? lemon : medal == 2 ? ice : medal == 3 ? 0xff8a59 : 0x486488);
             Color col = selected ? navy : white;
+            // El puesto también va escrito: el color solo no basta.
+            if (medal)
+                label(start, y + 64, number(medal) + "º", 24, col);
             label(x + 36, y - 52, cups[c], 32, col, ww - 236);
             for (int row = 0; row < 2; row++) {
                 int k = c * 4 + row * 2;
@@ -234,8 +238,10 @@ void Paint::settings() {
                           "Ayuda alta: el kart sigue la curva. Gira para no perder velocidad"};
     label(cx, b - 108, aids[std::clamp(p.aid, 0, 2)], 24, soft, ww - 63);
     label(cx, b - 80,
-          p.automatic ? "Aceleración automática: mantén Freno para parar"
-                      : "Aceleración manual: mantén Gas o Derrape para acelerar",
+          g.keyFocus    ? (p.automatic ? "Aceleración automática: flecha abajo o B para frenar"
+                                       : "Aceleración manual: flecha arriba o A para acelerar")
+          : p.automatic ? "Aceleración automática: mantén Freno para parar"
+                        : "Aceleración manual: mantén Gas o Derrape para acelerar",
           24, soft, ww - 63);
 }
 void Paint::records() {
@@ -251,7 +257,8 @@ void Paint::records() {
             int medal = p.trophies[c][j];
             float xx = x + (j - 1) * ww * .305f;
             cup(xx, t + 224, 27, medal == 1 ? lemon : medal == 2 ? ice : medal == 3 ? 0xff8a59 : 0x486488);
-            label(xx, t + 273, levels[j], 21, medal ? white : soft, ww * .284f);
+            label(xx, t + 273, medal ? string(levels[j]) + " · " + number(medal) + "º" : string(levels[j]),
+                  21, medal ? white : soft, ww * .284f);
         }
         label(x + ww * .061f, t + 310, "Puesto", 21, soft);
         label(x + ww * .293f, t + 310, "Récord", 21, soft);

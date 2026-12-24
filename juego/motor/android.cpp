@@ -29,31 +29,38 @@ bool animated() {
     }
 }
 // Mantener todo el acceso al estado de partida en el hilo de GLSurfaceView.
+jbyteArray pack(JNIEnv* env, const vector<uint8_t>& bytes) {
+    auto result = env->NewByteArray(jsize(bytes.size()));
+    if (result)
+        env->SetByteArrayRegion(result, 0, jsize(bytes.size()), reinterpret_cast<const jbyte*>(bytes.data()));
+    return result;
+}
+vector<uint8_t> unpack(JNIEnv* env, jbyteArray bytes) {
+    vector<uint8_t> data;
+    if (bytes && env) {
+        auto n = env->GetArrayLength(bytes);
+        if (n > 0 && n <= 1300000) {
+            data.resize(n);
+            env->GetByteArrayRegion(bytes, 0, n, reinterpret_cast<jbyte*>(data.data()));
+        }
+    }
+    return data;
+}
+// El perfil viaja sin las trazadas de los fantasmas, que tienen su propio fichero.
 jbyteArray save(JNIEnv* env) {
     if (!app || !app->dirty || !env)
         return nullptr;
-    auto bytes = app->profile.save();
-    auto result = env->NewByteArray(jsize(bytes.size()));
-    if (!result)
-        return nullptr;
-    env->SetByteArrayRegion(result, 0, jsize(bytes.size()), reinterpret_cast<const jbyte*>(bytes.data()));
-    app->dirty = false;
+    auto result = pack(env, app->profile.save(false));
+    if (result)
+        app->dirty = false;
     return result;
 }
 } // namespace
 #define JNI_METHOD(ret, name) extern "C" JNIEXPORT ret JNICALL Java_es_tonykart_almeria_Tony_##name
-JNI_METHOD(jboolean, init)(JNIEnv* env, jclass, jbyteArray bytes) {
+JNI_METHOD(jboolean, init)(JNIEnv* env, jclass, jbyteArray bytes, jbyteArray replays) {
     if (!app) {
-        vector<uint8_t> data;
-        if (bytes && env) {
-            auto n = env->GetArrayLength(bytes);
-            if (n > 0 && n <= 1300000) {
-                data.resize(n);
-                env->GetByteArrayRegion(bytes, 0, n, reinterpret_cast<jbyte*>(data.data()));
-            }
-        }
         app.reset(new Game);
-        app->init(data);
+        app->init(unpack(env, bytes), unpack(env, replays));
     } else
         app->pause();
     ready = app->initGraphics(renderer);
@@ -121,6 +128,15 @@ JNI_METHOD(jbyteArray, paused)(JNIEnv* env, jclass) {
     last = Clock::now();
     lastStamp = 0;
     return save(env);
+}
+// Las trazadas pendientes de escribir. La actividad las pide antes de guardar el perfil.
+JNI_METHOD(jbyteArray, ghosts)(JNIEnv* env, jclass) {
+    if (!app || !app->ghostsDirty || !env)
+        return nullptr;
+    auto result = pack(env, app->profile.ghosts());
+    if (result)
+        app->ghostsDirty = false;
+    return result;
 }
 JNI_METHOD(void, pcm)(JNIEnv* env, jclass, jshortArray samples) {
     int16_t block[384];

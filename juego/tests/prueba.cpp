@@ -423,23 +423,66 @@ void ladder() {
         assert(best[1] < best[0] && best[2] < best[1]);
     }
     assert(mean[0] - mean[1] > 5 && mean[1] - mean[2] > 5);
-    int wins[2] = {}, races = 0;
+    // Sin girar no se gana, tampoco tocando el objeto en cuanto llega.
+    int wins[2][2] = {}, races = 0;
     for (int level = 0; level < 2; level++)
-        for (int aid = 1; aid <= 2; aid++)
-            for (int id = 0; id < tracks; id++)
-                for (uint32_t seed = 1; seed <= 3; seed++) {
-                    Race r;
-                    r.init(id, Mode::Quick, level, aid, int(seed + id) % 8, int(seed + id) % cars, 0,
-                           seed * 104729 + id);
-                    while (!r.ended && r.timer < 260)
-                        r.tick(tick, {0, 1});
-                    wins[level] += r.position() == 1;
-                    races += level == 0;
+        for (int use = 0; use < 2; use++)
+            for (int aid = 1; aid <= 2; aid++)
+                for (int id = 0; id < tracks; id++)
+                    for (uint32_t seed = 1; seed <= 3; seed++) {
+                        Race r;
+                        r.init(id, Mode::Quick, level, aid, int(seed + id) % 8, int(seed + id) % cars, 0,
+                               seed * 104729 + id);
+                        float wait = 0;
+                        while (!r.ended && r.timer < 260) {
+                            const auto& p = r.k[0];
+                            wait = use && p.item && !p.take && !p.spin ? wait + tick : 0;
+                            const bool tap = wait > .8f;
+                            if (tap)
+                                wait = 0;
+                            r.tick(tick, {0, 1, false, false, tap});
+                        }
+                        wins[level][use] += r.position() == 1;
+                        races += !level && !use;
+                    }
+    // Dejar una flecha pulsada toda la carrera tampoco gana: apoyada contra el borde no cuenta.
+    int held[2] = {}, heldRaces = 0;
+    for (int turn : {-1, 1})
+        for (int id = 0; id < tracks; id++)
+            for (uint32_t seed = 1; seed <= 3; seed++) {
+                Race r;
+                r.init(id, Mode::Quick, 0, 2, int(seed + id) % 8, int(seed + id) % cars, 0,
+                       seed * 104729 + id);
+                float wait = 0;
+                while (!r.ended && r.timer < 260) {
+                    const auto& p = r.k[0];
+                    wait = p.item && !p.take && !p.spin ? wait + tick : 0;
+                    const bool tap = wait > .8f;
+                    if (tap)
+                        wait = 0;
+                    r.tick(tick, {float(turn), 1, false, false, tap});
                 }
-    assert(wins[0] * 10 <= races && wins[1] * 10 <= races);
+                held[turn > 0] += r.position() == 1;
+                heldRaces += turn < 0;
+            }
+    assert(held[0] * 5 <= heldRaces && held[1] * 5 <= heldRaces);
+    // Soltar la flecha devuelve el control: girar hacia la curva vuelve a contar.
+    {
+        Race r;
+        r.init(0, Mode::Clock, 0, 2, 0, 0, 0, 1);
+        while (r.timer < 12)
+            r.tick(tick, {-1, 1});
+        assert(fabsf(r.k[0].pin) > pinLimit);
+        r.tick(tick, {0, 1});
+        assert(r.k[0].pin == 0);
+    }
+    // Con el volante suelto y sin objetos, una de cada diez como mucho. Los objetos de cola
+    // dan alguna más en Paseo, sin pasar de una de cada cinco.
+    for (auto& level : wins)
+        assert(level[0] * 10 <= races && level[1] * 5 <= races);
     printf("Rivales: %.1f s en Paseo, %.1f s en Sport y %.1f s en Experto. Sin girar, %d y %d victorias de "
-           "%d.\n",
-           mean[0], mean[1], mean[2], wins[0], wins[1], races);
+           "%d; usando los objetos, %d y %d.\n",
+           mean[0], mean[1], mean[2], wins[0][0], wins[1][0], races, wins[0][1], wins[1][1]);
 }
 // Con teclado o mando se llega a todos los botones de cada pantalla y se puede conducir.
 void keyboard() {
@@ -533,6 +576,49 @@ void keyboard() {
         g.key(Key::Item, false);
         waitFor(g, .2f);
         assert(g.race.k[0].item == None && g.race.k[0].boost > 0);
+        // El botón A del mando usa el objeto con aceleración automática y acelera con la manual.
+        g.race.k[0].item = Shield;
+        g.race.k[0].waiting = 0;
+        g.key(Key::Main, true);
+        g.key(Key::Main, false);
+        waitFor(g, .2f);
+        assert(g.race.k[0].item == None && g.race.k[0].shield > 0);
+        g.profile.automatic = false;
+        g.race.k[0].item = Shield;
+        g.race.k[0].shield = 0;
+        assert(!g.control().gas);
+        g.key(Key::Main, true);
+        waitFor(g, .2f);
+        assert(g.control().gas == 1 && g.race.k[0].item == Shield && !g.race.k[0].shield);
+        g.key(Key::Main, false);
+        assert(!g.control().gas);
+        g.key(Key::Item, true);
+        g.key(Key::Item, false);
+        waitFor(g, .2f);
+        assert(g.race.k[0].item == None);
+        // Repetir el mismo tamaño de pantalla no suelta las teclas; uno distinto, sí.
+        g.key(Key::Main, true);
+        g.resize(g.screen);
+        assert(g.control().gas == 1);
+        Screen other = g.screen;
+        other.size(g.screen.width + 40, g.screen.height);
+        g.resize(other);
+        assert(!g.control().gas);
+        // Con aceleración manual y nadie tocando, la carrera se pausa sola.
+        g.keys = {};
+        g.key(Key::Left, true);
+        waitFor(g, idlePause + 2);
+        assert(g.page == Page::Running);
+        g.key(Key::Left, false);
+        waitFor(g, idlePause - 2);
+        assert(g.page == Page::Running);
+        waitFor(g, 3);
+        assert(g.page == Page::Pause);
+        g.key(Key::Pause, true);
+        g.key(Key::Pause, false);
+        g.profile.automatic = true;
+        waitFor(g, 3);
+        assert(g.page == Page::Running && g.race.k[0].speed > 5);
         // Una tecla mantenida sigue contando al volver de la pausa por teclas.
         g.key(Key::Left, true);
         g.key(Key::Pause, true);
@@ -649,6 +735,47 @@ void contacts() {
     hands.turn = way;
     r.tick(tick, hands);
     assert(k.idle == 0);
+    auto onBend = [&]() {
+        if (r.track.curvature(k.s + 4, 17) * way < .015f)
+            k.s = bend;
+        k.d = 0;
+    };
+    // Tras un turbo de derrape, el siguiente derrape no carga hasta que el impulso se agota
+    // y pasa el respiro: encadenar derrapes en una curva no da turbo continuo.
+    k.s = bend;
+    k.speed = 20;
+    k.yaw = k.steer = k.cool = 0;
+    Drive chain{};
+    chain.turn = way;
+    chain.gas = 1;
+    chain.drift = true;
+    for (int n = 0; n < 240 && k.drift < .5f; n++) {
+        onBend();
+        r.tick(tick, chain);
+    }
+    assert(k.drift >= .5f && k.drift < 1.35f);
+    chain.drift = false;
+    r.tick(tick, chain);
+    assert(k.boost > .7f && k.cool > k.boost + driftRest - .05f && k.drift == 0);
+    chain.drift = true;
+    for (int n = 0; n < 150; n++) {
+        onBend();
+        r.tick(tick, chain);
+    }
+    assert(k.slide && k.drift == 0 && k.cool > 0);
+    for (int n = 0; n < 480 && k.cool > 0; n++) {
+        onBend();
+        r.tick(tick, chain);
+    }
+    assert(k.cool == 0 && k.boost == 0);
+    for (int n = 0; n < 30; n++) {
+        onBend();
+        r.tick(tick, chain);
+    }
+    assert(k.drift > .1f);
+    chain.drift = false;
+    r.tick(tick, chain);
+    k.boost = k.cool = k.yaw = k.steer = 0;
     // La bocina de un rival que alcanza al jugador también suena.
     r.sounds.clear();
     r.k[2].s = k.s + 5;
@@ -661,6 +788,23 @@ void contacts() {
     assert(honks == 1 && k.spin > 0);
     k.spin = k.safe = k.bump = 0;
     r.k[2].s = k.s + 300;
+    // En Paseo la bocina de un rival no alcanza al jugador. La del jugador sí a los rivales.
+    {
+        Race easy;
+        easy.init(0, Mode::Quick, 0, 2, 0, 0, 0);
+        easy.start = 0;
+        for (int i = 1; i < pilots; i++)
+            easy.k[i].s = 300 + 20 * i;
+        easy.k[0].s = easy.k[2].s - 5;
+        easy.k[3].s = easy.k[2].s + 6;
+        easy.k[0].d = easy.k[3].d = easy.k[2].d;
+        easy.k[2].item = Horn;
+        easy.activate(2);
+        assert(!easy.k[0].spin && easy.k[3].spin > 0 && easy.sounds.empty());
+        easy.k[0].item = Horn;
+        easy.activate(0);
+        assert(easy.k[2].spin > 0);
+    }
     // Dos karts solapados se separan poco a poco: ni salto lateral ni solape eterno.
     auto& rival = r.k[1];
     k.s = straight;
@@ -1121,9 +1265,55 @@ void ghostsAndData() {
     assert(!p.load(corrupted));
     assert(!p.load(vector<uint8_t>(1300001)));
     assert(p.best[7].time == saved.best[7].time && p.chosen.driver == 7);
-    printf("8 contrarrelojes con fantasma y 8 repeticiones más lentas, %zu bytes. Guardados dañados "
-           "rechazados.\n",
-           bytes.size());
+    // El perfil sin trazadas y el fichero de fantasmas reconstruyen juntos el mismo perfil.
+    const auto lean = saved.save(false), runs = saved.ghosts();
+    assert(lean.size() < 400 && runs.size() + lean.size() < bytes.size() + 64);
+    Profile split;
+    assert(split.load(lean) && split.best[3].time == saved.best[3].time && !split.best[3].ready());
+    assert(split.save(false) == lean && split.attach(runs) && split.save() == bytes);
+    // Una trazada grabada con otro tiempo no se adjunta a un récord distinto.
+    Profile other;
+    assert(other.load(lean));
+    other.best[2].time += .5f;
+    assert(other.attach(runs) && !other.best[2].ready() && other.best[1].ready());
+    // Un fichero de trazadas dañado se descarta entero y los tiempos siguen ahí.
+    for (auto at : {size_t(0), size_t(5), runs.size() / 2, runs.size() - 1}) {
+        Profile q;
+        assert(q.load(lean));
+        auto bad = runs;
+        bad[at] ^= 127;
+        assert(!q.attach(bad));
+        bad.resize(at);
+        assert(!q.attach(bad) && !q.attach(bytes) && !q.best[0].ready() && q.best[0].time > 0);
+    }
+    {
+        // Un perfil de una versión anterior, con las trazadas dentro, las lleva a su fichero.
+        Game old;
+        old.init(bytes);
+        assert(old.ghostsDirty && old.dirty && old.profile.best[5].ready());
+        Game fresh;
+        fresh.init(lean, runs);
+        assert(!fresh.ghostsDirty && !fresh.dirty && fresh.profile.save() == bytes);
+        // Sin el fichero quedan las marcas. Se corre sin fantasma y batirlas graba uno nuevo.
+        Game bare;
+        bare.init(lean);
+        assert(!bare.ghostsDirty && !bare.profile.best[0].ready());
+        tap(bare, Act::Play);
+        tap(bare, Act::PickMode, int(Mode::Clock));
+        tap(bare, Act::Track, 0);
+        tap(bare, Act::Start);
+        tap(bare, Act::Grid);
+        assert(bare.previousBest == saved.best[0].time);
+        waitFor(bare, 8);
+        bare.draw();
+        assert(bare.page == Page::Running && bare.ghost.vertices.empty());
+        bare.profile.best[0].time = 1700;
+        reachFinish(bare);
+        assert(bare.record && bare.ghostsDirty && bare.profile.best[0].ready());
+    }
+    printf("8 contrarrelojes con fantasma y 8 repeticiones más lentas, %zu bytes: %zu del perfil y %zu de "
+           "las trazadas. Guardados dañados rechazados.\n",
+           bytes.size(), lean.size(), runs.size());
 }
 void audioTest() {
     Mixer mix;

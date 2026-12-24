@@ -59,10 +59,15 @@ void Paint::intro() {
     string category = g.mode == Mode::Cup
                           ? string(cups[g.cupId]) + "  ·  " + number(track.id % 4 + 1) + " / 4"
                           : kart::modes[int(g.mode)];
-    float width = w - 524;
-    label(start + 185, b - 151, category, 25, lemon, width, 0);
-    label(start + 185, b - 96, route.name, 54, white, width, 0);
-    label(start + 185, b - 43, route.zone, 26, cyan, width, 0);
+    float room = w - 524;
+    // Los rótulos van sobre una pastilla: los circuitos de día son claros.
+    float len = std::min(room, std::max(width(category.c_str(), 25),
+                                        std::max(width(route.name, 54), width(route.zone, 26)))) +
+                44;
+    round(start + 163 + len * .5f, b - 95, len, 150, 22, night, 190);
+    label(start + 185, b - 151, category, 25, lemon, room, 0);
+    label(start + 185, b - 96, route.name, 54, white, room, 0);
+    label(start + 185, b - 43, route.zone, 26, cyan, room, 0);
     button(Act::Grid, r - 135, b - 78, 208, 69, "Saltar", false, 0, 29);
     if (k > .0001f)
         rect(s.w * .5f * k, s.h - 3, s.w * k, 6, cyan);
@@ -98,7 +103,7 @@ void Paint::race() {
     }
     round(cx, top + 30, 211, 60, 21, night, 221);
     label(cx, top + 30, run.timer ? clockString(run.timer) : "0:00.00", 34, white, 180);
-    if (clock && g.previousBest > 0 && p.ghost && g.previousBest > run.timer && run.timer > 1) {
+    if (clock && p.best[tr.id].ready() && p.ghost && g.previousBest > run.timer && run.timer > 1) {
         float diff = driver.s - p.best[tr.id].get(run.timer).s;
         int mt = int(roundf(fabsf(diff)));
         round(cx, top + 92, 184, 43, 17, night, 193);
@@ -148,19 +153,23 @@ void Paint::race() {
         disk(xx, yy + 3, rad + 4, night, 159);
         disk(xx, yy, rad + 3, it ? lemon : ice, 213);
         disk(xx, yy, rad, it ? navy : night, it ? 246 : 174);
-        if (it)
+        // Mientras gira la ruleta no se adelanta ni el color ni el nombre del objeto.
+        const bool settled = it && driver.take <= 0;
+        if (settled)
             arc(xx, yy, rad - 5, 4, 0, TAU, itemColors[it]);
         badge(driver.take > 0 ? Item(1 + int(driver.take * 44) % 6) : it, xx, yy, rad * .571f);
-        if (it) {
+        if (settled) {
             float len = std::min(206.f, width(itemNames[it], 23) + 24);
             float lx = std::min(xx, s.R - 8 - len * .5f);
             round(lx, yy - rad - 21, len, 37, 13, night, 207);
             label(lx, yy - rad - 21, itemNames[it], 23, lemon, len - 9);
         }
     }
-    round(cx, bottom - 13, 159, 47, 19, night, 207);
+    // El golpe contra un muro también se ve: la velocidad se tiñe mientras dura.
+    const bool hit = driver.bump > .25f;
+    round(cx, bottom - 13, 159, 47, 19, hit ? deepCoral : night, hit ? 255 : 207);
     label(cx - 21, bottom - 14, number(int(driver.speed * 3.6f + .5f)), 32, white, 66);
-    label(cx + 41, bottom - 11, "km/h", 23, cyan);
+    label(cx + 41, bottom - 11, "km/h", 23, hit ? white : cyan);
     // Sin girar en una curva con ayuda, el kart afloja: se avisa pasado un momento.
     const bool hint = driver.idle > .8f;
     if (driver.slide || driver.boost > 0 || driver.shield > 0 || driver.magnet > 0 || driver.dodge > 0 ||
@@ -172,7 +181,7 @@ void Paint::race() {
                      : driver.boost  ? "Turbo"
                      : driver.shield ? "Escudo"
                      : driver.magnet ? "Imán"
-                     : hint          ? "¡Gira!"
+                     : hint          ? (fabsf(driver.pin) > pinLimit ? "¡Suelta la flecha!" : "¡Gira!")
                                      : "Rebufo";
         float progress = driver.slide    ? sat(driver.drift / 1.35f)
                          : driver.boost  ? sat(driver.boost / 2.6f)
@@ -231,6 +240,18 @@ void Paint::learn() {
                                       : "Mantén Gas para acelerar y Freno para parar.",
                         "Cuando aparezca «¡Suelta!», levanta el dedo.",
                         "En contrarreloj solo corres contra tu mejor marca."};
+    // Quien llega con teclado o mando lee qué tecla hace cada cosa, no dónde tocar.
+    const char* k1[] = {p.aid ? "Gira en cada curva con las flechas o la cruceta."
+                              : "Dirige el kart con las flechas o la cruceta.",
+                        "Mantén Espacio, X o R1 al girar en una curva.",
+                        p.automatic ? "Pasa por una caja y pulsa Intro, A o Y."
+                                    : "Pasa por una caja y pulsa Intro, Y o L1."};
+    const char* k2[] = {p.automatic ? (p.aid ? "Si no giras, pierdes velocidad. Freno: flecha abajo o B."
+                                             : "El kart acelera solo. Freno: flecha abajo o B.")
+                                    : "Gas: flecha arriba o A. Freno: flecha abajo o B.",
+                        "Cuando aparezca «¡Suelta!», suelta el botón.",
+                        "Pausa: Escape o Start. En contrarreloj no hay objetos."};
+    const bool byKeys = g.keyFocus;
     int j = std::min(2, g.lesson);
     label(cx, cy - 186, title[j], 42, white, ww - 68);
     if (!j) {
@@ -238,7 +259,7 @@ void Paint::learn() {
             round(cx - 135 + i * 103, cy - 77, 93, 85, 19, slate);
             arrow(cx - 135 + i * 103, cy - 77, i ? PI * .5f : -PI * .5f, 43, white);
         }
-        round(cx + 117, cy - 77, 112, 85, 17, redCoral);
+        round(cx + 117, cy - 77, 112, 85, 17, deepCoral);
         label(cx + 117, cy - 77, "FRENO", 23, white);
     } else if (j == 1) {
         round(cx - 93, cy - 77, 189, 76, 21, lemon);
@@ -248,8 +269,8 @@ void Paint::learn() {
     } else
         for (int k = 0; k < 6; k++)
             badge(Item(k + 1), cx + (k - 2.5f) * 87, cy - 77, 33);
-    label(cx, cy + 24, l1[j], 29, white, ww - 66);
-    label(cx, cy + 71, l2[j], 27, cyan, ww - 69);
+    label(cx, cy + 24, (byKeys ? k1 : l1)[j], 29, white, ww - 66);
+    label(cx, cy + 71, (byKeys ? k2 : l2)[j], 27, cyan, ww - 69);
     for (int k = 0; k < 3; k++)
         disk(cx + 22 * (k - 1), cy + 119, 6, j == k ? lemon : slate);
     button(Act::Skip, cx - 143, cy + 184, 222, 64, "Saltar", false, 0, 26);

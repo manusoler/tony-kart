@@ -170,7 +170,7 @@ void Paint::home() {
                            k,
                    width, h, a, pass == 3 ? (i ? 0xff9700 : 0xc1faff) : a, 255, 31 * k);
         }
-    round(x, yy + 141 * k, 261 * k, 44 * k, 19 * k, redCoral);
+    round(x, yy + 141 * k, 261 * k, 44 * k, 19 * k, deepCoral);
     label(x, yy + 141 * k, "A L M E R Í A", 26 * k, white, 231 * k);
     float primary = std::min(403.f, w * .32f);
     float y = cy + 101;

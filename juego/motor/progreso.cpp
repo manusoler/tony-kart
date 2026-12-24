@@ -87,10 +87,39 @@ struct Reader {
     }
     Outfit kart() { return {int(n(7)), int(n(5)), int(n(7))}; }
 };
+constexpr uint32_t profileTag = 0x01414b54, ghostTag = 0x47414b54;
+uint32_t millis(float time) {
+    return uint32_t(time * 1000 + .5f);
+}
+void trace(Writer& w, const vector<GhostFrame>& data) {
+    w.n(data.size(), 2);
+    for (auto f : data) {
+        w.n(unsigned(std::max(0.f, f.s) * 100 + .5f), 3);
+        w.n(unsigned((f.d + 20) * 100 + .5f), 2);
+        w.n(unsigned((f.yaw + 2) * 1000 + .5f), 2);
+        w.n(unsigned(f.h * 30 + .5f));
+    }
+}
+// Una trazada es opcional, pero si viene debe durar lo que su tiempo y avanzar siempre.
+bool trace(Reader& r, float time, vector<GhostFrame>& data) {
+    auto n = r.n(18002, 2);
+    if (!r.valid || r.off + n * 8 > r.data.size() ||
+        (n && (time == 0 || fabsf(float(n) - time / Ghost::step) > 4)))
+        return false;
+    data.reserve(n);
+    for (unsigned j = 0; j < n; j++) {
+        float s = r.n(400000, 3) * .01f, d = r.n(4000, 2) * .01f - 20;
+        float yaw = r.n(4000, 2) * .001f - 2, h = r.n() / 30.f;
+        if (!r.valid || (!data.empty() && s < data.back().s))
+            return false;
+        data.push_back({s, d, yaw, h});
+    }
+    return true;
+}
 } // namespace
-vector<uint8_t> Profile::save() const {
+vector<uint8_t> Profile::save(bool replays) const {
     Writer w;
-    w.n(0x01414b54, 4);
+    w.n(profileTag, 4);
     w.kart(chosen);
     for (bool b : {automatic, music, sound, tutorial, ghost})
         w.n(b);
@@ -116,24 +145,49 @@ vector<uint8_t> Profile::save() const {
     for (int p : podium)
         w.n(p);
     for (auto& g : best) {
-        w.n(uint32_t(g.time * 1000 + .5f), 4);
+        w.n(millis(g.time), 4);
         w.kart({g.driver, g.car, g.paint});
-        w.n(g.data.size(), 2);
-        for (auto f : g.data) {
-            w.n(unsigned(std::max(0.f, f.s) * 100 + .5f), 3);
-            w.n(unsigned((f.d + 20) * 100 + .5f), 2);
-            w.n(unsigned((f.yaw + 2) * 1000 + .5f), 2);
-            w.n(unsigned(f.h * 30 + .5f));
-        }
+        trace(w, replays ? g.data : vector<GhostFrame>{});
     }
     w.n(crc32(0, w.out.data(), w.out.size()), 4);
     return std::move(w.out);
+}
+vector<uint8_t> Profile::ghosts() const {
+    Writer w;
+    w.n(ghostTag, 4);
+    for (auto& g : best) {
+        w.n(millis(g.time), 4);
+        trace(w, g.data);
+    }
+    w.n(crc32(0, w.out.data(), w.out.size()), 4);
+    return std::move(w.out);
+}
+// Un fichero de trazadas dañado se descarta entero. Los tiempos del perfil no dependen de él.
+bool Profile::attach(const vector<uint8_t>& bytes) {
+    if (bytes.size() < 16 || bytes.size() > 1300000)
+        return false;
+    Reader r{bytes};
+    if (r.n(~0u, 4) != ghostTag)
+        return false;
+    array<vector<GhostFrame>, tracks> runs;
+    array<uint32_t, tracks> times{};
+    for (int j = 0; j < tracks; j++) {
+        times[j] = r.n(1800000, 4);
+        if (!r.valid || !trace(r, times[j] * .001f, runs[j]))
+            return false;
+    }
+    if (!r.valid || r.off + 4 != bytes.size() || r.n(~0u, 4) != crc32(0, bytes.data(), bytes.size() - 4))
+        return false;
+    for (int j = 0; j < tracks; j++)
+        if (best[j].time > 0 && best[j].data.empty() && !runs[j].empty() && millis(best[j].time) == times[j])
+            best[j].data = std::move(runs[j]);
+    return true;
 }
 bool Profile::load(const vector<uint8_t>& bytes) {
     if (bytes.size() < 16 || bytes.size() > 1300000)
         return false;
     Reader r{bytes};
-    if (r.n(~0u, 4) != 0x01414b54)
+    if (r.n(~0u, 4) != profileTag)
         return false;
     Profile p;
     p.chosen = r.kart();
@@ -168,18 +222,8 @@ bool Profile::load(const vector<uint8_t>& bytes) {
         g.driver = a.driver;
         g.car = a.car;
         g.paint = a.finish;
-        auto n = r.n(18002, 2);
-        if (!r.valid || r.off + n * 8 > bytes.size() || (!n) != (g.time == 0) ||
-            fabsf(float(n) - g.time / Ghost::step) > 4)
+        if (!r.valid || !trace(r, g.time, g.data))
             return false;
-        g.data.reserve(n);
-        for (unsigned j = 0; j < n; j++) {
-            float s = r.n(400000, 3) * .01f, d = r.n(4000, 2) * .01f - 20;
-            float yaw = r.n(4000, 2) * .001f - 2, h = r.n() / 30.f;
-            if (!r.valid || (!g.data.empty() && s < g.data.back().s))
-                return false;
-            g.data.push_back({s, d, yaw, h});
-        }
     }
     if (!r.valid || r.off + 4 != bytes.size() || r.n(~0u, 4) != crc32(0, bytes.data(), bytes.size() - 4))
         return false;

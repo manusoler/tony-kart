@@ -79,6 +79,11 @@ void maxProfile() {
     assert(bytes.size() <= 1300000 && 4 * ((bytes.size() + 2) / 3) <= 1800000);
     Profile restored;
     assert(restored.load(bytes) && restored.save() == bytes);
+    // El fichero de trazadas cabe en los mismos límites y, con el perfil, lo reconstruye todo.
+    const auto runs = full.ghosts();
+    assert(runs.size() <= 1300000 && 4 * ((runs.size() + 2) / 3) <= 1800000);
+    Profile split;
+    assert(split.load(full.save(false)) && split.attach(runs) && split.save() == bytes);
     printf("Los ocho fantasmas de 30 minutos ocupan %zu bytes en el perfil binario.\n", bytes.size());
 }
 std::size_t cycle() {
