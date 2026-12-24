@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    package="es.tonykart.almeria" android:versionCode="6" android:versionName="1.4.0">
+    package="es.tonykart.almeria" android:versionCode="7" android:versionName="1.4.1">
     <uses-sdk android:minSdkVersion="23" android:targetSdkVersion="35"/>
     <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
     <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
@@ -11,7 +11,7 @@
         android:isGame="true" android:enableOnBackInvokedCallback="false">
         <activity android:name=".Tony" android:screenOrientation="sensorLandscape"
             android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|uiMode|density|navigation|keyboard"
-            android:launchMode="singleTop" android:exported="true" android:resizeableActivity="true">
+            android:launchMode="singleTop" android:exported="true" android:resizeableActivity="false">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>
