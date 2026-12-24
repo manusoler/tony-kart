@@ -42,6 +42,7 @@ enum class Act {
     Automatic,
     Aid,
     Ghost,
+    Mirror,
     Skip,
     Grid,
     Next,
@@ -106,9 +107,15 @@ class Game {
     // Tiempo en carrera con el acelerador manual y sin tocar nada.
     float quiet = 0;
     int lesson = 0, cupId = 0, newPaint = -1, blockedPaint = -1;
+    // Pinturas desbloqueadas en la última meta, un bit por pintura: pueden llegar varias a la vez.
+    unsigned newPaints = 0;
+    // Última fila de ajustes tocada, para explicarla al pie. No se guarda en el perfil.
+    Act settingsRow = Act::Nil;
     bool dirty = false, record = false, fromRace = false, useTap = false;
     // Hay trazadas de fantasma que aún no están en su fichero.
     bool ghostsDirty = false;
+    // Lo que sonaba antes de silenciar desde la portada, para devolverlo igual.
+    bool mutedSound = false, mutedMusic = false;
     // La página de confirmación sirve para salir y para reiniciar la carrera.
     bool resetting = false;
     // Teclas mantenidas y botón resaltado al navegar los menús sin tocar la pantalla.

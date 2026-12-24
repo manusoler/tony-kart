@@ -124,7 +124,8 @@ vector<uint8_t> Profile::save(bool replays) const {
     for (bool b : {automatic, music, sound, tutorial, ghost})
         w.n(b);
     w.n(skill);
-    w.n(aid);
+    // Los mandos invertidos viajan en el octeto de la ayuda: el formato no cambia de tamaño.
+    w.n(aid + 3 * mirror);
     w.n(route);
     w.n(starts, 4);
     w.n(wins, 4);
@@ -197,7 +198,10 @@ bool Profile::load(const vector<uint8_t>& bytes) {
     p.tutorial = r.n(1);
     p.ghost = r.n(1);
     p.skill = r.n(2);
-    p.aid = r.n(2);
+    // Un guardado anterior trae de 0 a 2: mandos normales.
+    const unsigned help = r.n(5);
+    p.aid = help % 3;
+    p.mirror = help >= 3;
     p.route = r.n(7);
     p.starts = r.n(~0u, 4);
     p.wins = r.n(~0u, 4);

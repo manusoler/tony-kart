@@ -4,7 +4,7 @@
 using namespace prueba;
 
 namespace {
-void capture(int w, int h, const string& folder, int layout = 0) {
+void capture(int w, int h, const string& folder, int layout = 0, bool only = false) {
     std::filesystem::create_directories(folder);
     DisplayTest display(w, h, 4);
     Render renderer;
@@ -47,6 +47,43 @@ void capture(int w, int h, const string& folder, int layout = 0) {
     tap(g, Act::Back, 1);
     tap(g, Act::Options);
     snap("ajustes");
+    if (only) {
+        // Solo las pantallas que cambian con los mandos invertidos, con las dos aceleraciones.
+        tap(g, Act::Mirror);
+        assert(g.profile.mirror);
+        snap("ajustes-zurdo");
+        tap(g, Act::Mirror);
+        tap(g, Act::Back);
+        tap(g, Act::Play);
+        tap(g, Act::PickMode, 0);
+        tap(g, Act::Track, 0);
+        tap(g, Act::Level, 0);
+        tap(g, Act::Start);
+        snap("tutorial");
+        g.profile.mirror = true;
+        g.layout();
+        snap("tutorial-zurdo");
+        g.profile.mirror = false;
+        tap(g, Act::Skip);
+        tap(g, Act::Grid);
+        waitFor(g, 3.4f);
+        // Hasta la primera caja, con un objeto en la ranura y un derrape cargando.
+        runTo(g, 132, false);
+        for (int manual = 0; manual < 2; manual++)
+            for (int zurdo = 0; zurdo < 2; zurdo++) {
+                g.profile.automatic = !manual;
+                g.profile.mirror = zurdo;
+                g.layout();
+                finger(g, 0, 0, Act::Left);
+                finger(g, 1, 0, Act::Drift);
+                waitFor(g, .3f);
+                snap(string(zurdo ? "zurdo" : "normal") + (manual ? "-gas" : ""));
+                finger(g, 0, 1, Act::Left);
+                finger(g, 1, 1, Act::Drift);
+                waitFor(g, .2f);
+            }
+        return;
+    }
     tap(g, Act::Back);
     tap(g, Act::Play);
     snap("modos");
@@ -145,6 +182,14 @@ void capture(int w, int h, const string& folder, int layout = 0) {
     snap("continuar");
     tap(g, Act::ResumeCup);
     for (int i = 1; i < 4; i++) {
+        if (i == 3) {
+            // La guía enseña una copa ganada. Antes de la última prueba el jugador lleva tres
+            // victorias y ningún rival puede alcanzarlo, llegue como llegue.
+            auto& c = g.profile.cup[1];
+            const int rest[] = {30, 26, 22, 18, 14, 11, 8};
+            for (int id = 0, n = 0; id < pilots; id++)
+                c.scores[id] = id == c.entrant.driver ? 45 : rest[n++];
+        }
         tap(g, Act::Grid);
         reachFinish(g);
         waitFor(g, .53f);
@@ -156,8 +201,8 @@ void capture(int w, int h, const string& folder, int layout = 0) {
     tap(g, Act::Garage);
     tap(g, Act::Choose, 7);
     tap(g, Act::Model, 2);
-    if (g.profile.unlocked(6))
-        tap(g, Act::Paint, 6);
+    assert(g.profile.unlocked(6));
+    tap(g, Act::Paint, 6);
     snap("oro");
     tap(g, Act::Back);
     tap(g, Act::Play);
@@ -215,7 +260,12 @@ void capture(int w, int h, const string& folder, int layout = 0) {
 } // namespace
 int main(int argc, char** argv) {
     string mode = argc > 1 ? argv[1] : "principal";
-    if (mode == "ancha")
+    if (mode == "zurdo") {
+        // Los mandos invertidos en los tres formatos, en su propia carpeta.
+        capture(1280, 720, "build/zurdo/principal", 0, true);
+        capture(1560, 720, "build/zurdo/ancha", 1, true);
+        capture(1024, 768, "build/zurdo/tableta", 2, true);
+    } else if (mode == "ancha")
         capture(1560, 720, "build/ancha", 1);
     else if (mode == "tableta")
         capture(1024, 768, "build/tableta", 2);

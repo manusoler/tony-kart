@@ -1,4 +1,5 @@
 #include "audio.h"
+#include "cadencia.h"
 #include <jni.h>
 #include <chrono>
 #include <memory>
@@ -11,6 +12,9 @@ Mixer mixer;
 Clock::time_point last;
 // Marcas de vsync de Choreographer en nanosegundos. Cero si la actividad no las envía.
 jlong stamp = 0, lastStamp = 0;
+// Intervalo entre imágenes que la actividad espera, en nanosegundos, y su vigilante.
+jlong budget = 0;
+Cadence cadence;
 bool ready = false, idle = false;
 // Pantallas con movimiento. Las demás solo se redibujan al tocarlas.
 bool animated() {
@@ -86,8 +90,15 @@ JNI_METHOD(jbyteArray, render)(JNIEnv* env, jclass) {
     last = now;
     // Entre fotogramas seguidos manda el intervalo de la pantalla, no el instante en que
     // despierta este hilo, que varía de un fotograma a otro.
-    if (!idle && lastStamp > 0 && stamp >= lastStamp && stamp - lastStamp < 1000000000)
+    if (!idle && lastStamp > 0 && stamp >= lastStamp && stamp - lastStamp < 1000000000) {
         delta = float(double(stamp - lastStamp) * 1e-9);
+        // Solo la carrera exige el ritmo completo. Fuera de ella se vuelve al ritmo normal,
+        // para que un bache pasajero no dure más que esa carrera.
+        if (app->page == Page::Running)
+            cadence.feed(delta, double(budget) * 1e-9);
+        else if (app->page != Page::Pause)
+            cadence = {};
+    }
     // Un fotograma tras una pantalla estática trae una marca antigua. No sirve de referencia.
     lastStamp = idle ? 0 : stamp;
     // Tras una pantalla estática el reloj acumula la espera. No debe restarse de la cuenta atrás.
@@ -104,6 +115,11 @@ JNI_METHOD(jboolean, needsFrame)(JNIEnv*, jclass) {
 }
 JNI_METHOD(void, clock)(JNIEnv*, jclass, jlong nanos) {
     stamp = nanos;
+}
+// La actividad dice cada cuánto espera dibujar y recibe cuántos refrescos más debe saltar.
+JNI_METHOD(jint, lag)(JNIEnv*, jclass, jlong expected) {
+    budget = expected;
+    return cadence.level;
 }
 // La pantalla solo debe mantenerse encendida mientras se corre.
 JNI_METHOD(jboolean, awake)(JNIEnv*, jclass) {

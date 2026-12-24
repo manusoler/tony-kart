@@ -90,18 +90,24 @@ void Paint::pick(bool isCup) {
             // El puesto también va escrito: el color solo no basta.
             if (medal)
                 label(start, y + 64, number(medal) + "º", 24, col);
-            label(x + 36, y - 52, cups[c], 32, col, ww - 236);
+            // Una copa a medias lo dice en su tarjeta, elegida o no: el texto sube para hacerle sitio.
+            bool running = p.cup[c].running();
+            float up = running ? 8 : 0;
+            label(x + 36, y - 52 - up, cups[c], 32, col, ww - 236);
             for (int row = 0; row < 2; row++) {
                 int k = c * 4 + row * 2;
-                label(x + 36, y - 5 + row * 39, string(routes[k].name) + "  ·  " + routes[k + 1].name, 23,
-                      col, ww - 200);
+                label(x + 36, y - 5 - up + row * 39, string(routes[k].name) + "  ·  " + routes[k + 1].name,
+                      23, col, ww - 200);
             }
+            if (running)
+                label(x + 36, y + 63, "En curso  ·  prueba " + number(p.cup[c].next + 1) + " de 4", 20,
+                      selected ? navy : lemon, ww - 236);
             if (selected)
                 check(x + ww * .5f - 54, y - 54, 18, navy);
         }
     }
     auto& c = p.cup[g.cupId];
-    bool resume = isCup && c.next > 0 && c.next < 4;
+    bool resume = isCup && c.running();
     if (g.mode != Mode::Clock) {
         // Con una copa a medias, el selector solo decide la dificultad de una copa nueva.
         label(x, top + 427, resume ? "Dificultad de una copa nueva" : "Dificultad", 26, cyan, ww - 46);
@@ -216,32 +222,54 @@ void Paint::settings() {
     rect(s.w * .5f, s.h * .5f, s.w, s.h, night, 149);
     header("Ajustes");
     float ww = std::min(921.f, w - 70);
-    panel(cx, cy + 26, ww, 553);
+    // Seis filas y dos líneas de ayuda. El paso deja un respiro entre las zonas táctiles, de
+    // 84 unidades: con teclas, el foco no salta de lado a la fila vecina.
+    panel(cx, cy + 37, ww, 586);
     float x = cx + ww * .194f, ww2 = ww * .535f;
-    const char* labels[] = {"Aceleración", "Ayuda al giro", "Música", "Efectos de sonido", "Fantasma"};
-    bool states[] = {p.automatic, false, p.music, p.sound, p.ghost};
-    Act keys[] = {Act::Automatic, Act::Aid, Act::Music, Act::Sound, Act::Ghost};
-    for (int i = 0; i < 5; i++) {
-        float y = t + 191 + i * 91;
+    const char* gas[] = {"Automática", "Manual"};
+    // Para zurdos: las flechas pasan a la derecha y los pedales a la izquierda.
+    const char* sides[] = {"Normal", "Invertidos"};
+    const char* labels[] = {"Aceleración", "Ayuda al giro",     "Mandos",
+                            "Música",      "Efectos de sonido", "Fantasma"};
+    bool states[] = {p.automatic, false, !p.mirror, p.music, p.sound, p.ghost};
+    Act keys[] = {Act::Automatic, Act::Aid, Act::Mirror, Act::Music, Act::Sound, Act::Ghost};
+    for (int i = 0; i < 6; i++) {
+        float y = t + 150 + i * 86;
         label(cx - ww * .5f + 44, y, labels[i], 29, white, ww * .321f, 0);
         if (i == 1)
             segment(keys[i], x, y, ww2, assists, p.aid);
         else {
             hot(keys[i], x, y, ww2 - 8, 84);
-            chip(keys[i], x, y, ww2 - 8, 59,
-                 i == 0 ? (states[i] ? "Automática" : "Manual") : (states[i] ? "Sí" : "No"), states[i], 0,
-                 27);
+            if (i == 0 || i == 2) {
+                // Dos modos, no un sí o no: se ven los dos y un toque cambia al otro.
+                const char* const* modes = i ? sides : gas;
+                for (int j = 0; j < 2; j++)
+                    chip(keys[i], x + (j - .5f) * ww2 * .5f, y, ww2 * .5f - 7, 53, modes[j], states[i] == !j,
+                         0, 24);
+            } else
+                chip(keys[i], x, y, ww2 - 8, 57, states[i] ? "Sí" : "No", states[i], 0, 27);
         }
     }
     const char* aids[] = {"Sin ayuda: giras tú en cada curva",
                           "Ayuda suave: el kart acompaña la curva. Gira para no perder velocidad",
                           "Ayuda alta: el kart sigue la curva. Gira para no perder velocidad"};
-    label(cx, b - 108, aids[std::clamp(p.aid, 0, 2)], 24, soft, ww - 63);
-    label(cx, b - 80,
-          g.keyFocus    ? (p.automatic ? "Aceleración automática: flecha abajo o B para frenar"
-                                       : "Aceleración manual: flecha arriba o A para acelerar")
-          : p.automatic ? "Aceleración automática: mantén Freno para parar"
-                        : "Aceleración manual: mantén Gas o Derrape para acelerar",
+    label(cx, b - 90, aids[std::clamp(p.aid, 0, 2)], 24, soft, ww - 63);
+    // La segunda línea explica Mandos o Fantasma si es la última fila tocada o la enfocada con
+    // teclas, y la aceleración en los demás casos.
+    Act row = g.settingsRow;
+    if (g.keyFocus)
+        for (Act k : keys)
+            if (g.focusAct == k)
+                row = k;
+    label(cx, b - 62,
+          row == Act::Mirror  ? (p.mirror ? "Mandos invertidos: flechas a la derecha y pedales a la izquierda"
+                                          : "Mandos normales: flechas a la izquierda y pedales a la derecha")
+          : row == Act::Ghost ? (p.ghost ? "Fantasma: tu mejor carrera corre contigo en contrarreloj"
+                                         : "Sin fantasma: en contrarreloj solo ves el crono y tu récord")
+          : g.keyFocus        ? (p.automatic ? "Aceleración automática: flecha abajo o B para frenar"
+                                             : "Aceleración manual: flecha arriba o A para acelerar")
+          : p.automatic       ? "Aceleración automática: mantén Freno para parar"
+                              : "Aceleración manual: mantén Gas o Derrape para acelerar",
           24, soft, ww - 63);
 }
 void Paint::records() {
@@ -260,15 +288,17 @@ void Paint::records() {
             label(xx, t + 273, medal ? string(levels[j]) + " · " + number(medal) + "º" : string(levels[j]),
                   21, medal ? white : soft, ww * .284f);
         }
-        label(x + ww * .061f, t + 310, "Puesto", 21, soft);
-        label(x + ww * .293f, t + 310, "Récord", 21, soft);
+        // Una línea separa las medallas de la tabla: sus cabeceras no se leen con las dificultades.
+        rect(x, t + 302, ww - 32, 2, soft, 90);
+        label(x + ww * .115f, t + 329, "Puesto", 18, cyan);
+        label(x + ww * .33f, t + 329, "Récord", 18, cyan);
         for (int j = 0; j < 4; j++) {
-            float y = t + 353 + j * 68;
+            float y = t + 375 + j * 68;
             int id = 4 * c + j;
             round(x, y, ww - 32, 59, 12, night, 155);
             label(x - ww * .5f + 31, y, routes[id].name, 24, white, ww * .416f, 0);
-            label(x + ww * .061f, y, p.podium[id] ? number(p.podium[id]) + "º" : "-", 23, lemon);
-            label(x + ww * .293f, y, clockString(p.best[id].time), 24, cyan, ww * .292f);
+            label(x + ww * .115f, y, p.podium[id] ? number(p.podium[id]) + "º" : "-", 23, lemon);
+            label(x + ww * .33f, y, clockString(p.best[id].time), 24, cyan, ww * .26f);
         }
     }
     bold(cx, b - 42, number(p.wins) + (p.wins == 1 ? " victoria" : " victorias"), 23, white, w - 62);

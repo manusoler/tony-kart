@@ -57,7 +57,7 @@ void Paint::intro() {
     round(center, b - 95, 159, 126, 22, night, 218);
     map(track, center, b - 95, 118, 86, false);
     string category = g.mode == Mode::Cup
-                          ? string(cups[g.cupId]) + "  ·  " + number(track.id % 4 + 1) + " / 4"
+                          ? string(cups[g.cupId]) + "  ·  Prueba " + number(track.id % 4 + 1) + " de 4"
                           : kart::modes[int(g.mode)];
     float room = w - 524;
     // Los rótulos van sobre una pastilla: los circuitos de día son claros.
@@ -95,19 +95,27 @@ void Paint::race() {
     flag(lx - 63, top + 31, 16);
     label(lx + 18, top + 31, "Vuelta " + number(std::min(laps, driver.lap + 1)) + "/3", 26, white, 125);
     if (!clock) {
-        round(lx, top + 85, std::min(204.f, width(routes[tr.id].name, 24)) + 26, 36, 13, night, 170);
-        label(lx, top + 85, routes[tr.id].name, 24, white, 204);
+        // El nombre empieza donde la pastilla de la vuelta: uno largo no pisa el recuadro del puesto.
+        const float len = std::min(204.f, width(routes[tr.id].name, 24)) + 26, nx = lx - 92.5f + len * .5f;
+        round(nx, top + 85, len, 36, 13, night, 170);
+        label(nx, top + 85, routes[tr.id].name, 24, white, 204);
     } else {
         round(lx + 13, top + 98, 211, 52, 15, night, 206);
         label(lx + 13, top + 98, "Récord " + clockString(g.previousBest), 24, cyan, 191);
     }
     round(cx, top + 30, 211, 60, 21, night, 221);
     label(cx, top + 30, run.timer ? clockString(run.timer) : "0:00.00", 34, white, 180);
+    // Los avisos del centro bajan cuando la diferencia con el fantasma ocupa su sitio.
+    float notice = top + 142;
     if (clock && p.best[tr.id].ready() && p.ghost && g.previousBest > run.timer && run.timer > 1) {
+        notice = top + 164;
         float diff = driver.s - p.best[tr.id].get(run.timer).s;
-        int mt = int(roundf(fabsf(diff)));
+        // El signo y el color salen del valor redondeado: nunca «-0 m».
+        int mt = int(roundf(diff));
         round(cx, top + 92, 184, 43, 17, night, 193);
-        label(cx, top + 92, (diff >= 0 ? "+" : "-") + number(mt) + " m", 23, diff >= 0 ? cyan : lemon, 161);
+        const char* sign = mt > 0 ? "+" : mt < 0 ? "-" : "";
+        Color tone = mt > 0 ? cyan : mt < 0 ? lemon : white;
+        label(cx, top + 92, sign + number(abs(mt)) + " m", 23, tone, 161);
     }
     float scale = std::min(1.05f, (s.R - s.L) / 1200.f);
     // El icono y el rótulo encogen con el botón en pantallas estrechas.
@@ -119,7 +127,7 @@ void Paint::race() {
         round(x, y, ww + 4, hh + 4, 32, white, 221);
         round(x, y, ww, hh, 30, active ? 0x0fa6de : c, active ? 254 : 217, active ? 0x0064b3 : end);
         if (a == Act::Left || a == Act::Right)
-            arrow(x, y, a == Act::Left ? -PI * .5f : PI * .5f, 64, white, .298f);
+            arrow(x, y, a == Act::Left ? -PI * .5f : PI * .5f, 64 * fit, white, .298f);
         else {
             Color fg = (a == Act::Drift || a == Act::Gas) && !active ? navy : white;
             if (a == Act::Gas || a == Act::Brake)
@@ -132,18 +140,23 @@ void Paint::race() {
         }
     };
     float y = bottom - 64 * scale;
+    // Con los mandos invertidos, para zurdos, cada grupo pasa al lado contrario como en un
+    // espejo. Las dos flechas conservan su orden: la izquierda sigue a la izquierda.
+    auto side = [&](float x) { return p.mirror ? x0 + x1 - x : x; };
     for (int j = 0; j < 2; j++)
-        control(j ? Act::Right : Act::Left, x0 + (67 + 144 * j) * scale, y, 131 * scale, 127 * scale,
-                0x254972, 0x10233e, "");
+        control(j ? Act::Right : Act::Left, side(x0 + (67 + 144 * (p.mirror ? 1 - j : j)) * scale), y,
+                131 * scale, 127 * scale, 0x254972, 0x10233e, "");
     if (p.automatic) {
-        control(Act::Brake, x1 - 227 * scale, y + 8 * scale, 106 * scale, 111 * scale, 0xe8452f, 0xd81f36,
-                "FRENO");
-        control(Act::Drift, x1 - 80 * scale, y, 157 * scale, 128 * scale, 0xffeb46, 0xff9a15, "DERRAPE");
+        control(Act::Brake, side(x1 - 227 * scale), y + 8 * scale, 106 * scale, 111 * scale, 0xe8452f,
+                0xd81f36, "FRENO");
+        control(Act::Drift, side(x1 - 80 * scale), y, 157 * scale, 128 * scale, 0xffeb46, 0xff9a15,
+                "DERRAPE");
     } else {
-        control(Act::Brake, x1 - 301 * scale, y + 7 * scale, 96 * scale, 111 * scale, 0xe8452f, 0xd81f36,
-                "FRENO");
-        control(Act::Drift, x1 - 181 * scale, y, 121 * scale, 127 * scale, 0xffeb46, 0xff9a15, "DERRAPE");
-        control(Act::Gas, x1 - 54 * scale, y, 106 * scale, 127 * scale, 0x11df96, 0x008f82, "GAS");
+        control(Act::Brake, side(x1 - 301 * scale), y + 7 * scale, 96 * scale, 111 * scale, 0xe8452f,
+                0xd81f36, "FRENO");
+        control(Act::Drift, side(x1 - 181 * scale), y, 121 * scale, 127 * scale, 0xffeb46, 0xff9a15,
+                "DERRAPE");
+        control(Act::Gas, side(x1 - 54 * scale), y, 106 * scale, 127 * scale, 0x11df96, 0x008f82, "GAS");
     }
     if (!clock) {
         Item it = driver.item;
@@ -171,37 +184,55 @@ void Paint::race() {
     label(cx - 21, bottom - 14, number(int(driver.speed * 3.6f + .5f)), 32, white, 66);
     label(cx + 41, bottom - 11, "km/h", 23, hit ? white : cyan);
     // Sin girar en una curva con ayuda, el kart afloja: se avisa pasado un momento.
-    const bool hint = driver.idle > .8f;
-    if (driver.slide || driver.boost > 0 || driver.shield > 0 || driver.magnet > 0 || driver.dodge > 0 ||
-        hint) {
+    // La flecha apoyada se avisa en cuanto deja de contar, también en recta.
+    const bool pinned = driver.stuck;
+    // Tras un turbo de derrape, el siguiente tarda en cargar: se dice, para no confundirlo con una recta.
+    const bool resting = driver.slide && driver.cool > 0 && driver.drift <= 0;
+    const bool hint = driver.idle > .8f || pinned;
+    // El rebufo se anuncia rodando: en la parrilla siempre hay un kart delante.
+    const bool draft = driver.dodge > 0 && driver.speed > 15;
+    if (driver.slide || driver.boost > 0 || driver.shield > 0 || driver.magnet > 0 || draft || hint) {
         // El derrape se anuncia aunque todavía no cargue; el segundo nivel cambia de texto y de color.
-        string tag = driver.slide    ? (driver.drift >= 1.35f  ? "¡Turbo doble!"
+        string tag = pinned          ? "¡Suelta la flecha!"
+                     : resting       ? "Recargando"
+                     : driver.slide  ? (driver.drift >= 1.35f  ? "¡Turbo doble!"
                                         : driver.drift >= .46f ? "¡Suelta!"
                                                                : "Derrape")
                      : driver.boost  ? "Turbo"
+                     : hint          ? "¡Gira!"
                      : driver.shield ? "Escudo"
                      : driver.magnet ? "Imán"
-                     : hint          ? (fabsf(driver.pin) > pinLimit ? "¡Suelta la flecha!" : "¡Gira!")
                                      : "Rebufo";
-        float progress = driver.slide    ? sat(driver.drift / 1.35f)
+        float progress = pinned          ? 0
+                         : resting       ? sat(driver.cool / (1.64f + driftRest))
+                         : driver.slide  ? sat(driver.drift / 1.35f)
                          : driver.boost  ? sat(driver.boost / 2.6f)
+                         : hint          ? 0
                          : driver.shield ? driver.shield / 6.5f
                          : driver.magnet ? driver.magnet / 4.8f
-                         : hint          ? 0
                                          : 1;
-        Color col = driver.slide ? (driver.drift >= 1.35f ? 0xff67cc : cyan)
-                    : driver.boost || (hint && driver.shield <= 0 && driver.magnet <= 0) ? lemon
-                                                                                         : cyan;
-        float statusX = cx - 175;
-        round(statusX, bottom - 13, 170, 49, 14, night, 218);
-        label(statusX, bottom - (progress > .002f ? 20 : 14), tag, 24, col, 158);
-        if (progress > .002f)
-            round(statusX - 73 * (1 - progress), bottom + 3, 146 * progress, 7, 3, col);
+        Color col = pinned                 ? lemon
+                    : resting              ? soft
+                    : driver.slide         ? (driver.drift >= 1.35f ? 0xff67cc : cyan)
+                    : driver.boost || hint ? lemon
+                                           : cyan;
+        // En pantallas estrechas la pastilla se ajusta al hueco entre la flecha y el velocímetro.
+        float from = x0 + 211 * scale + (131 * scale + 5) * .5f + 9, to = cx - 86;
+        // El aviso largo usa todo el hueco para no encoger la letra.
+        float wide = std::min(pinned ? 232.f : 170.f, to - from);
+        // Con los mandos invertidos queda al otro lado del velocímetro, de nuevo junto a las flechas.
+        float statusX = side(std::max(to - 4 - wide * .5f, from + wide * .5f));
+        round(statusX, bottom - 13, wide, 49, 14, night, 218);
+        label(statusX, bottom - (progress > .002f ? 20 : 14), tag, 24, col, wide - 12);
+        if (progress > .002f) {
+            float bar = wide - 24;
+            round(statusX - bar * .5f * (1 - progress), bottom + 3, bar * progress, 7, 3, col);
+        }
     }
     if (run.alert) {
         // Sobre una pastilla, como el aviso de vuelta, para que se lea contra el cielo.
-        round(cx, top + 142, 236, 70, 23, night, 214);
-        label(cx, top + 142, "¡Tomate!", 34, lemon);
+        round(cx, notice, 236, 70, 23, night, 214);
+        label(cx, notice, "¡Tomate!", 34, lemon);
     }
     if (run.flash > 0)
         rect(s.w * .5f, s.h * .5f, s.w, s.h, 0xff7339, int(420 * run.flash));
@@ -221,8 +252,8 @@ void Paint::race() {
             }
         }
     } else if (run.lapMsg > 0 && !run.alert) {
-        round(cx, top + 142, 335, 70, 23, night, 202);
-        label(cx, top + 142, driver.lap == 2 ? "¡Última vuelta!" : "¡Vuelta 2!", 34, lemon);
+        round(cx, notice, 335, 70, 23, night, 202);
+        label(cx, notice, driver.lap == 2 ? "¡Última vuelta!" : "¡Vuelta 2!", 34, lemon);
     }
 }
 void Paint::learn() {
@@ -230,8 +261,11 @@ void Paint::learn() {
     float ww = std::min(w - 100, 844.f);
     panel(cx, cy, ww, 512);
     const char* title[] = {"Gira y frena", "Derrapa para ganar turbo", "Usa los objetos"};
-    const char* l1[] = {p.aid ? "Gira con las flechas de la izquierda en cada curva."
-                              : "Dirige el kart con las flechas de la izquierda.",
+    // Las flechas cambian de lado con los mandos invertidos. El objeto no se mueve.
+    const char* l1[] = {p.aid ? (p.mirror ? "Gira con las flechas de la derecha en cada curva."
+                                          : "Gira con las flechas de la izquierda en cada curva.")
+                              : (p.mirror ? "Dirige el kart con las flechas de la derecha."
+                                          : "Dirige el kart con las flechas de la izquierda."),
                         "Mantén Derrape al girar en una curva.",
                         "Pasa por una caja y toca el objeto de la derecha."};
     const char* l2[] = {p.aid         ? (p.automatic ? "Si no giras, el kart pierde velocidad. Acelera solo."
@@ -255,12 +289,22 @@ void Paint::learn() {
     int j = std::min(2, g.lesson);
     label(cx, cy - 186, title[j], 42, white, ww - 68);
     if (!j) {
+        // El dibujo enseña cada mando en el lado en el que está en carrera.
+        const float flip = p.mirror ? -1 : 1;
+        // Con el acelerador manual se enseña también Gas, por fuera del freno como en carrera.
+        const bool gas = !p.automatic;
         for (int i = 0; i < 2; i++) {
-            round(cx - 135 + i * 103, cy - 77, 93, 85, 19, slate);
-            arrow(cx - 135 + i * 103, cy - 77, i ? PI * .5f : -PI * .5f, 43, white);
+            const float x = cx - flip * (gas ? 140 : 83.5f) + (i - .5f) * 103;
+            round(x, cy - 77, 93, 85, 19, slate);
+            arrow(x, cy - 77, i ? PI * .5f : -PI * .5f, 43, white);
         }
-        round(cx + 117, cy - 77, 112, 85, 17, deepCoral);
-        label(cx + 117, cy - 77, "FRENO", 23, white);
+        const float brake = cx + flip * (gas ? 66 : 117), pedal = gas ? 104 : 112;
+        round(brake, cy - 77, pedal, 85, 17, deepCoral);
+        label(brake, cy - 77, "FRENO", 23, white);
+        if (gas) {
+            round(cx + flip * 181, cy - 77, pedal, 85, 17, mint);
+            label(cx + flip * 181, cy - 77, "GAS", 23, navy);
+        }
     } else if (j == 1) {
         round(cx - 93, cy - 77, 189, 76, 21, lemon);
         label(cx - 93, cy - 77, "DERRAPE", 27, navy);

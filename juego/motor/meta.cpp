@@ -101,9 +101,25 @@ void Paint::finish() {
                   21, order[j] ? soft : navy, ww * .32f);
         }
     }
-    if (g.newPaint >= 0) {
+    if (g.newPaints) {
+        // Una misma meta puede desbloquear varias pinturas: se nombran todas.
+        int count = 0, last = 0;
+        for (int j = 0; j < 8; j++)
+            if (g.newPaints >> j & 1) {
+                count++;
+                last = j;
+            }
+        string names;
+        for (int j = 0, k = 0; j < 8; j++)
+            if (g.newPaints >> j & 1) {
+                if (k)
+                    names += j == last ? " y " : ", ";
+                names += finishes[j];
+                k++;
+            }
         round(xl, b - 79, w * .387f, 49, 17, navy, 227);
-        label(xl, b - 79, string("Nueva pintura · ") + finishes[g.newPaint], 24, cyan, w * .364f);
+        label(xl, b - 79, (count > 1 ? "Nuevas pinturas · " : "Nueva pintura · ") + names, 24, cyan,
+              w * .364f);
     }
     if (inCup) {
         float gap = ww * .5f;

@@ -279,6 +279,8 @@ void Race::advance(int i, Drive in, float dt) {
     if (in.use)
         activate(i);
     auto road = track.get(r.s);
+    // La flecha tal como se pulsa, también durante un trompo.
+    const float turned = in.turn;
     if (r.spin > 0)
         in = {};
     float slipstream = 0;
@@ -300,7 +302,8 @@ void Race::advance(int i, Drive in, float dt) {
         float side = std::copysign(1.f, in.turn);
         float curve = std::max(bend * side, track.curvature(r.s + driftAhead, 24) * side);
         float into = sat((curve - driftCurve) / driftCurve);
-        if (r.cool <= 0)
+        // Una flecha que no cuenta como girar tampoco carga el derrape.
+        if (r.cool <= 0 && r.pin <= pinLimit && r.flutter <= flutterLimit)
             r.drift = std::min(2.4f, r.drift + dt * into);
     } else {
         if (r.drift >= .46f) {
@@ -322,8 +325,19 @@ void Race::advance(int i, Drive in, float dt) {
     float corner = i || aid < 1 ? 0.f : bend;
     // Dejar una flecha apoyada contra el borde no es conducir: no cuenta hasta soltarla,
     // y mientras tanto la ayuda lleva el kart como si nadie tocara.
-    const bool pinned = fabsf(r.pin) > pinLimit;
-    float automatic = pinned ? 1.f : sat(1 - std::copysign(1.f, corner) * in.turn);
+    // Tampoco lo es dar toques a ciegas: lo acumulado se olvida despacio.
+    const bool pinned = r.pin > pinLimit;
+    // Tampoco lo es alternar las flechas sin parar: un par de correcciones no llegan al límite.
+    if (i == 0) {
+        const int side = in.turn > .3f ? 1 : in.turn < -.3f ? -1 : 0;
+        if (side && r.side && side != r.side)
+            r.flutter = std::min(flutterLimit * 2, r.flutter + 1);
+        if (side)
+            r.side = side;
+        r.flutter = std::max(0.f, r.flutter - flutterFade * dt);
+    }
+    const bool wild = r.flutter > flutterLimit;
+    float automatic = pinned || wild ? 1.f : sat(1 - std::copysign(1.f, corner) * in.turn);
     float cut = idleCut * smooth((fabsf(corner) - .009f) * 55) * automatic;
     float maxSpeed = top * in.gas * (1 - cut);
     r.idle = cut > .12f && in.gas > 0 && r.boost <= 0 ? r.idle + dt : 0;
@@ -331,6 +345,10 @@ void Race::advance(int i, Drive in, float dt) {
         maxSpeed = top + 10.7f;
     // En curva, cada punto de agarre por encima o por debajo de 7 suma o resta velocidad de paso.
     maxSpeed *= 1 + (spec.grip - 7) * gripCorner * smooth((fabsf(bend) - .006f) * 70);
+    // Y cada punto de aceleración, empuje al salir de ella.
+    r.exit = fabsf(bend) > .009f ? exitTime : std::max(0.f, r.exit - dt);
+    if (r.boost <= 0 && fabsf(bend) <= .009f)
+        maxSpeed += (spec.acc - 7) * exitShare * sat(r.exit * 2) * in.gas;
     if (r.spin > 0)
         maxSpeed = r.speed * .965f;
     if (r.magnet > 0)
@@ -345,24 +363,75 @@ void Race::advance(int i, Drive in, float dt) {
     const float rate = dt * (r.boost > 0 ? 26.f : r.magnet > 0 ? 18.f : accel);
     r.speed = approach(r.speed, maxSpeed, r.speed < maxSpeed ? rate : (in.brake ? 27.f : 8.f) * dt);
     r.speed = std::clamp(r.speed - (r.speed > 0 ? dt * road.grade * 6.f : 0.f), 0.f, 42.f);
-    r.steer = mix(r.steer, pinned ? 0.f : in.turn, follow(11, dt));
+    r.steer = mix(r.steer, r.stuck ? 0.f : in.turn, follow(11, dt));
     float assist = i ? 1.f : aid == 2 ? .96f : aid == 1 ? .52f : 0.f;
     float curve = road.curve * r.speed;
     float driveAngle = r.steer * (drift ? .78f : .59f) * grip;
-    float limit = track.width(r.s, r.d) - 1;
-    float edge = smooth((fabsf(r.d) - limit + 2.55f) / 2.9f);
+    // Con ayuda, el borde se mide donde el kart estará en un instante: derrapando se
+    // desplaza de lado demasiado deprisa para frenarlo ya junto al muro.
+    const float lead = i || !aid ? 0.f : edgeLead;
+    float near = r.d + r.speed * sinf(r.yaw) * lead;
+    // El ancho cuenta donde el kart estará, y un poco más allá para ver cerrarse el atajo.
+    float limit =
+        std::min(track.width(r.s + r.speed * lead, near), track.width(r.s + r.speed * (lead + .4f), near)) -
+        1;
+    float edge = smooth((fabsf(near) - limit + 2.55f) / 2.9f);
+    // Parte del giro de la carretera que la ayuda deja sin seguir.
+    float adrift = 1;
     if (i == 0) {
-        if (fabsf(in.turn) < .08f || in.turn * r.pin < 0)
-            r.pin = 0;
-        else if (aid && edge > .5f && in.turn * r.d > 0 && fabsf(bend) < .009f)
-            r.pin += std::copysign(dt, in.turn);
+        // Giro a ciegas es pulsar una flecha sin una curva hacia ese lado, ni presente ni a la
+        // vista ni recién pasada: en recta de verdad o contra la curva. Quien gira pronto hacia
+        // una curva suave, tarde o de más conserva el volante. Lejos del borde sube más
+        // despacio, lo que dura de sobra un cambio de carril. Se olvida con la flecha suelta;
+        // un trompo anula la entrada sin borrar lo acumulado.
+        const int side = turned > .08f ? 1 : turned < -.08f ? -1 : 0;
+        if (side != r.anchored)
+            r.anchor = 0;
+        r.anchored = side;
+        const float ahead = track.curvature(r.s + driftAhead, 24);
+        // También la curva que asoma más lejos: girar con mucha antelación no es girar a ciegas.
+        const float far = track.curvature(r.s + driftAhead + 24, 24);
+        if (side && (bend * side > .004f || ahead * side >= .004f || far * side >= .006f))
+            r.anchor = pinGrace;
+        else
+            r.anchor = std::max(0.f, r.anchor - dt);
+        const bool loose = aid && side && r.anchor <= 0 && (fabsf(bend) < .003f || bend * side < -.006f);
+        if (loose)
+            r.pin = std::min(pinLimit + pinHold, r.pin + dt * (edge > .5f && side * near > 0 ? 1.f : .6f));
+        else if (!side)
+            r.pin = std::max(0.f, r.pin - pinFade * dt);
+        // Por encima del límite la flecha no cuenta hasta soltarla, y la ayuda conduce sola.
+        r.stuck = side && r.pin > pinLimit;
         float center = std::clamp(r.d * .049f, -.25f, .25f);
         driveAngle -= assist * (1 - fabsf(r.steer)) * center;
         if (fabsf(r.d) > track.half - 1 && track.shortcut.bump(track.local(r.s)) > .69f)
             driveAngle += assist * (1 - fabsf(r.steer)) * center;
-        if (driveAngle * r.d >= 0)
-            driveAngle *= 1 - assist * edge;
-        driveAngle -= std::copysign(.28f, r.d) * edge * assist;
+        // Las dos ayudas sujetan el kart junto al borde; Suave centra menos y gira más lento.
+        float guard = aid == 1 ? .9f : assist;
+        if (driveAngle * near >= 0)
+            driveAngle *= 1 - guard * edge;
+        driveAngle -= std::copysign(.28f, near) * edge * guard;
+        // Junto al borde, Suave tampoco deja que la curva arrastre el kart contra ese muro.
+        if (curve * near < 0)
+            adrift = 1 - guard * edge;
+        // El separador del atajo es otro muro: la ayuda aparta el kart hacia el lado en que va.
+        bool island = false;
+        for (float t : {0.f, lead, lead + .4f})
+            island = island || track.shortcut.divider(track.local(r.s + r.speed * t));
+        if (island && guard > 0) {
+            float off = near - track.shortcut.side * track.half;
+            float close = smooth((2.7f - fabsf(off)) / 1.5f);
+            // Antes de llegar al separador aún se puede elegir lado: manda la flecha.
+            // Solo si el kart ya va por ese lado o le da tiempo a cruzar antes de la punta.
+            const bool beside = track.shortcut.divider(track.local(r.s));
+            const float nose =
+                track.delta(track.shortcut.center - track.shortcut.span * .29f, track.local(r.s));
+            const bool room = fabsf(off) + 1.1f < .25f * std::max(0.f, nose);
+            float away = !beside && fabsf(in.turn) > .3f && (in.turn * off > 0 || room) ? in.turn : off;
+            if (driveAngle * away < 0)
+                driveAngle *= 1 - guard * close;
+            driveAngle += std::copysign(.28f, away) * close * guard;
+        }
     }
     float contact = grip * (r.height > .1f ? .54f : 1);
     if (!i && !aid) {
@@ -373,7 +442,7 @@ void Race::advance(int i, Drive in, float dt) {
     } else {
         float steerRate = !i && aid == 1 ? 4.38f : 8.8f;
         float inertia = follow(steerRate * (drift ? .68f : 1.f) * contact, dt);
-        r.yaw = mix(r.yaw, driveAngle, inertia) - curve * (1 - assist) * dt;
+        r.yaw = mix(r.yaw, driveAngle, inertia) - curve * (1 - assist) * adrift * dt;
     }
     r.yaw = std::clamp(r.yaw, -1.05f, 1.05f);
     r.slip = mix(r.slip, drift ? .42f * r.steer : 0, follow(8, dt));
@@ -399,8 +468,13 @@ void Race::advance(int i, Drive in, float dt) {
     };
     if (fabsf(r.d) > wall) {
         r.d = std::copysign(wall, r.d);
-        bump();
+        // Si un rival acaba de empujarlo hacia ese muro, el kart se apoya en él sin castigo.
+        if (r.shoved * r.d > 0)
+            r.yaw *= .5f;
+        else
+            bump();
     }
+    r.shoved = approach(r.shoved, 0, dt);
     if (track.shortcut.divider(local) && fabsf(r.d - track.shortcut.side * track.half) < 1.02f) {
         r.d = track.shortcut.side * (track.half + (fabsf(r.d) > track.half ? 1.03f : -1.03f));
         bump();
@@ -474,6 +548,10 @@ void Race::separate() {
             // Con tope por paso: el solape se deshace en unas décimas y la cámara no da un salto.
             float push = std::copysign(
                 std::min(pushStep, (1.92f - fabsf(gap)) * .48f * (1 - smooth((ds - 1.6f) / 1.17f))), gap);
+            if (fabsf(push) > .003f) {
+                a.shoved = std::copysign(.3f, push);
+                b.shoved = -a.shoved;
+            }
             a.d = std::clamp(a.d + push, -track.width(a.s, -1) + .77f, track.width(a.s, 1) - .77f);
             b.d = std::clamp(b.d - push, -track.width(b.s, -1) + .77f, track.width(b.s, 1) - .77f);
             if (fabsf(push) > .03f && fabsf(a.speed - b.speed) > 2) {

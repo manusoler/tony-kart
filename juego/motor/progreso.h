@@ -10,11 +10,16 @@ struct Cup {
     array<int, pilots> scores{}, first{}, last{};
     array<int, pilots> standings() const;
     void score(const Race& race);
+    // Empezada y sin terminar: se puede continuar.
+    bool running() const { return next > 0 && next < 4; }
 };
 struct Profile {
     Outfit chosen;
     bool automatic = true, music = true, sound = true, tutorial = true, ghost = true;
-    int skill = 1, aid = 2, route = 0;
+    // Un perfil nuevo empieza en Paseo, el nivel que la guía recomienda para aprender.
+    int skill = 0, aid = 2, route = 0;
+    // Mandos táctiles invertidos para zurdos: las flechas a la derecha y los pedales a la izquierda.
+    bool mirror = false;
     uint32_t starts = 0, wins = 0;
     array<Cup, 2> cup{};
     int trophies[2][3]{};

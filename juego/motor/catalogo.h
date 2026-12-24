@@ -23,7 +23,10 @@ constexpr Vehicle vehicles[cars] = {{"Clásico", 7, 7, 7, 0xf43136},  {"Buggy", 
                                     {"Fórmula", 10, 5, 6, 0x1d7cff}, {"Todoterreno", 5, 7, 9, 0x0fb97f},
                                     {"Retro", 9, 7, 5, 0xcf49c6},    {"Lancha", 7, 5, 9, 0x18b9dd}};
 // Peso de cada punto de las barras del garaje en la simulación.
-constexpr float topShare = .34f, turboShare = .05f, gripShare = .2f, gripCorner = .03f;
+constexpr float topShare = .22f, turboShare = .05f, gripShare = .1f, gripCorner = .015f;
+// La aceleración se nota al salir de cada curva: durante este tiempo, cada punto por encima
+// o por debajo de 7 suma o resta esta velocidad.
+constexpr float exitTime = 1.5f, exitShare = .7f;
 // Con coches parejos el grupo ya no lo estira el más veloz. Los rivales recuperan ese ritmo.
 // Curvatura a partir de la cual el derrape empieza a cargar turbo. Al doble carga entero.
 // También cuenta la curva que empieza unos metros por delante.
@@ -33,17 +36,28 @@ constexpr float driftCurve = .008f, driftAhead = 20;
 constexpr float driftRest = .9f;
 // Gas que se pierde en curva con ayuda al giro y el volante suelto.
 constexpr float idleCut = .300f;
+// Alternar las flechas a ciegas tampoco es conducir: cada cambio de lado suma uno, se olvidan
+// a este ritmo por segundo y por encima del límite el giro deja de contar.
+constexpr float flutterFade = 1.5f, flutterLimit = 3;
 // Una flecha apoyada contra el borde en recta deja de contar como giro pasado este tiempo.
 constexpr float pinLimit = 1.f;
+// El giro a ciegas (en recta o contra la curva) se acumula hasta este margen sobre el límite
+// y se olvida a este ritmo por segundo con la flecha suelta: soltar un instante no lo borra.
+constexpr float pinHold = .25f, pinFade = .1f;
+// Una pulsación que acompaña a una curva sigue contando este tiempo después de ella: quien
+// gira tarde o suelta tarde no gira a ciegas.
+constexpr float pinGrace = 1.5f;
+// La ayuda al giro mira dónde estará el kart dentro de este tiempo para no llegar al muro.
+constexpr float edgeLead = .30f;
 // Corrección lateral máxima por paso al separar dos karts: unos 5 m/s.
 constexpr float pushStep = .045f;
-constexpr float rivalPace[3] = {.090f, .030f, .018f};
+constexpr float rivalPace[3] = {.110f, .080f, .075f};
 // Ritmo extra de los rivales de Paseo en cada circuito. Donde hay más recta, el recorte
 // por no girar pesa menos y se ganaba a menudo usando solo los objetos.
-constexpr float easyPace[8] = {.015f, .030f, .010f, .050f, 0, .015f, .015f, .020f};
+constexpr float easyPace[8] = {.030f, .050f, .020f, .055f, 0, .015f, .027f, .030f};
 constexpr const char* finishes[] = {"Original", "Coral", "Turquesa", "Lima",
                                     "Noche",    "Perla", "Oro",      "Aurora"};
-constexpr Color paints[] = {0, 0xf83845, 0x00c5d6, 0xaceb21, 0x392469, 0xfffceb, 0xffc124, 0xeb4cde};
+constexpr Color paints[] = {0, 0xff6f61, 0x00c5d6, 0xaceb21, 0x392469, 0xfffceb, 0xffc124, 0xeb4cde};
 inline Color paint(int car, int finish) {
     return finish ? paints[finish] : vehicles[car].color;
 }

@@ -15,6 +15,7 @@ import android.os.Process;
 import android.util.Base64;
 import android.util.Log;
 import android.view.Choreographer;
+import android.view.Display;
 import android.view.DisplayCutout;
 import android.view.InputDevice;
 import android.view.KeyEvent;
@@ -37,6 +38,7 @@ public final class Tony extends Activity {
     private static native byte[] render();
     private static native boolean needsFrame();
     private static native void clock(long nanos);
+    private static native int lag(long expected);
     private static native boolean awake();
     private static native void touch(int action, int id, float x, float y);
     private static native void key(int code, boolean down);
@@ -173,19 +175,65 @@ public final class Tony extends Activity {
     private long frameGap = 8333333L;
     private int paceCheck;
     private volatile float requested;
-    // Un fotograma cada n refrescos de la pantalla, para dibujar entre 60 y 120 imágenes
-    // por segundo también a 90, 120 o 144 Hz.
+    // Intervalo esperado entre imágenes y refrescos de más que pide el motor si no se sostiene.
+    private volatile long expected;
+    private volatile int extra;
+    // Ritmos de dibujo, del normal al más bajo, para una pantalla cuyo modo más rápido es top.
+    // El normal queda entre 60 y 120 imágenes por segundo. Si el dispositivo no lo sostiene se
+    // baja un escalón: primero a 60 si la pantalla tiene ese modo (a 90 Hz, mejor 60 que 45) y
+    // después a la mitad, nunca por debajo de 30.
+    static float[] ladder(float top, boolean sixty) {
+        float base = top / Math.max(1, (int)(top / 60f + .01f));
+        float[] steps = {base, sixty && base > 61f ? 60f : 0f, base / 2f, sixty && base > 61f ? 30f : 0f};
+        float[] out = new float[steps.length];
+        int count = 0;
+        for (int pass = 0; pass < steps.length; pass++) {
+            // De mayor a menor, sin repetir.
+            float best = 0f;
+            for (float step : steps)
+                if (step >= 29.5f && step > best && (count == 0 || step < out[count - 1] - .5f))
+                    best = step;
+            if (best == 0f)
+                break;
+            out[count++] = best;
+        }
+        return java.util.Arrays.copyOf(out, count);
+    }
     private void pace() {
-        float hz = getWindowManager().getDefaultDisplay().getRefreshRate();
+        // El ritmo del modo de pantalla, no el que el sistema ya limita para esta ventana:
+        // si no, la propia petición de menos imágenes se tomaría por el ritmo de la pantalla.
+        Display display = getWindowManager().getDefaultDisplay();
+        Display.Mode current = display.getMode();
+        float hz = current.getRefreshRate();
         if (!(hz >= 30f && hz <= 480f))
             hz = 60f;
-        int n = Math.max(1, (int)(hz / 60f + .01f));
+        // El modo más rápido con esta resolución, y si hay uno de 60 Hz al que bajar.
+        float top = hz;
+        boolean sixty = Math.abs(hz - 60f) < 1f;
+        for (Display.Mode mode : display.getSupportedModes()) {
+            if (mode.getPhysicalWidth() != current.getPhysicalWidth() ||
+                mode.getPhysicalHeight() != current.getPhysicalHeight())
+                continue;
+            float rate = mode.getRefreshRate();
+            if (rate > top && rate <= 480f)
+                top = rate;
+            sixty |= Math.abs(rate - 60f) < 1f;
+        }
+        float[] steps = ladder(top, sixty);
+        float target = steps[Math.min(extra, steps.length - 1)];
+        // Un fotograma cada n refrescos del modo actual. Si el sistema no cambia de modo al
+        // pedírselo, se saltan los refrescos que hagan falta.
+        int n = Math.max(1, Math.round(hz / target));
+        while (n > 1 && hz / n < 29.5f)
+            n--;
         long period = (long)(1e9 / hz);
+        expected = n * period;
         frameGap = n * period - period / 2;
         // Si se salta refrescos, se le dice al sistema el ritmo real. Así puede bajar el
         // refresco de la pantalla, sin parpadeo, en lugar de repetir cada imagen.
-        float rate = hz / n;
-        if (n > 1 && Build.VERSION.SDK_INT >= 30 && view != null && Math.abs(rate - requested) > .5f) {
+        // Al volver a dibujar en cada refresco se retira la petición (0 = sin preferencia).
+        float rate = target < top - .5f ? target : 0f;
+        if (Build.VERSION.SDK_INT >= 30 && view != null && Math.abs(rate - requested) > .5f) {
             try {
                 Surface surface = view.getHolder().getSurface();
                 if (surface != null && surface.isValid()) {
@@ -487,11 +535,20 @@ public final class Tony extends Activity {
             surfaceW = width;
             surfaceH = height;
             layoutGame();
+            // Al volver de segundo plano la superficie es nueva aunque el contexto se conserve.
+            requested = 0;
+            runOnUiThread(Tony.this::pace);
         }
         @Override
         public void onDrawFrame(GL10 gl) {
             Tony.clock(frameTime);
             save(render());
+            final int level = Tony.lag(expected);
+            if (level != extra) {
+                extra = level;
+                Log.i(TAG, "Refrescos de más por imagen en carrera: " + level + ".");
+                runOnUiThread(Tony.this::pace);
+            }
             // La portada ya está en pantalla: marca para medir el arranque completo.
             if (ready && !reported) {
                 reported = true;

@@ -225,6 +225,7 @@ void Game::begin(bool tutorial) {
     previousBest = profile.best[track].time;
     record = false;
     newPaint = -1;
+    newPaints = 0;
     fromRace = true;
     lesson = 0;
     accumulator = resumeTime = 0;
@@ -269,8 +270,10 @@ void Game::finish() {
         }
     }
     for (int j = 4; j < 8; j++)
-        if (!old[j] && profile.unlocked(j))
+        if (!old[j] && profile.unlocked(j)) {
             newPaint = j;
+            newPaints |= 1u << j;
+        }
     dirty = true;
     change(Page::Finish);
 }
@@ -293,6 +296,12 @@ void Game::action(Act a, int v) {
     if (a != Act::Use && a != Act::Rotate && a != Act::Sound && a != Act::Mute)
         effect(Sound::Click);
     auto& p = profile;
+    // Ajustes explica al pie la última fila tocada.
+    if (a == Act::Options)
+        settingsRow = Act::Nil;
+    else if (a == Act::Automatic || a == Act::Aid || a == Act::Mirror || a == Act::Music || a == Act::Sound ||
+             a == Act::Ghost)
+        settingsRow = a;
     switch (a) {
         case Act::Back:
             switch (page) {
@@ -355,6 +364,9 @@ void Game::action(Act a, int v) {
         case Act::PickMode:
             mode = Mode(v);
             if (mode == Mode::Cup) {
+                // La copa a medias aparece elegida si la otra no lo está: «Continuar» queda a la vista.
+                if (!p.cup[cupId].running() && p.cup[!cupId].running())
+                    cupId = !cupId;
                 select(cupId * 4 + p.cup[cupId].next % 4);
                 change(Page::Cups);
             } else
@@ -407,8 +419,16 @@ void Game::action(Act a, int v) {
             break;
         case Act::Mute: {
             // El altavoz de la portada calla o devuelve la música y los efectos a la vez.
-            bool on = !(p.sound || p.music);
-            p.sound = p.music = on;
+            // Al devolverlo vuelve lo que sonaba: quien juega sin música sigue sin ella.
+            if (p.sound || p.music) {
+                mutedSound = p.sound;
+                mutedMusic = p.music;
+                p.sound = p.music = false;
+            } else {
+                const bool known = mutedSound || mutedMusic;
+                p.sound = !known || mutedSound;
+                p.music = !known || mutedMusic;
+            }
             effect(Sound::Click);
             dirty = true;
             break;
@@ -433,6 +453,10 @@ void Game::action(Act a, int v) {
             break;
         case Act::Ghost:
             p.ghost = !p.ghost;
+            dirty = true;
+            break;
+        case Act::Mirror:
+            p.mirror = !p.mirror;
             dirty = true;
             break;
         case Act::Skip:

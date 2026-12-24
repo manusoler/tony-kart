@@ -1,5 +1,6 @@
 #include "conducir.h"
 #include "audio.h"
+#include "cadencia.h"
 #include <numeric>
 #include <set>
 #include <zlib.h>
@@ -108,6 +109,39 @@ void carBalance() {
     }
     // Sin tocar la pantalla solo cuentan la velocidad y el agarre. Es el caso más desigual.
     assert(high - low < 7.5f);
+    // Conduciendo, girando hacia cada curva, los seis quedan dentro del 1 % y ninguno es el más
+    // rápido ni el más lento en los ocho circuitos: la aceleración cuenta al salir de las curvas.
+    {
+        float total[cars]{}, each[cars][tracks];
+        int first[cars]{}, last[cars]{};
+        for (int car = 0; car < cars; car++)
+            for (int id = 0; id < tracks; id++) {
+                Race r;
+                r.init(id, Mode::Clock, 1, 2, 0, car, 0);
+                while (!r.ended && r.timer < 200) {
+                    float c = r.track.curvature(r.k[0].s + 4, 17);
+                    r.tick(tick, {fabsf(c) > .006f ? std::copysign(1.f, c) : 0.f, 1});
+                }
+                assert(r.ended);
+                total[car] += each[car][id] = r.finishTime;
+            }
+        for (int id = 0; id < tracks; id++) {
+            int quick = 0, slow = 0;
+            for (int car = 1; car < cars; car++) {
+                if (each[car][id] < each[quick][id])
+                    quick = car;
+                if (each[car][id] > each[slow][id])
+                    slow = car;
+            }
+            first[quick]++, last[slow]++;
+        }
+        float quick = *std::min_element(total, total + cars), slow = *std::max_element(total, total + cars);
+        printf("Conduciendo, los seis coches suman de %.1f a %.1f s en ocho contrarrelojes (%.2f %%).\n",
+               quick, slow, 100 * (slow - quick) / quick);
+        assert(slow - quick < quick * .01f);
+        for (int car = 0; car < cars; car++)
+            assert(first[car] < tracks && last[car] < tracks);
+    }
     // Velocidad: el Fórmula corre más en recta que el Todoterreno.
     auto straight = [](int car) {
         Race r;
@@ -465,16 +499,123 @@ void ladder() {
                 held[turn > 0] += r.position() == 1;
                 heldRaces += turn < 0;
             }
+    // Alternar las flechas a ciegas tampoco gana, y un par de correcciones seguidas no cuenta como eso.
+    int wild = 0;
+    for (int aid = 1; aid <= 2; aid++)
+        for (int id = 0; id < tracks; id++)
+            for (uint32_t seed = 1; seed <= 3; seed++) {
+                Race r;
+                r.init(id, Mode::Quick, 0, aid, int(seed + id) % 8, int(seed + id) % cars, 0,
+                       seed * 104729 + id);
+                float wait = 0;
+                while (!r.ended && r.timer < 260) {
+                    const auto& p = r.k[0];
+                    wait = p.item && !p.take && !p.spin ? wait + tick : 0;
+                    const bool tap = wait > .8f;
+                    if (tap)
+                        wait = 0;
+                    r.tick(tick, {fmodf(r.timer, .5f) < .25f ? -1.f : 1.f, 1, false, false, tap});
+                }
+                wild += r.position() == 1;
+            }
+    printf("Alternando las flechas a ciegas en Paseo: %d victorias de 48.\n", wild);
+    assert(wild <= 5);
+    {
+        Race r;
+        r.init(0, Mode::Clock, 0, 2, 0, 0, 0, 1);
+        r.start = 0;
+        for (int n = 0; n < 120; n++)
+            r.tick(tick, {n < 40 ? 1.f : n < 80 ? -1.f : 1.f, 1});
+        assert(r.k[0].flutter > .5f && r.k[0].flutter < flutterLimit);
+    }
+    printf("Flecha mantenida en Paseo: %d y %d victorias de %d.\n", held[0], held[1], heldRaces);
     assert(held[0] * 5 <= heldRaces && held[1] * 5 <= heldRaces);
+    // Girar pronto hacia cada curva, también las suaves, no pierde el volante en ningún circuito.
+    for (int aid = 1; aid <= 2; aid++)
+        for (int id = 0; id < tracks; id++) {
+            Race r;
+            r.init(id, Mode::Clock, 0, aid, 0, 0, 0, 1);
+            r.start = 0;
+            const auto& p = r.k[0];
+            while (p.lap < 1 && r.timer < 120) {
+                float c = r.track.curvature(p.s + 4, 17);
+                r.tick(tick, {fabsf(c) > .004f ? std::copysign(1.f, c) : 0.f, 1});
+                assert(p.pin <= pinLimit);
+            }
+            assert(p.lap == 1);
+        }
     // Soltar la flecha devuelve el control: girar hacia la curva vuelve a contar.
     {
         Race r;
         r.init(0, Mode::Clock, 0, 2, 0, 0, 0, 1);
         while (r.timer < 12)
             r.tick(tick, {-1, 1});
-        assert(fabsf(r.k[0].pin) > pinLimit);
+        assert(r.k[0].pin > pinLimit);
+        // Soltar devuelve el volante al momento, pero lo acumulado se olvida despacio: un
+        // toque suelto no lo borra, ni tampoco un trompo.
         r.tick(tick, {0, 1});
-        assert(r.k[0].pin == 0);
+        assert(!r.k[0].stuck && r.k[0].pin > pinLimit);
+        r.k[0].spin = .5f;
+        for (int n = 0; n < 30; n++)
+            r.tick(tick, {-1, 1});
+        assert(r.k[0].pin > pinLimit);
+        // Con la flecha suelta se recupera en un par de segundos.
+        for (int n = 0; n < 120 * 3; n++)
+            r.tick(tick, {0, 1});
+        assert(r.k[0].pin < pinLimit);
+    }
+    // Dar toques a una flecha sin mirar tampoco gana, aunque casi todas las curvas giren a ese lado.
+    int taps[2] = {};
+    for (int turn : {-1, 1})
+        for (int id = 0; id < tracks; id++)
+            for (uint32_t seed = 1; seed <= 3; seed++) {
+                Race r;
+                r.init(id, Mode::Quick, 0, 2, int(seed + id) % 8, int(seed + id) % cars, 0,
+                       seed * 104729 + id);
+                float wait = 0;
+                while (!r.ended && r.timer < 260) {
+                    const auto& p = r.k[0];
+                    wait = p.item && !p.take && !p.spin ? wait + tick : 0;
+                    const bool tap = wait > .8f;
+                    if (tap)
+                        wait = 0;
+                    r.tick(tick, {fmodf(r.timer, .98f) < .9f ? float(turn) : 0.f, 1, false, false, tap});
+                }
+                taps[turn > 0] += r.position() == 1;
+            }
+    printf("Toques a ciegas a una flecha en Paseo: %d y %d victorias de 24.\n", taps[0], taps[1]);
+    assert(taps[0] <= 5 && taps[1] <= 5);
+    // Una flecha que no cuenta tampoco carga el derrape: dejarla pulsada y aporrear Derrape no gana.
+    int mash = 0;
+    for (int id = 0; id < tracks; id++)
+        for (uint32_t seed = 1; seed <= 3; seed++) {
+            Race r;
+            r.init(id, Mode::Quick, 0, 2, int(seed + id) % 8, int(seed + id) % cars, 0, seed * 15485863 + id);
+            float wait = 0;
+            while (!r.ended && r.timer < 260) {
+                const auto& p = r.k[0];
+                wait = p.item && !p.take && !p.spin ? wait + tick : 0;
+                const bool tap = wait > .8f;
+                if (tap)
+                    wait = 0;
+                r.tick(tick, {-1, 1, false, fmodf(r.timer, 1.f) < .8f, tap});
+            }
+            mash += r.position() == 1;
+        }
+    printf("Flecha fija y Derrape a pulsos en Paseo: %d victorias de 24.\n", mash);
+    assert(mash <= 5);
+    // El muro no castiga al kart que un rival acaba de empujar contra él.
+    for (float shoved : {0.f, .3f}) {
+        Race r;
+        r.init(0, Mode::Clock, 1, 2, 0, 0, 0, 7);
+        while (r.start > 0 || r.k[0].speed < 25)
+            r.tick(tick, {0, 1});
+        auto& p = r.k[0];
+        p.d = r.track.width(p.s, 1) + .5f;
+        p.shoved = shoved;
+        const float before = p.speed;
+        r.tick(tick, {0, 1});
+        assert(shoved ? p.speed > before * .95f && p.bump <= 0 : p.speed < before * .7f && p.bump > 0);
     }
     // Con el volante suelto y sin objetos, una de cada diez como mucho. Los objetos de cola
     // dan alguna más en Paseo, sin pasar de una de cada cinco.
@@ -483,6 +624,59 @@ void ladder() {
     printf("Rivales: %.1f s en Paseo, %.1f s en Sport y %.1f s en Experto. Sin girar, %d y %d victorias de "
            "%d; usando los objetos, %d y %d.\n",
            mean[0], mean[1], mean[2], wins[0][0], wins[1][0], races, wins[0][1], wins[1][1]);
+}
+// Con ayuda al giro, mantener flecha y Derrape durante toda la curva no acaba contra el muro.
+void guard() {
+    int hits[3] = {};
+    for (int aid = 0; aid <= 2; aid++)
+        for (int id = 0; id < tracks; id++) {
+            Race r;
+            r.init(id, Mode::Clock, 0, aid, 0, 0, 0, 1);
+            r.start = 0;
+            const auto& p = r.k[0];
+            float last = 0;
+            while (p.lap < 1 && r.timer < 120) {
+                float c = r.track.curvature(p.s + 4, 17), ahead = r.track.curvature(p.s + 12, 20);
+                float dir = fabsf(c) > .008f       ? std::copysign(1.f, c)
+                            : fabsf(ahead) > .012f ? std::copysign(1.f, ahead)
+                                                   : 0;
+                r.tick(tick, {dir, 1, false, dir != 0 && p.speed > 11});
+                hits[aid] += p.bump > last;
+                last = p.bump;
+            }
+            assert(p.lap == 1);
+        }
+    printf(
+        "Derrape mantenido en ocho vueltas: %d golpes de muro con ayuda Alta, %d con Suave y %d sin ayuda.\n",
+        hits[2], hits[1], hits[0]);
+    assert(hits[2] <= 3 && hits[1] <= 4 && hits[0] > 100);
+}
+// Un dispositivo que no sostiene el ritmo pasa a saltar un refresco más, y uno que sí, no.
+void cadence() {
+    const double period = 1 / 60.;
+    Cadence ok;
+    for (int f = 0; f < 2000; f++)
+        assert(!ok.feed(f % 10 ? period : period * 2, period));
+    assert(!ok.level);
+    // Una de cada tres imágenes tarda dos refrescos: tres tandas después baja el ritmo.
+    Cadence slow;
+    int changed = -1;
+    for (int f = 0; f < 2000 && changed < 0; f++)
+        if (slow.feed(f % 3 ? period : period * 2, period))
+            changed = f;
+    assert(slow.level == 1 && changed == Cadence::window * Cadence::patience - 1);
+    // Con el intervalo nuevo va en hora y no sigue bajando. Las pausas no cuentan.
+    for (int f = 0; f < 2000; f++)
+        assert(!slow.feed(f == 500 ? 3. : period * 2, period * 2));
+    assert(slow.level == 1);
+    // Nunca más de dos refrescos de más.
+    Cadence worst;
+    for (int f = 0; f < 5000; f++)
+        worst.feed(1 / 12., period);
+    assert(worst.level == Cadence::most);
+    // Un perfil nuevo empieza en Paseo con ayuda Alta.
+    Profile fresh;
+    assert(fresh.skill == 0 && fresh.aid == 2);
 }
 // Con teclado o mando se llega a todos los botones de cada pantalla y se puede conducir.
 void keyboard() {
@@ -830,7 +1024,7 @@ void focusRows() {
     g.step(1.f / 60);
     g.key(Key::Down, true);
     g.key(Key::Down, false);
-    for (Act row : {Act::Music, Act::Sound, Act::Ghost}) {
+    for (Act row : {Act::Mirror, Act::Music, Act::Sound, Act::Ghost}) {
         g.focusAct = row;
         g.focusValue = 0;
         for (Key side : {Key::Left, Key::Right}) {
@@ -843,6 +1037,10 @@ void focusRows() {
         }
     }
     g.focusAct = Act::Music;
+    g.key(Key::Up, true);
+    g.key(Key::Up, false);
+    // Sobre la música está la fila de los mandos y, sobre ella, la ayuda al giro.
+    assert(g.focusAct == Act::Mirror);
     g.key(Key::Up, true);
     g.key(Key::Up, false);
     assert(g.focusAct == Act::Aid);
@@ -901,6 +1099,152 @@ void edgeTouches() {
     }
     puts("Mandos de conducción activos hasta el borde de la pantalla y entre las flechas.");
 }
+// Mandos invertidos para zurdos: flechas a la derecha, pedales a la izquierda y el mismo guardado.
+void leftHanded() {
+    // El ajuste viaja en el octeto de la ayuda al giro: el guardado ni crece ni se recoloca.
+    size_t where = 0;
+    for (int aid = 0; aid <= 2; aid++) {
+        Profile plain;
+        plain.aid = aid;
+        Profile lefty = plain;
+        lefty.mirror = true;
+        const auto before = plain.save(), after = lefty.save();
+        assert(before.size() == after.size());
+        int changed = 0;
+        for (size_t j = 0; j + 4 < before.size(); j++)
+            if (before[j] != after[j]) {
+                changed++;
+                where = j;
+            }
+        // Un guardado anterior, con la ayuda de 0 a 2, es el de los mandos normales.
+        assert(changed == 1 && before[where] == aid && after[where] == aid + 3);
+        Profile read;
+        read.mirror = true;
+        assert(read.load(before) && !read.mirror && read.aid == aid && read.save() == before);
+        assert(read.load(after) && read.mirror && read.aid == aid && read.save() == after);
+    }
+    // Fuera de rango se rechaza y el perfil queda como estaba.
+    auto bad = Profile{}.save();
+    bad[where] = 6;
+    const auto crc = crc32(0, bad.data(), bad.size() - 4);
+    for (int j = 0; j < 4; j++)
+        bad[bad.size() - 4 + j] = (crc >> (j * 8)) & 255;
+    Profile kept;
+    kept.mirror = true;
+    kept.aid = 1;
+    assert(!kept.load(bad) && kept.mirror && kept.aid == 1);
+    auto apart = [](const Game& g) {
+        for (auto& a : g.buttons)
+            for (auto& b : g.buttons)
+                if (a.act != b.act)
+                    assert(fabsf(a.pos.x - b.pos.x) >= a.half.x + b.half.x - .01f ||
+                           fabsf(a.pos.z - b.pos.z) >= a.half.z + b.half.z - .01f);
+    };
+    int displays[][6] = {{1280, 720, 0, 0, 0, 0}, {1560, 720, 86, 16, 0, 22}, {1024, 768, 0, 0, 0, 0},
+                         {960, 480, 0, 0, 0, 0},  {800, 480, 38, 64, 18, 0},  {2400, 1080, 110, 16, 0, 28},
+                         {720, 1016, 0, 0, 0, 40}};
+    for (auto& d : displays) {
+        Game g;
+        g.init();
+        Screen s;
+        s.size(d[0], d[1], d[2], d[3], d[4], d[5]);
+        g.resize(s);
+        g.profile.tutorial = false;
+        // La fila de Ajustes alterna el modo con un toque, cabe con las demás y se alcanza con teclas.
+        tap(g, Act::Options);
+        checkButtons(g);
+        apart(g);
+        tap(g, Act::Mirror);
+        assert(g.profile.mirror && g.dirty);
+        checkButtons(g);
+        tap(g, Act::Mirror);
+        assert(!g.profile.mirror);
+        g.key(Key::Down, true);
+        g.key(Key::Down, false);
+        g.focusAct = Act::Aid;
+        g.focusValue = 1;
+        g.key(Key::Down, true);
+        g.key(Key::Down, false);
+        assert(g.focusAct == Act::Mirror);
+        g.key(Key::Accept, true);
+        g.key(Key::Accept, false);
+        assert(g.profile.mirror);
+        g.key(Key::Accept, true);
+        g.key(Key::Accept, false);
+        assert(!g.profile.mirror);
+        g.key(Key::Down, true);
+        g.key(Key::Down, false);
+        assert(g.focusAct == Act::Music);
+        g.key(Key::Up, true);
+        g.key(Key::Up, false);
+        assert(g.focusAct == Act::Mirror);
+        tap(g, Act::Back);
+        g.begin(false);
+        const float middle = g.screen.L + g.screen.R;
+        for (bool automatic : {true, false}) {
+            g.profile.automatic = automatic;
+            g.profile.mirror = false;
+            g.layout();
+            checkButtons(g);
+            apart(g);
+            const auto normal = g.buttons;
+            g.profile.mirror = true;
+            g.layout();
+            checkButtons(g);
+            apart(g);
+            assert(g.buttons.size() == normal.size());
+            for (size_t j = 0; j < normal.size(); j++) {
+                const Button &a = normal[j], &b = g.buttons[j];
+                assert(a.act == b.act && a.pos.z == b.pos.z && a.half.x == b.half.x && a.half.z == b.half.z);
+                const bool pedal = a.act == Act::Brake || a.act == Act::Drift || a.act == Act::Gas;
+                const bool wheel = a.act == Act::Left || a.act == Act::Right;
+                // Los pedales se reflejan; la pausa y el objeto no se mueven.
+                if (pedal)
+                    assert(fabsf(a.pos.x + b.pos.x - middle) < .01f && b.pos.x < middle * .5f);
+                else if (!wheel)
+                    assert(a.pos.x == b.pos.x);
+            }
+            // Las flechas pasan a la derecha sin cambiar de orden ni de separación.
+            V left = center(g, Act::Left), right = center(g, Act::Right);
+            V oldLeft{}, oldRight{};
+            for (auto& a : normal) {
+                if (a.act == Act::Left)
+                    oldLeft = a.pos;
+                if (a.act == Act::Right)
+                    oldRight = a.pos;
+            }
+            assert(left.x > middle * .5f && left.x < right.x);
+            assert(fabsf(left.x + oldRight.x - middle) < .01f && fabsf(right.x + oldLeft.x - middle) < .01f);
+            assert(g.find(Act::Gas) ? !automatic : automatic);
+        }
+        // El canto de la pantalla sigue conduciendo: ahora las flechas están a la derecha.
+        g.profile.automatic = true;
+        g.layout();
+        waitFor(g, 4);
+        assert(g.page == Page::Running);
+        g.touch(0, 1, g.screen.w - 1, g.screen.h - 1);
+        assert(g.held(Act::Right) && !g.held(Act::Left) && !g.held(Act::Drift));
+        g.touch(0, 2, 1, g.screen.h - 1);
+        assert(g.held(Act::Drift));
+        assert(g.control().turn == 1 && g.control().drift);
+        g.touch(3, 0, 0, 0);
+        finger(g, 1, 0, Act::Left);
+        assert(g.control().turn == -1);
+        g.touch(3, 0, 0, 0);
+    }
+    // El teclado y el mando no cambian con el ajuste.
+    Game g;
+    g.init();
+    g.profile.tutorial = false;
+    g.profile.mirror = true;
+    g.begin(false);
+    g.key(Key::Left, true);
+    assert(g.control().turn == -1);
+    g.key(Key::Left, false);
+    g.key(Key::Right, true);
+    assert(g.control().turn == 1);
+    puts("Mandos invertidos: guardado compatible, fila de ajustes y reflejo de los mandos comprobados.");
+}
 void interfaceTests() {
     int displays[][6] = {{1280, 720, 0, 0, 0, 0}, {960, 480, 0, 0, 0, 0},    {2400, 1080, 110, 16, 0, 28},
                          {1024, 768, 0, 0, 0, 0}, {800, 480, 38, 64, 18, 0}, {2520, 1080, 0, 150, 0, 0},
@@ -954,11 +1298,18 @@ void interfaceTests() {
             assert(level() == 0);
             tap(g, Act::Mute);
             assert(u.sound && u.music);
+            // Quien juega sin efectos o sin música recupera justo lo que tenía.
             u.sound = false;
             tap(g, Act::Mute);
             assert(!u.sound && !u.music);
             tap(g, Act::Mute);
-            assert(u.sound && u.music);
+            assert(!u.sound && u.music);
+            u.sound = true;
+            u.music = false;
+            tap(g, Act::Mute);
+            tap(g, Act::Mute);
+            assert(u.sound && !u.music);
+            u.music = true;
         }
         tap(g, Act::Records);
         checkButtons(g);
@@ -1315,6 +1666,89 @@ void ghostsAndData() {
            "las trazadas. Guardados dañados rechazados.\n",
            bytes.size(), lean.size(), runs.size());
 }
+// Una misma meta puede desbloquear dos pinturas: la meta las recuerda todas, no solo la última.
+void twoPaints() {
+    Game g;
+    g.init();
+    g.profile.tutorial = false;
+    // Con una victoria y un podio en la otra copa, ganar esta da a la vez Oro y Aurora.
+    g.profile.wins = 1;
+    g.profile.trophies[0][0] = 2;
+    tap(g, Act::Play);
+    tap(g, Act::PickMode, int(Mode::Cup));
+    tap(g, Act::Cup, 1);
+    tap(g, Act::Start);
+    auto& c = g.profile.cup[1];
+    c.next = 3;
+    c.scores[c.entrant.driver] = 100;
+    assert(g.profile.unlocked(4) && !g.profile.unlocked(6) && !g.profile.unlocked(7));
+    tap(g, Act::Grid);
+    assert(g.newPaints == 0 && g.newPaint == -1);
+    reachFinish(g);
+    assert(g.profile.unlocked(6) && g.profile.unlocked(7));
+    assert(g.newPaints == (1u << 6 | 1u << 7) && g.newPaint == 7);
+    g.layout();
+    checkButtons(g);
+    // Una sola pintura deja un solo bit: el primer récord de contrarreloj da Perla.
+    Game one;
+    one.init();
+    one.profile.tutorial = false;
+    tap(one, Act::Play);
+    tap(one, Act::PickMode, int(Mode::Clock));
+    tap(one, Act::Track, 0);
+    tap(one, Act::Start);
+    tap(one, Act::Grid);
+    reachFinish(one);
+    assert(one.newPaints == 1u << 5 && one.newPaint == 5);
+    // La carrera siguiente empieza sin pinturas pendientes de anunciar.
+    one.begin(false);
+    assert(one.newPaints == 0 && one.newPaint == -1);
+    // Ajustes recuerda la última fila tocada para explicarla al pie y la olvida al volver a entrar.
+    Game s;
+    s.init();
+    tap(s, Act::Options);
+    assert(s.settingsRow == Act::Nil);
+    const auto before = s.profile.save();
+    tap(s, Act::Mirror);
+    assert(s.settingsRow == Act::Mirror && s.profile.mirror);
+    tap(s, Act::Mirror);
+    tap(s, Act::Ghost);
+    assert(s.settingsRow == Act::Ghost && !s.profile.ghost);
+    tap(s, Act::Ghost);
+    assert(s.profile.save() == before);
+    tap(s, Act::Back);
+    tap(s, Act::Options);
+    assert(s.settingsRow == Act::Nil);
+    puts("Dos pinturas desbloqueadas en la misma meta y fila de ajustes explicada comprobadas.");
+}
+void cupPreselection() {
+    // Con una copa a medias y la otra elegida, Campeonato se abre en la que se puede continuar.
+    Profile saved;
+    saved.tutorial = false;
+    saved.cup[1].next = 2;
+    Game g;
+    g.init(saved.save());
+    assert(g.cupId == 0 && g.profile.cup[1].next == 2);
+    tap(g, Act::Play);
+    tap(g, Act::PickMode, int(Mode::Cup));
+    assert(g.cupId == 1 && g.profile.route == 6 && g.find(Act::ResumeCup));
+    checkButtons(g);
+    // La otra se sigue pudiendo elegir para empezarla.
+    tap(g, Act::Cup, 0);
+    assert(g.cupId == 0 && g.profile.route == 0 && !g.find(Act::ResumeCup));
+    // Si la elegida también está a medias, se respeta.
+    g.profile.cup[0].next = 1;
+    tap(g, Act::Back);
+    tap(g, Act::PickMode, int(Mode::Cup));
+    assert(g.cupId == 0 && g.profile.route == 1 && g.find(Act::ResumeCup));
+    // Sin copas a medias no cambia nada: una terminada no cuenta.
+    g.profile.cup[0].next = 0;
+    g.profile.cup[1].next = 4;
+    tap(g, Act::Back);
+    tap(g, Act::PickMode, int(Mode::Cup));
+    assert(g.cupId == 0 && g.profile.route == 0 && !g.find(Act::ResumeCup));
+    puts("Preselección de la copa a medias comprobada.");
+}
 void audioTest() {
     Mixer mix;
     Game g;
@@ -1363,11 +1797,16 @@ int main() {
     interfaceTests();
     smoothDrawing();
     edgeTouches();
+    leftHanded();
     finishTaps();
     contacts();
     focusRows();
+    twoPaints();
+    cupPreselection();
     solids();
     ladder();
+    guard();
+    cadence();
     keyboard();
     cupsAndMedals();
     ghostsAndData();

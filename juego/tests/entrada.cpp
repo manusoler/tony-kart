@@ -120,6 +120,20 @@ int main() {
                 t0 = app->race.timer;
         }
         assert(fabsf(app->race.timer - t0 - .5f) < .02f);
+        // A su hora no se pide saltar refrescos; con todas las imágenes tarde, sí.
+        assert(TK(lag)(&env, nullptr, jlong(16666667)) == 0);
+        for (int f = 0; f < Cadence::window * Cadence::patience + 2; f++)
+            cadence.feed(1 / 30., double(budget) * 1e-9);
+        assert(TK(lag)(&env, nullptr, jlong(33333333)) == 1);
+        // Al salir de la carrera se vuelve al ritmo normal: un bache no dura más que esa carrera.
+        const Page racing = app->page;
+        app->page = Page::Home;
+        for (int f = 31; f <= 32; f++) {
+            TK(clock)(&env, nullptr, jlong(5000000000LL + f * 16666667LL));
+            TK(render)(&env, nullptr);
+        }
+        assert(TK(lag)(&env, nullptr, jlong(16666667)) == 0);
+        app->page = racing;
         TK(clock)(&env, nullptr, 0);
         TK(render)(&env, nullptr);
         TK(pcm)(&env, nullptr, &wave);

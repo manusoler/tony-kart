@@ -15,10 +15,22 @@ struct Racer {
     // Derrape pulsado, cargue o no, y tiempo perdiendo gas en curva por no girar.
     bool slide = false;
     float idle = 0;
+    // Tiempo que queda de empuje al salir de una curva; lo aprovecha la aceleración.
+    float exit = 0;
     // Tiempo que falta para que el derrape vuelva a cargar tras un turbo de derrape.
     float cool = 0;
     // Tiempo con la flecha apoyada contra el borde en recta, con el signo del giro.
     float pin = 0;
+    // La flecha está pulsada con el giro a ciegas por encima del límite: no mueve el volante.
+    bool stuck = false;
+    // Lado hacia el que un rival acaba de empujar el kart: ese golpe de muro no es culpa suya.
+    float shoved = 0;
+    // Tiempo que le queda a la pulsación actual por haber acompañado a una curva, y su lado.
+    float anchor = 0;
+    int anchored = 0;
+    // Cambios de lado recientes de la flecha y último lado pulsado.
+    float flutter = 0;
+    int side = 0;
     int lap = 0;
     Item item = None;
 };

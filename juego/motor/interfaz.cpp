@@ -128,6 +128,10 @@ void Paint::circle(Act a, float x, float y, float rad) {
     icon(a, x, y, rad * .59f, white);
 }
 void Paint::header(const string& name, bool garageButton) {
+    // En pantallas más altas que 16:9 la sombra llega hasta el borde superior real.
+    const float shade = t + 59 - 143 * .5f;
+    if (shade > 0)
+        rect(s.w * .5f, shade * .5f, s.w, shade, night, 179);
     gradient(s.w * .5f, t + 59, s.w, 143, night, 179, 0);
     circle(Act::Back, l + 57, t + 54, 35);
     bold(cx, t + 53, name, 43, white, w - 395);
@@ -264,6 +268,9 @@ void Game::layout() {
             focusDefault();
         if (const Button* b = focused()) {
             float w = b->half.x * 2 + 14, h = b->half.z * 2 + 14;
+            // El marco de una pintura se ciñe a su círculo: la zona táctil llega hasta el rótulo.
+            if (b->act == Act::Paint)
+                w = h = std::min(w, 68.f);
             for (float side : {-1.f, 1.f}) {
                 a.rect(b->pos.x, b->pos.z + side * h * .5f, w + 6, 6, white);
                 a.rect(b->pos.x + side * w * .5f, b->pos.z, 6, h + 6, white);
