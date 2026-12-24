@@ -23,7 +23,7 @@ constexpr Vehicle vehicles[cars] = {{"Clásico", 7, 7, 7, 0xf43136},  {"Buggy", 
                                     {"Fórmula", 10, 5, 6, 0x1d7cff}, {"Todoterreno", 5, 7, 9, 0x0fb97f},
                                     {"Retro", 9, 7, 5, 0xcf49c6},    {"Lancha", 7, 5, 9, 0x18b9dd}};
 // Peso de cada punto de las barras del garaje en la simulación.
-constexpr float topShare = .22f, turboShare = .05f, gripShare = .1f, gripCorner = .015f;
+constexpr float topShare = .22f, turboShare = .05f, gripShare = .05f, gripCorner = .015f;
 // La aceleración se nota al salir de cada curva: durante este tiempo, cada punto por encima
 // o por debajo de 7 suma o resta esta velocidad.
 constexpr float exitTime = 1.5f, exitShare = .7f;
@@ -44,6 +44,10 @@ constexpr float pinLimit = 1.f;
 // El giro a ciegas (en recta o contra la curva) se acumula hasta este margen sobre el límite
 // y se olvida a este ritmo por segundo con la flecha suelta: soltar un instante no lo borra.
 constexpr float pinHold = .25f, pinFade = .1f;
+// Girar hacia una curva que ya se pisa borra giro a ciegas a este ritmo mientras no se haya
+// pasado el límite: unos errores sueltos no dejan sin volante a quien después conduce bien.
+constexpr float pinMend = .5f;
+constexpr float warnTime = .5f;
 // Una pulsación que acompaña a una curva sigue contando este tiempo después de ella: quien
 // gira tarde o suelta tarde no gira a ciegas.
 constexpr float pinGrace = 1.5f;
@@ -51,10 +55,14 @@ constexpr float pinGrace = 1.5f;
 constexpr float edgeLead = .30f;
 // Corrección lateral máxima por paso al separar dos karts: unos 5 m/s.
 constexpr float pushStep = .045f;
-constexpr float rivalPace[3] = {.110f, .080f, .075f};
+constexpr float rivalPace[3] = {.135f, .080f, .075f};
 // Ritmo extra de los rivales de Paseo en cada circuito. Donde hay más recta, el recorte
 // por no girar pesa menos y se ganaba a menudo usando solo los objetos.
-constexpr float easyPace[8] = {.030f, .050f, .020f, .055f, 0, .015f, .027f, .030f};
+constexpr float easyPace[8] = {.012f, .032f, .020f, .028f, .027f, .009f, .035f, .050f};
+// Ritmo extra de los rivales de Sport y de Experto en cada circuito, para que la misma
+// habilidad rinda parecido en los ocho.
+constexpr float hardPace[2][8] = {{.024f, .033f, 0, .008f, .045f, .024f, .002f, .054f},
+                                  {0, .055f, -.014f, -.010f, .042f, .034f, .012f, .055f}};
 constexpr const char* finishes[] = {"Original", "Coral", "Turquesa", "Lima",
                                     "Noche",    "Perla", "Oro",      "Aurora"};
 constexpr Color paints[] = {0, 0xff6f61, 0x00c5d6, 0xaceb21, 0x392469, 0xfffceb, 0xffc124, 0xeb4cde};

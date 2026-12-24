@@ -544,6 +544,37 @@ void ladder() {
             }
             assert(p.lap == 1);
         }
+    // El aviso de soltar la flecha no parpadea al aporrearla: dura entre toque y toque.
+    {
+        Race r;
+        r.init(0, Mode::Clock, 0, 2, 0, 0, 0, 1);
+        int n = 0;
+        auto tap = [&] { r.tick(tick, {n++ % 20 < 10 ? -1.f : 0.f, 1}); };
+        while (r.k[0].warn <= 0 && r.timer < 40)
+            tap();
+        assert(r.k[0].warn > 0);
+        for (int k = 0; k < 120 * 2; k++) {
+            tap();
+            assert(r.k[0].warn > 0);
+        }
+        // Con la flecha suelta se retira enseguida.
+        for (int k = 0; k < 120; k++)
+            r.tick(tick, {0, 1});
+        assert(r.k[0].warn <= 0);
+    }
+    // Un turbo gastado sin girar en una curva también cuenta para el aviso de girar.
+    {
+        Race r;
+        r.init(0, Mode::Clock, 0, 2, 0, 0, 0, 1);
+        while (r.k[0].idle <= .2f && r.timer < 60)
+            r.tick(tick, {0, 1});
+        assert(r.k[0].idle > .2f);
+        r.k[0].boost = 2;
+        const float before = r.k[0].idle;
+        for (int k = 0; k < 24; k++)
+            r.tick(tick, {0, 1});
+        assert(r.k[0].boost > 0 && r.k[0].idle > before);
+    }
     // Soltar la flecha devuelve el control: girar hacia la curva vuelve a contar.
     {
         Race r;
@@ -1749,6 +1780,47 @@ void cupPreselection() {
     assert(g.cupId == 0 && g.profile.route == 0 && !g.find(Act::ResumeCup));
     puts("Preselección de la copa a medias comprobada.");
 }
+void tutorialBack() {
+    // Atrás en el tutorial retrocede un paso y, desde el primero, vuelve a la selección
+    // sin darlo por visto ni empezar la carrera. «Saltar» sigue arrancando.
+    for (int cup = 0; cup < 2; cup++) {
+        Game g;
+        g.init();
+        g.resize({1280, 720});
+        assert(g.profile.tutorial);
+        tap(g, Act::Play);
+        tap(g, Act::PickMode, int(cup ? Mode::Cup : Mode::Quick));
+        const Page from = cup ? Page::Cups : Page::Pick;
+        assert(g.page == from);
+        tap(g, Act::Start);
+        assert(g.page == Page::Learn && g.lesson == 0);
+        tap(g, Act::Next);
+        tap(g, Act::Next);
+        assert(g.lesson == 2);
+        assert(!g.back() && g.page == Page::Learn && g.lesson == 1);
+        g.key(Key::Cancel, true);
+        g.key(Key::Cancel, false);
+        assert(g.page == Page::Learn && g.lesson == 0);
+        checkButtons(g);
+        assert(!g.back() && g.page == from && g.profile.tutorial);
+        checkButtons(g);
+        // Al volver a entrar empieza por el primer paso y se puede saltar.
+        tap(g, Act::Start);
+        assert(g.page == Page::Learn && g.lesson == 0 && g.profile.tutorial);
+        tap(g, Act::Skip);
+        assert(g.page == Page::Intro && !g.profile.tutorial);
+    }
+    // Desde la portada vuelve a la portada, también sin darlo por visto.
+    Game g;
+    g.init();
+    g.resize({1280, 720});
+    tap(g, Act::Learn);
+    tap(g, Act::Next);
+    assert(!g.back() && g.page == Page::Learn && g.lesson == 0);
+    assert(!g.back() && g.page == Page::Home && g.profile.tutorial);
+    assert(g.back());
+    puts("Atrás en el tutorial comprobado.");
+}
 void audioTest() {
     Mixer mix;
     Game g;
@@ -1803,6 +1875,7 @@ int main() {
     focusRows();
     twoPaints();
     cupPreselection();
+    tutorialBack();
     solids();
     ladder();
     guard();

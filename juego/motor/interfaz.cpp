@@ -271,6 +271,8 @@ void Game::layout() {
             // El marco de una pintura se ciñe a su círculo: la zona táctil llega hasta el rótulo.
             if (b->act == Act::Paint)
                 w = h = std::min(w, 68.f);
+            // Junto al borde superior el marco se estrecha para verse entero.
+            h = std::min(h, 2 * (b->pos.z - a.s.T - 6));
             for (float side : {-1.f, 1.f}) {
                 a.rect(b->pos.x, b->pos.z + side * h * .5f, w + 6, 6, white);
                 a.rect(b->pos.x + side * w * .5f, b->pos.z, 6, h + 6, white);

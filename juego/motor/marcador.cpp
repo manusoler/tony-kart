@@ -136,7 +136,7 @@ void Paint::race() {
                 for (int j = -1; j < 2; j++)
                     arc(x + j * 16 * fit, y - 35 * fit, 31 * fit, 6 * fit, .45f, 2.52f, fg, 255, 12);
             }
-            label(x, y + hh * .251f, name, 21 * std::max(.9f, fit), fg, ww - 14);
+            label(x, y + hh * .251f, name, 23 * std::max(.9f, fit), fg, ww - 14);
         }
     };
     float y = bottom - 64 * scale;
@@ -185,7 +185,7 @@ void Paint::race() {
     label(cx + 41, bottom - 11, "km/h", 23, hit ? white : cyan);
     // Sin girar en una curva con ayuda, el kart afloja: se avisa pasado un momento.
     // La flecha apoyada se avisa en cuanto deja de contar, también en recta.
-    const bool pinned = driver.stuck;
+    const bool pinned = driver.warn > 0;
     // Tras un turbo de derrape, el siguiente tarda en cargar: se dice, para no confundirlo con una recta.
     const bool resting = driver.slide && driver.cool > 0 && driver.drift <= 0;
     const bool hint = driver.idle > .8f || pinned;
@@ -198,16 +198,16 @@ void Paint::race() {
                      : driver.slide  ? (driver.drift >= 1.35f  ? "¡Turbo doble!"
                                         : driver.drift >= .46f ? "¡Suelta!"
                                                                : "Derrape")
-                     : driver.boost  ? "Turbo"
                      : hint          ? "¡Gira!"
+                     : driver.boost  ? "Turbo"
                      : driver.shield ? "Escudo"
                      : driver.magnet ? "Imán"
                                      : "Rebufo";
         float progress = pinned          ? 0
                          : resting       ? sat(driver.cool / (1.64f + driftRest))
                          : driver.slide  ? sat(driver.drift / 1.35f)
-                         : driver.boost  ? sat(driver.boost / 2.6f)
                          : hint          ? 0
+                         : driver.boost  ? sat(driver.boost / 2.6f)
                          : driver.shield ? driver.shield / 6.5f
                          : driver.magnet ? driver.magnet / 4.8f
                                          : 1;
@@ -219,11 +219,14 @@ void Paint::race() {
         // En pantallas estrechas la pastilla se ajusta al hueco entre la flecha y el velocímetro.
         float from = x0 + 211 * scale + (131 * scale + 5) * .5f + 9, to = cx - 86;
         // El aviso largo usa todo el hueco para no encoger la letra.
-        float wide = std::min(pinned ? 232.f : 170.f, to - from);
+        // Si no cabe a su tamaño, sube encima del velocímetro en lugar de encoger.
+        const bool above = pinned && to - from < 232;
+        float wide = above ? 232.f : std::min(pinned ? 232.f : 170.f, to - from);
         // Con los mandos invertidos queda al otro lado del velocímetro, de nuevo junto a las flechas.
-        float statusX = side(std::max(to - 4 - wide * .5f, from + wide * .5f));
-        round(statusX, bottom - 13, wide, 49, 14, night, 218);
-        label(statusX, bottom - (progress > .002f ? 20 : 14), tag, 24, col, wide - 12);
+        float statusX = above ? cx : side(std::max(to - 4 - wide * .5f, from + wide * .5f));
+        const float statusY = bottom - (above ? 67 : 13);
+        round(statusX, statusY, wide, 49, 14, night, 218);
+        label(statusX, statusY - (progress > .002f ? 7 : 1), tag, 24, col, wide - 12);
         if (progress > .002f) {
             float bar = wide - 24;
             round(statusX - bar * .5f * (1 - progress), bottom + 3, bar * progress, 7, 3, col);
@@ -316,7 +319,7 @@ void Paint::learn() {
     label(cx, cy + 24, (byKeys ? k1 : l1)[j], 29, white, ww - 66);
     label(cx, cy + 71, (byKeys ? k2 : l2)[j], 27, cyan, ww - 69);
     for (int k = 0; k < 3; k++)
-        disk(cx + 22 * (k - 1), cy + 119, 6, j == k ? lemon : slate);
+        disk(cx + 22 * (k - 1), cy + 119, 6, j == k ? lemon : dim);
     button(Act::Skip, cx - 143, cy + 184, 222, 64, "Saltar", false, 0, 26);
     button(Act::Next, cx + 125, cy + 184, 277, 64,
            j == 2 ? (g.fromRace ? "¡A correr!" : "Listo") : "Siguiente", true, 0, 28);

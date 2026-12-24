@@ -67,7 +67,7 @@ void Paint::pick(bool isCup) {
                 if (selected)
                     check(u - gap * .5f + 28, y, 13, lemon);
                 else
-                    label(u - gap * .5f + 28, y, number(k + 1), 19, night);
+                    label(u - gap * .5f + 28, y, number(k + 1), 21, night);
                 label(u + 13, y, routes[k].name, size, selected ? navy : white, gap - 72);
             }
         }
@@ -100,7 +100,7 @@ void Paint::pick(bool isCup) {
                       23, col, ww - 200);
             }
             if (running)
-                label(x + 36, y + 63, "En curso  ·  prueba " + number(p.cup[c].next + 1) + " de 4", 20,
+                label(x + 36, y + 63, "En curso  ·  prueba " + number(p.cup[c].next + 1) + " de 4", 22,
                       selected ? navy : lemon, ww - 236);
             if (selected)
                 check(x + ww * .5f - 54, y - 54, 18, navy);
@@ -120,8 +120,8 @@ void Paint::pick(bool isCup) {
     if (!isCup) {
         map(g.preview, cr - rw * .5f + 89, y, 129, 91, false);
         label(cr + 73, y - 37, routes[id].name, 33, white, rw - 185);
-        label(cr + 73, y + 7, routes[id].zone, 21, cyan, rw - 174);
-        label(cr + 73, y + 48, number(int(routes[id].length)) + " m  ·  3 vueltas", 21, soft, rw - 185);
+        label(cr + 73, y + 7, routes[id].zone, 23, cyan, rw - 174);
+        label(cr + 73, y + 48, number(int(routes[id].length)) + " m  ·  3 vueltas", 23, soft, rw - 185);
     } else {
         auto outfit = resume ? c.entrant : p.chosen;
         portrait(outfit.driver, cr - rw * .5f + 76, y, 117);
@@ -150,7 +150,7 @@ void Paint::garage() {
     label(left, t + 106, string(drivers[a.driver].name) + "  ·  " + vehicles[a.car].name, 28, white,
           lw * .75f);
     round(left, cy + 139, 262, 34, 16, night, 172);
-    label(left, cy + 138, "Arrastra para girar", 21, white);
+    label(left, cy + 138, "Arrastra para girar", 23, white);
     panel(left, b - 105, lw, 150, 22);
     auto& spec = vehicles[a.car];
     string stats[] = {"Velocidad", "Aceleración", "Agarre"};
@@ -164,7 +164,7 @@ void Paint::garage() {
                   k < int(values[j]) ? (j == 0   ? lemon
                                         : j == 1 ? mint
                                                  : sky)
-                                     : slate);
+                                     : 0x41669a);
     }
     panel(right, cy + 28, ww, 581);
     float gap = (ww - 31) * .25f;
@@ -286,12 +286,12 @@ void Paint::records() {
             float xx = x + (j - 1) * ww * .305f;
             cup(xx, t + 224, 27, medal == 1 ? lemon : medal == 2 ? ice : medal == 3 ? 0xff8a59 : 0x486488);
             label(xx, t + 273, medal ? string(levels[j]) + " · " + number(medal) + "º" : string(levels[j]),
-                  21, medal ? white : soft, ww * .284f);
+                  23, medal ? white : soft, ww * .284f);
         }
         // Una línea separa las medallas de la tabla: sus cabeceras no se leen con las dificultades.
         rect(x, t + 302, ww - 32, 2, soft, 90);
-        label(x + ww * .115f, t + 329, "Puesto", 18, cyan);
-        label(x + ww * .33f, t + 329, "Récord", 18, cyan);
+        label(x + ww * .115f, t + 329, "Puesto", 21, cyan);
+        label(x + ww * .33f, t + 329, "Récord", 21, cyan);
         for (int j = 0; j < 4; j++) {
             float y = t + 375 + j * 68;
             int id = 4 * c + j;

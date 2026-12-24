@@ -287,6 +287,9 @@ void Game::pause() {
 bool Game::back() {
     if (page == Page::Home)
         return true;
+    // Los resultados recién mostrados tampoco se saltan con el atrás del sistema.
+    if (page == Page::Finish && since < finishGuard)
+        return false;
     action(Act::Back);
     return false;
 }
@@ -327,7 +330,15 @@ void Game::action(Act a, int v) {
                     change(previous);
                     break;
                 case Page::Learn:
-                    action(Act::Skip);
+                    // Atrás deshace un paso. Desde el primero vuelve a la pantalla anterior
+                    // sin dar el tutorial por visto ni empezar la carrera.
+                    if (lesson > 0) {
+                        lesson--;
+                        since = 0;
+                    } else if (!fromRace)
+                        change(Page::Home);
+                    else
+                        change(mode == Mode::Cup ? Page::Cups : Page::Pick);
                     break;
                 case Page::Pick:
                 case Page::Cups:

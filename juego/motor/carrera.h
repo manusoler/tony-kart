@@ -30,6 +30,10 @@ struct Racer {
     int anchored = 0;
     // Cambios de lado recientes de la flecha y último lado pulsado.
     float flutter = 0;
+    // La flecha estaba pulsada en el paso anterior.
+    bool held = false;
+    // Tiempo que sigue en pantalla el aviso de soltar la flecha tras la última pulsación anulada.
+    float warn = 0;
     int side = 0;
     int lap = 0;
     Item item = None;

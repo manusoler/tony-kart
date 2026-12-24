@@ -98,7 +98,7 @@ void Paint::finish() {
             label(x + ww * .256f, y,
                   inCup ? "+" + number(points[j]) + (points[j] == 1 ? " pt" : " pts")
                         : vehicles[car.car].name,
-                  21, order[j] ? soft : navy, ww * .32f);
+                  23, order[j] ? soft : navy, ww * .32f);
         }
     }
     if (g.newPaints) {

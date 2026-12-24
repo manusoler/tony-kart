@@ -248,6 +248,8 @@ Drive Race::bot(int i, float dt) {
     float pace = .77f + level * .087f + rivalPace[level] + .007f * i + .017f * sinf(timer * .83f + i * 4.37f);
     if (!level)
         pace += easyPace[track.id];
+    else
+        pace += hardPace[level - 1][track.id];
     pace += std::clamp(gap * .0004f, -.027f, .035f);
     pace -= std::min(.12f, fabsf(cur) * 1.25f) * (1.27f - level * .28f);
     bool drift = level == 2 && fabsf(cur) > .022f && r.speed > 16;
@@ -329,9 +331,16 @@ void Race::advance(int i, Drive in, float dt) {
     const bool pinned = r.pin > pinLimit;
     // Tampoco lo es alternar las flechas sin parar: un par de correcciones no llegan al límite.
     if (i == 0) {
-        const int side = in.turn > .3f ? 1 : in.turn < -.3f ? -1 : 0;
-        if (side && r.side && side != r.side)
+        // Se mira la flecha tal como se pulsa: un trompo no la suelta.
+        const int side = turned > .3f ? 1 : turned < -.3f ? -1 : 0;
+        // Cuenta cada cambio de lado y cada pulsación nueva, porque aporrear una flecha es lo
+        // mismo. No cuenta la pulsación hacia una curva que se pisa o que llega: dirigir a
+        // toques también es conducir.
+        const bool toward =
+            side && (bend * side > .004f || track.curvature(r.s + driftAhead, 24) * side >= .004f);
+        if (side && !toward && ((r.side && side != r.side) || !r.held))
             r.flutter = std::min(flutterLimit * 2, r.flutter + 1);
+        r.held = side;
         if (side)
             r.side = side;
         r.flutter = std::max(0.f, r.flutter - flutterFade * dt);
@@ -340,9 +349,13 @@ void Race::advance(int i, Drive in, float dt) {
     float automatic = pinned || wild ? 1.f : sat(1 - std::copysign(1.f, corner) * in.turn);
     float cut = idleCut * smooth((fabsf(corner) - .009f) * 55) * automatic;
     float maxSpeed = top * in.gas * (1 - cut);
-    r.idle = cut > .12f && in.gas > 0 && r.boost <= 0 ? r.idle + dt : 0;
+    // El turbo solo tapa el recorte si se gira al menos a medias hacia la curva: un impulso
+    // ganado a ciegas y gastado con el volante suelto rinde menos.
+    const float spare = cut * sat(automatic * 2 - 1);
+    // El aviso de girar cuenta también durante un turbo recortado.
+    r.idle = (r.boost > 0 ? spare : cut) > .12f && in.gas > 0 && !in.brake ? r.idle + dt : 0;
     if (r.boost > 0)
-        maxSpeed = top + 10.7f;
+        maxSpeed = (top + 10.7f) * (1 - spare);
     // En curva, cada punto de agarre por encima o por debajo de 7 suma o resta velocidad de paso.
     maxSpeed *= 1 + (spec.grip - 7) * gripCorner * smooth((fabsf(bend) - .006f) * 70);
     // Y cada punto de aceleración, empuje al salir de ella.
@@ -400,8 +413,14 @@ void Race::advance(int i, Drive in, float dt) {
             r.pin = std::min(pinLimit + pinHold, r.pin + dt * (edge > .5f && side * near > 0 ? 1.f : .6f));
         else if (!side)
             r.pin = std::max(0.f, r.pin - pinFade * dt);
+        else if (r.pin <= pinLimit && bend * side > .006f)
+            r.pin = std::max(0.f, r.pin - pinMend * dt);
         // Por encima del límite la flecha no cuenta hasta soltarla, y la ayuda conduce sola.
         r.stuck = side && r.pin > pinLimit;
+        // El aviso no parpadea con cada toque: dura un momento tras la última pulsación anulada.
+        r.warn = side && (r.stuck || wild)  ? warnTime
+                 : r.pin > pinLimit || wild ? std::max(0.f, r.warn - dt)
+                                            : 0;
         float center = std::clamp(r.d * .049f, -.25f, .25f);
         driveAngle -= assist * (1 - fabsf(r.steer)) * center;
         if (fabsf(r.d) > track.half - 1 && track.shortcut.bump(track.local(r.s)) > .69f)

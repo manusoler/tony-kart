@@ -239,6 +239,8 @@ public final class Tony extends Activity {
                 if (surface != null && surface.isValid()) {
                     surface.setFrameRate(rate, Surface.FRAME_RATE_COMPATIBILITY_DEFAULT);
                     requested = rate;
+                    // El sistema puede cambiar de modo enseguida: se vuelve a mirar en unos refrescos.
+                    paceCheck = 108;
                 }
             } catch (RuntimeException ex) {
                 Log.w(TAG, "No se ha podido indicar el ritmo de dibujo.", ex);
@@ -619,14 +621,26 @@ public final class Tony extends Activity {
                                     samples,
                                     EGL10.EGL_NONE};
                 int[] number = new int[1];
-                EGLConfig[] cfg = new EGLConfig[1];
-                if (egl.eglChooseConfig(display, attributes, cfg, 1, number) && number[0] > 0)
-                    return cfg[0];
+                EGLConfig[] cfg = new EGLConfig[64];
+                if (!egl.eglChooseConfig(display, attributes, cfg, cfg.length, number) || number[0] <= 0)
+                    continue;
+                // EGL ordena primero las de más bits de color: se busca la de 8 exactos.
+                int[] value = new int[1];
+                for (int i = 0; i < number[0] && i < cfg.length; i++) {
+                    boolean exact = true;
+                    for (int name : new int[] {EGL10.EGL_RED_SIZE, EGL10.EGL_GREEN_SIZE, EGL10.EGL_BLUE_SIZE})
+                        exact &= egl.eglGetConfigAttrib(display, cfg[i], name, value) && value[0] == 8;
+                    if (exact)
+                        return cfg[i];
+                }
+                return cfg[0];
             }
         }
         EGLConfig[] fallback = new EGLConfig[1];
-        int[] attrs = {EGL10.EGL_DEPTH_SIZE, 16, EGL10.EGL_RENDERABLE_TYPE, 4, EGL10.EGL_NONE};
-        egl.eglChooseConfig(display, attrs, fallback, 1, new int[1]);
+        int[] found = new int[1];
+        int[] attrs = {EGL10.EGL_DEPTH_SIZE, 16, EGL10.EGL_RENDERABLE_TYPE, 0x0040, EGL10.EGL_NONE};
+        if (!egl.eglChooseConfig(display, attrs, fallback, 1, found) || found[0] <= 0)
+            return null;
         return fallback[0];
     }
 }
