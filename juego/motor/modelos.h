@@ -5,6 +5,8 @@ namespace kart {
 struct Motion {
     float time = 0, turn = 0, spin = 0, lean = 0, boost = 0, cheer = 0, air = 0, speed = 0, brake = 0;
     bool simple = false;
+    // Con el modelo simple: tamaño mínimo de pieza que se dibuja, según la distancia.
+    float tiny = 0;
 };
 void driver(Mesh&, int id, const Motion& a);
 void vehicle(Mesh&, int id, int car, int finish, const Motion&);

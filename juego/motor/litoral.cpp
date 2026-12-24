@@ -68,7 +68,8 @@ void wheel3d(Mesh& m, float time) {
         V3 v = V3{p.x, -p.z, 0} * 19.56f;
         m.rod({}, v, .107f, .152f, j % 2 ? 0x73ffff : 0xffe6c6, 5, Luz);
         m.pose = turn.moved(v).roll(-time * .123f);
-        m.roundBox({0, -1.7f, 0}, {2.884f, 1.291f, 3.319f}, .519f, itemColors[1 + j % 6], Luz);
+        // Las cabinas se miran desde abajo: llevan fondo.
+        m.roundBox({0, -1.7f, 0}, {2.884f, 1.291f, 3.319f}, .519f, itemColors[1 + j % 6], Luz, 1, true);
         m.box({0, -1.031f, 0}, {2.477f, 1.257f, 2.484f}, 0x59487b, Cristal);
         m.box({0, -.415f, 0}, {3.212f, .329f, 3.034f}, 0xffefb5, Luz);
         m.pose = turn;

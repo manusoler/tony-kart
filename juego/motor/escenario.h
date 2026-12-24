@@ -15,6 +15,7 @@ struct Scene {
         auto& s = scenes.back();
         s.center = center;
         s.extent = extent;
+        s.mesh.apart = true;
         return s.mesh;
     }
     void create(const Track& track);

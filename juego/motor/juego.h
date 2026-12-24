@@ -85,6 +85,8 @@ class Game {
     Camera camera;
     Canvas ui;
     Mesh mobile, shadows, ghost;
+    // Rivales dibujados con el modelo simple: el cambio lleva histéresis para no alternar.
+    array<bool, pilots> simpleKart{};
     Track home;
     Scene land;
     Track preview;

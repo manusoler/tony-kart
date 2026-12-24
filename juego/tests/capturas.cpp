@@ -15,8 +15,18 @@ void capture(int w, int h, const string& folder, int layout = 0) {
     g.resize(s);
     assert(g.initGraphics(renderer));
     auto snap = [&](const string& name) {
+        // El sombreador sin descartes solo ahorra trabajo: la imagen es la misma píxel a píxel.
+        renderer.twoShaders = false;
         display.bind();
         g.frame(renderer);
+        const auto single = display.pixels();
+        renderer.twoShaders = true;
+        display.bind();
+        g.frame(renderer);
+        if (single != display.pixels()) {
+            fprintf(stderr, "%s: la imagen cambia con el sombreador sin descartes\n", name.c_str());
+            exit(1);
+        }
         display.capture((folder + "/" + name + ".png").c_str());
     };
     waitFor(g, 1.1f);
@@ -57,7 +67,21 @@ void capture(int w, int h, const string& folder, int layout = 0) {
         tap(g, Act::Next);
     }
     tap(g, Act::Grid);
-    waitFor(g, 2.4f);
+    waitFor(g, .1f);
+    snap("cuenta3");
+    {
+        // Con la cámara alta de la salida el recorte de primer plano no abre la calzada:
+        // bajo el kart no puede verse el azul del mar.
+        const auto image = display.pixels();
+        int sea = 0;
+        for (int y = int(h * .14f); y < int(h * .30f); y++)
+            for (int x = int(w * .4f); x < int(w * .6f); x++) {
+                const unsigned char* p = &image[4 * (size_t(y) * w + x)];
+                sea += p[2] > 180 && p[2] > p[0] + 120;
+            }
+        assert(sea < 40);
+    }
+    waitFor(g, 2.3f);
     snap("salida");
     waitFor(g, 1);
     snap("adelante");

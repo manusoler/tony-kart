@@ -16,7 +16,8 @@ void banner(Mesh& m, const Track& t) {
         m.face({side * (w + .751f), 6.36f, .019f}, 1.51f, .196f, cherry);
         m.face({side * (w + .26f), 6.36f, .023f}, .174f, .952f, cherry);
     }
-    m.roundBox({0, 5.213f, 0}, {w * 2 + .727f, 1.366f, 1.06f}, .22f, nightBlue);
+    // El arco se ve desde abajo al pasar: lleva fondo.
+    m.roundBox({0, 5.213f, 0}, {w * 2 + .727f, 1.366f, 1.06f}, .22f, nightBlue, Mate, 1, true);
     m.box({0, 4.599f, .494f}, {w * 2, .087f, .12f}, 0x43f9e3, Luz);
     m.box({0, 5.807f, .494f}, {w * 2, .104f, .12f}, c, Luz);
     for (float side : {-1.f, 1.f})

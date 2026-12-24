@@ -17,14 +17,15 @@ void tomato(Mesh& m) {
 }
 void prize(Mesh& m, Pose p, float time) {
     m.pose = p.yaw(PI * .15f + sinf(time * 3) * .295f).roll(.083f * sinf(time * 2));
-    m.roundBox({}, {1.35f, 1.35f, 1.35f}, .237f, 0x117ecf, Pintura);
-    m.roundBox({0, -.021f, 0}, {1.391f, .991f, 1.41f}, .241f, 0x183578, Pintura);
+    // Con fondo: en las cuestas las cajas se ven desde abajo.
+    m.roundBox({}, {1.35f, 1.35f, 1.35f}, .237f, 0x117ecf, Pintura, 1, true);
+    m.roundBox({0, -.021f, 0}, {1.391f, .991f, 1.41f}, .241f, 0x183578, Pintura, 1, true);
     for (int j = 0; j < 4; j++) {
         m.pose = m.pose.yaw(PI * .5f);
         m.label({0, .021f, .711f}, "?", .722f, .687f, 0xffef6a);
     }
     m.roundBox({0, .662f, 0}, {1.42f, .094f, 1.42f}, .229f, 0x42ffef, Luz);
-    m.roundBox({0, -.633f, 0}, {1.42f, .094f, 1.42f}, .229f, 0xffce44, Luz);
+    m.roundBox({0, -.633f, 0}, {1.42f, .094f, 1.42f}, .229f, 0xffce44, Luz, 1, true);
     m.pose = {};
 }
 void trails(Mesh& m, Pose pose, const Racer& r, float time) {
@@ -125,6 +126,7 @@ void Game::sceneRace() {
         camera.fov = 55.8f + speed * 2.96f + turbo * 6.f + intro * 5.31f;
         camera.subject = focus;
         camera.guard = .211f;
+        camera.floor = center.pos(player.d, 0).y;
     }
     attractions(mobile, t, time);
     if (race.mode != Mode::Clock && !victory) {
@@ -152,7 +154,9 @@ void Game::sceneRace() {
             mobile.ball({}, {1.394f, .031f, 1.088f}, 0x211c39, 12, 4, Goma);
             for (int j = 0; j < 6; ++j)
                 mobile.ball(at(fwd(j) * 1.12f), {.463f, .033f, .421f}, 0x211c39, 7, 3, Goma);
-            mobile.ball({0, .04f, 0}, {.923f, .026f, .669f}, 0x6a3083, 10, 3, Pintura);
+            // El centro brilla para distinguirse del asfalto también de noche.
+            mobile.ball({0, .04f, 0}, {.923f, .026f, .669f}, 0x9a58e0, 10, 3, Luz);
+            mobile.ball({-.28f, .058f, .16f}, {.3f, .02f, .2f}, 0xe9d6ff, 7, 3, Luz);
         }
     }
     mobile.pose = {};
@@ -186,7 +190,11 @@ void Game::sceneRace() {
         animate.boost = victory ? 0 : r.boost;
         animate.air = sat(height * .5f);
         animate.brake = i == 0 && held(Act::Brake) ? 1 : 0;
-        animate.simple = i && (ds > 9 || ds < -3);
+        const float slack = simpleKart[i] ? -.6f : .6f;
+        animate.simple = simpleKart[i] = i && (ds > 9 + slack || ds < -3 - slack);
+        // A lo lejos un kart mide unas decenas de píxeles: sobran las piezas de menos de dos.
+        // El umbral crece desde cero para que nada desaparezca de golpe.
+        animate.tiny = std::max(0.f, .006f * (ds - 40));
         if (victory) {
             animate.cheer = race.position() == 1 || race.mode == Mode::Clock ? .86f + .14f * sinf(time * 6)
                                                                              : .42f + .24f * sinf(time * 3);

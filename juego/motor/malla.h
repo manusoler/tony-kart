@@ -35,10 +35,52 @@ struct Cover {
     int first, count;
     V3 center, half;
 };
+// Las piezas planas se emiten por las dos caras y las cerradas por una, para que el
+// dibujo pueda descartar las caras traseras sin que desaparezca nada. Las pruebas lo
+// apagan para comparar con la imagen sin descarte.
+inline bool flatBothSides = true;
 struct Mesh {
     vector<Vert> vertices;
     vector<uint32_t> indices;
+    // Con «apart», los rótulos van a una lista propia que el dibujo coloca tras los demás
+    // triángulos: así lo opaco se pinta con un sombreador sin descartes.
+    vector<uint32_t> texts;
+    bool apart = false;
     bool reduced = false;
+    // Tamaño por debajo del cual un volumen no se emite: para modelos lejanos de pocos píxeles.
+    float tiny = 0;
+    // Mayor que cero mientras se construye un volumen cerrado.
+    int solid = 0;
+    // Al terminar un volumen convexo, sus caras quedan mirando hacia fuera aunque la
+    // pose esté reflejada o las medidas sean negativas.
+    struct Closed {
+        Mesh& mesh;
+        bool on;
+        size_t first;
+        V3 inside;
+        Closed(Mesh& m, V3 center, bool closed = true)
+            : mesh(m), on(closed), first(m.indices.size()), inside(m.pose(center)) {
+            mesh.solid += on;
+        }
+        ~Closed() {
+            if (!on)
+                return;
+            mesh.solid--;
+            mesh.outward(first, inside);
+        }
+    };
+    void outward(size_t first, V3 inside) {
+        for (size_t t = first; t + 2 < indices.size(); t += 3) {
+            V3 a = vertices[indices[t]].p, b = vertices[indices[t + 1]].p, c = vertices[indices[t + 2]].p;
+            V3 n = cross(b - a, c - a);
+            if (dot(n, n) < 1e-12f)
+                continue;
+            if (dot(n, a - inside) < 0)
+                for (size_t k = first; k + 2 < indices.size(); k += 3)
+                    std::swap(indices[k + 1], indices[k + 2]);
+            return;
+        }
+    }
     // Elementos elevados que se pueden volver translúcidos si se interponen en la vista.
     vector<Cover> covers;
     void cover(int first, V3 center, V3 half) {
@@ -48,15 +90,18 @@ struct Mesh {
     Pose pose{};
     void clear() {
         reduced = false;
+        tiny = 0;
         covers.clear();
         vertices.clear();
         indices.clear();
+        texts.clear();
         pose = {};
     }
     void free() {
         vector<Cover>().swap(covers);
         vector<Vert>().swap(vertices);
         vector<uint32_t>().swap(indices);
+        vector<uint32_t>().swap(texts);
         pose = {};
     }
     void vertex(V3 p, V3 n, Color c, Material m, float u = 0, float v = 0) {
@@ -73,6 +118,8 @@ struct Mesh {
         vertex(b, n, col, m);
         vertex(c, n, col, m);
         indices.insert(indices.end(), {i, i + 1, i + 2});
+        if (!solid && flatBothSides)
+            indices.insert(indices.end(), {i, i + 2, i + 1});
     }
     void quadGrad(V3 a, V3 b, V3 c, V3 d, Color ca, Color cb, Color cc, Color cd, Material m = Mate) {
         a = pose(a);
@@ -86,6 +133,8 @@ struct Mesh {
         vertex(c, n, cc, m, 1, 0);
         vertex(d, n, cd, m, 0, 0);
         indices.insert(indices.end(), {i, i + 1, i + 2, i, i + 2, i + 3});
+        if (!solid && flatBothSides)
+            indices.insert(indices.end(), {i, i + 2, i + 1, i, i + 3, i + 2});
     }
     void quad(V3 a, V3 b, V3 c, V3 d, Color col, Material m = Mate) {
         quadGrad(a, b, c, d, col, col, col, col, m);
@@ -99,6 +148,9 @@ struct Mesh {
         quad(p - x - y, p + x - y, p + x + y, p - x + y, c, m);
     }
     void box(V3 p, V3 s, Color c, Material m = Mate, float ao = 1, bool bottom = true) {
+        if (std::max({s.x, s.y, s.z}) < tiny)
+            return;
+        Closed volume(*this, p);
         V3 dx = X * (s.x * .5f), dy = Y * (s.y * .5f), dz = Z * (s.z * .5f);
         Color lo = ao == 1 ? c : tint(c, ao);
         V3 a = p - dx - dz, b = p - dx + dz, d = p + dx - dz, e = p + dx + dz;
@@ -112,8 +164,12 @@ struct Mesh {
     }
     void rod(V3 a, V3 b, float ra, float rb, Color c, int sides = 8, Material mat = Mate, bool caps = true,
              float ao = 1) {
+        if (std::max(ra, rb) * 2 < tiny * .7f)
+            return;
+        Closed volume(*this, (a + b) * .5f, caps);
+        // Las piezas gruesas, como las ruedas, conservan los lados hasta que el kart está lejos.
         if (reduced)
-            sides = std::min(sides, 6);
+            sides = std::min(sides, tiny > .25f ? 4 : std::max(ra, rb) >= .2f && tiny < .1f ? 8 : 6);
         V3 axis = (b - a).unit(), u = cross(fabsf(axis.y) > .96f ? Z : Y, axis).unit(), v = cross(axis, u);
         V3 prev = u;
         Color lo = ao == 1 ? c : tint(c, ao);
@@ -157,9 +213,14 @@ struct Mesh {
         rod(p - Y * (h * .5f), p + Y * (h * .5f), r, r, c, n, mat);
     }
     void ball(V3 p, V3 radius, Color col, int n = 8, int rings = 5, Material mat = Mate, float ao = .89f) {
+        if (std::max({radius.x, radius.y, radius.z}) * 2 < tiny)
+            return;
+        Closed volume(*this, p);
         if (reduced) {
-            n = std::min(n, 7);
-            rings = std::min(rings, 4);
+            // Las esferas grandes de una carrocería conservan su forma en el modelo intermedio.
+            const bool big = tiny < .1f && std::max({radius.x, radius.y, radius.z}) >= .4f;
+            n = std::min(n, tiny > .1f ? 5 : big ? 10 : 7);
+            rings = std::min(rings, tiny > .1f ? 3 : big ? 5 : 4);
         }
         auto point = [&](int i, int j) {
             float phi = PI * (float(j) / rings - .5f), t = (TAU / n) * (i + .32f * (j % 2));
@@ -200,7 +261,8 @@ struct Mesh {
                  {-x, y, f + r},
                  {-x, y, b - r}}};
     }
-    void belt(Ring low, Ring high, Color col, Material mat = Mate, float ao = 1, bool top = true) {
+    void belt(Ring low, Ring high, Color col, Material mat = Mate, float ao = 1, bool top = true,
+              bool bottom = false) {
         auto a = ring(low), b = ring(high);
         Color lo = tint(col, ao);
         for (int i = 0; i < 8; i++) {
@@ -208,15 +270,21 @@ struct Mesh {
             quadGrad(a[i], a[j], b[j], b[i], lo, lo, col, col, mat);
             if (top)
                 tri({0, high.y, high.z}, b[i], b[j], col, mat);
+            if (bottom)
+                tri({0, low.y, low.z}, a[j], a[i], lo, mat);
         }
     }
-    void roundBox(V3 p, V3 s, float r, Color col, Material m = Mate, float ao = 1) {
+    // Con «bottom» se cierra por debajo: hace falta si la pieza se ve desde abajo.
+    void roundBox(V3 p, V3 s, float r, Color col, Material m = Mate, float ao = 1, bool bottom = false) {
+        Closed volume(*this, p);
         Pose keep = pose;
         pose = pose.moved(p);
-        belt({-s.y * .5f, s.x, s.z, 0, r}, {s.y * .5f, s.x, s.z, 0, r}, col, m, ao);
+        belt({-s.y * .5f, s.x, s.z, 0, r}, {s.y * .5f, s.x, s.z, 0, r}, col, m, ao, true, bottom);
         pose = keep;
     }
     void label(V3 center, const char* text, float height, float maxW, Color col) {
+        if (tiny > 0)
+            return;
         float width = 0;
         for (auto p = text; *p;)
             width += glyph[letter(p)].adv;
@@ -235,7 +303,8 @@ struct Mesh {
             vertex(pose(o + dx - dy), n, col, Texto, r, b);
             vertex(pose(o + dx), n, col, Texto, r, v);
             vertex(pose(o), n, col, Texto, u, v);
-            indices.insert(indices.end(), {i, i + 1, i + 2, i, i + 2, i + 3});
+            auto& list = apart ? texts : indices;
+            list.insert(list.end(), {i, i + 1, i + 2, i, i + 2, i + 3});
             cursor += dx + X * (k * (g.adv - g.w));
         }
     }

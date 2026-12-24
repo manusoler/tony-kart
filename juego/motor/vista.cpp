@@ -47,6 +47,8 @@ uniform float opacity;
 // Centro proyectado del piloto y distancia límite de los objetos de primer plano.
 // Un límite negativo marca los rivales que se dibujan con transparencia parcial.
 uniform vec4 viewPort;
+// Altura a partir de la cual un objeto cercano se recorta para no tapar al piloto.
+uniform float low;
 out vec4 outColor;
 float grain(vec2 a) {
     vec3 p=fract(vec3(a.xyx)*vec3(.1031,.1030,.0973));
@@ -54,11 +56,13 @@ float grain(vec2 a) {
     return fract((p.x+p.y)*p.z);
 }
 void main() {
-    if(viewPort.w*gl_FragCoord.w>1. && pos.y>.39){
+#ifndef SOLIDO
+    if(viewPort.w*gl_FragCoord.w>1. && pos.y>low){
         vec2 st=(gl_FragCoord.xy-viewPort.xy)*viewPort.z;
         float d2=dot(st,st);
         if(d2<.84)discard;
     }
+#endif
     float night=smoothstep(.55,1.,dusk);
     vec3 haze=mix(mix(vec3(.765,.915,1.),vec3(1.,.748,.567),smoothstep(.0,.62,dusk)),vec3(.246,.219,.46),night);
     float dist=length(pos-eye);
@@ -75,9 +79,11 @@ void main() {
         outColor=vec4(c,dark*.48);
         return;
     }
+#ifndef SOLIDO
     if(kind==6){
         if(texture(font,uv).r<.37)discard;
     }
+#endif
     if(kind==5){
         vec2 a=pos.xz;
         float b=sin(a.x*1.637+time)*.245+sin(a.y*3.1+time*1.481)*.28+sin(a.x*.643+a.y*4.52-time*.46)*.26;
@@ -142,6 +148,8 @@ void main() {
         vec2 st=(gl_FragCoord.xy-viewPort.xy)*viewPort.z;
         st.x*=1.24;
         alpha=mix(opacity,1.,smoothstep(.72,2.38,dot(st,st)));
+        // Un rival pegado a la cámara se atenúa entero: -1-w es cuánto.
+        alpha=min(alpha,2.+viewPort.w);
     }
     outColor=vec4(mix(c,haze,fog),alpha);
 }
@@ -255,7 +263,8 @@ static void attr(GLuint index, GLint count, GLenum type, bool normalized, int st
     glEnableVertexAttribArray(index);
 }
 void Render::Batch::bind(const Mesh& m, bool dyn) {
-    n = m.indices.size();
+    plain = m.indices.size();
+    n = plain + m.texts.size();
     if (!n)
         return;
     if (!vao) {
@@ -275,7 +284,14 @@ void Render::Batch::bind(const Mesh& m, bool dyn) {
     }
     GLenum how = dyn ? GL_STREAM_DRAW : GL_STATIC_DRAW;
     glBufferData(GL_ARRAY_BUFFER, m.vertices.size() * sizeof(Vert), m.vertices.data(), how);
-    glBufferData(GL_ELEMENT_ARRAY_BUFFER, n * sizeof(uint32_t), m.indices.data(), how);
+    if (m.texts.empty())
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, n * sizeof(uint32_t), m.indices.data(), how);
+    else {
+        glBufferData(GL_ELEMENT_ARRAY_BUFFER, n * sizeof(uint32_t), nullptr, how);
+        glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, 0, plain * sizeof(uint32_t), m.indices.data());
+        glBufferSubData(GL_ELEMENT_ARRAY_BUFFER, plain * sizeof(uint32_t), m.texts.size() * sizeof(uint32_t),
+                        m.texts.data());
+    }
 }
 void Render::Batch::draw() const {
     if (n) {
@@ -289,6 +305,72 @@ void Render::Batch::range(int start, int count) const {
     glBindVertexArray(vao);
     glDrawElements(GL_TRIANGLES, count, GL_UNSIGNED_INT,
                    reinterpret_cast<const void*>(sizeof(uint32_t) * size_t(start)));
+}
+void Render::Heights::build(const Mesh& m, float minX, float minZ, float maxX, float maxZ) {
+    cell = std::max(4.f, std::max(maxX - minX, maxZ - minZ) / 192);
+    x0 = minX;
+    z0 = minZ;
+    w = std::max(1, int(ceilf((maxX - minX) / cell)));
+    h = std::max(1, int(ceilf((maxZ - minZ) / cell)));
+    top.assign(size_t(w) * h, -1e9f);
+    for (size_t t = 0; t + 2 < m.indices.size(); t += 3) {
+        const V3 a = m.vertices[m.indices[t]].p, b = m.vertices[m.indices[t + 1]].p,
+                 c = m.vertices[m.indices[t + 2]].p;
+        const float high = std::max({a.y, b.y, c.y}), under = std::min({a.y, b.y, c.y});
+        const int i0 = std::max(0, int(floorf((std::min({a.x, b.x, c.x}) - x0) / cell))),
+                  i1 = std::min(w - 1, int(floorf((std::max({a.x, b.x, c.x}) - x0) / cell))),
+                  j0 = std::max(0, int(floorf((std::min({a.z, b.z, c.z}) - z0) / cell))),
+                  j1 = std::min(h - 1, int(floorf((std::max({a.z, b.z, c.z}) - z0) / cell)));
+        // En un triángulo grande e inclinado la altura de cada celda sale de su plano.
+        const V3 n = cross(b - a, c - a);
+        const bool sloped = fabsf(n.y) > 1e-4f * n.len() && (i1 > i0 || j1 > j0);
+        for (int j = j0; j <= j1; j++)
+            for (int i = i0; i <= i1; i++) {
+                float y = high;
+                if (sloped) {
+                    y = under;
+                    for (int k = 0; k < 4; k++) {
+                        const float x = x0 + (i + (k & 1)) * cell, z = z0 + (j + (k >> 1)) * cell;
+                        y = std::max(y, a.y - (n.x * (x - a.x) + n.z * (z - a.z)) / n.y);
+                    }
+                    y = std::min(y, high);
+                }
+                float& cellTop = top[size_t(j) * w + i];
+                cellTop = std::max(cellTop, y);
+            }
+    }
+}
+float Render::Heights::above(V3 from, V3 to) const {
+    float y = -1e9f;
+    for (int k = 0; k <= 4; k++) {
+        const V3 p = mix(from, to, k / 4.f);
+        const int i0 = int(floorf((p.x - 3.5f - x0) / cell)), i1 = int(floorf((p.x + 3.5f - x0) / cell)),
+                  j0 = int(floorf((p.z - 3.5f - z0) / cell)), j1 = int(floorf((p.z + 3.5f - z0) / cell));
+        // Fuera de la zona medida no se sabe nada: se supone que hay algo alto.
+        if (i0 < 0 || j0 < 0 || i1 >= w || j1 >= h)
+            return 1e9f;
+        for (int j = j0; j <= j1; j++)
+            for (int i = i0; i <= i1; i++)
+                y = std::max(y, top[size_t(j) * w + i]);
+    }
+    return y;
+}
+// Las secciones de fondo se miden donde puede estar la cámara: alrededor de las de pista.
+void Render::measure(Scene& land) {
+    float minX = 1e9f, minZ = 1e9f, maxX = -1e9f, maxZ = -1e9f;
+    for (auto& s : land.scenes)
+        if (s.extent > 0 && s.extent < 110) {
+            minX = std::min(minX, s.center.x - s.extent - 24);
+            maxX = std::max(maxX, s.center.x + s.extent + 24);
+            minZ = std::min(minZ, s.center.z - s.extent - 24);
+            maxZ = std::max(maxZ, s.center.z + s.extent + 24);
+        }
+    for (size_t i = 0; i < land.scenes.size(); i++) {
+        auto& s = land.scenes[i];
+        parts[i].heights = {};
+        if (maxX > minX && !(s.extent > 0 && s.extent < 110))
+            parts[i].heights.build(s.mesh, minX, minZ, maxX, maxZ);
+    }
 }
 void Render::lightMap() {
     shadowRes = 0;
@@ -346,6 +428,7 @@ void Render::reload(Scene& land) {
         glDeleteVertexArrays(1, &b.vao);
     }
     parts.resize(land.scenes.size());
+    measure(land);
     for (size_t i = 0; i < land.scenes.size(); i++) {
         auto& s = land.scenes[i];
         parts[i].center = s.center;
@@ -359,8 +442,10 @@ void Render::reload(Scene& land) {
         glDeleteTextures(1, &map);
     map = 0;
     lightMap();
-    glUseProgram(world);
-    glUniform1f(glGetUniformLocation(world, "hasMap"), shadowRes ? 1 : 0);
+    for (GLuint p : {solid, world}) {
+        glUseProgram(p);
+        glUniform1f(glGetUniformLocation(p, "hasMap"), shadowRes ? 1 : 0);
+    }
     glBindFramebuffer(GL_FRAMEBUFFER, oldFbo);
 }
 bool Render::init(Scene& land) {
@@ -368,6 +453,13 @@ bool Render::init(Scene& land) {
     *this = Render();
     INFO("GL %s, %s", glGetString(GL_VERSION), glGetString(GL_RENDERER));
     world = program(worldVert, worldFrag);
+    // La misma luz sin los dos descartes: con ella la GPU puede rechazar por profundidad
+    // los píxeles tapados antes de sombrearlos.
+    std::string plainFrag = worldFrag;
+    plainFrag.insert(plainFrag.find('\n') + 1, "#define SOLIDO 1\n");
+    solid = program(worldVert, plainFrag.c_str());
+    if (!solid)
+        solid = world;
     sky = program(skyVert, skyFrag);
     overlay = program(overlayVert, overlayFrag);
     shadow = program(shadowVert, shadowFrag);
@@ -389,10 +481,12 @@ bool Render::init(Scene& land) {
     glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
     glGenerateMipmap(GL_TEXTURE_2D);
     dusk = land.theme;
-    for (auto& s : land.scenes) {
-        parts.push_back({{}, s.center, s.extent, std::move(s.mesh.covers)});
-        parts.back().data.bind(s.mesh);
-        s.mesh.free();
+    for (auto& s : land.scenes)
+        parts.push_back({{}, s.center, s.extent, std::move(s.mesh.covers), {}});
+    measure(land);
+    for (size_t i = 0; i < parts.size(); i++) {
+        parts[i].data.bind(land.scenes[i].mesh);
+        land.scenes[i].mesh.free();
     }
     lightMap();
     glGenVertexArrays(1, &hudVao);
@@ -402,10 +496,13 @@ bool Render::init(Scene& land) {
     attr(0, 2, GL_FLOAT, false, sizeof(Pixel), 0);
     attr(1, 4, GL_UNSIGNED_BYTE, true, sizeof(Pixel), offsetof(Pixel, color));
     attr(2, 2, GL_FLOAT, false, sizeof(Pixel), offsetof(Pixel, u));
-    glUseProgram(world);
-    glUniform1i(glGetUniformLocation(world, "font"), 0);
-    glUniform1i(glGetUniformLocation(world, "shadows"), 1);
-    glUniform1f(glGetUniformLocation(world, "hasMap"), shadowRes ? 1 : 0);
+    for (GLuint p : {solid, world}) {
+        glUseProgram(p);
+        glUniform1i(glGetUniformLocation(p, "font"), 0);
+        glUniform1i(glGetUniformLocation(p, "shadows"), 1);
+        glUniform1f(glGetUniformLocation(p, "hasMap"), shadowRes ? 1 : 0);
+        glUniform1f(glGetUniformLocation(p, "opacity"), 1);
+    }
     glUseProgram(overlay);
     glUniform1i(glGetUniformLocation(overlay, "font"), 0);
     glUniform1i(glGetUniformLocation(overlay, "portraits"), 2);
@@ -495,13 +592,24 @@ void Render::frame(Camera cam, Screen s, const Mesh& m, const Mesh& shadows, con
     glUseProgram(world);
     glEnable(GL_DEPTH_TEST);
     glDepthFunc(GL_LEQUAL);
+    // La geometría opaca no sombrea las caras que miran hacia el otro lado.
+    if (cullBack) {
+        glEnable(GL_CULL_FACE);
+        glFrontFace(GL_CCW);
+    }
     auto projection = Mat::perspective(cam.tangent(), cam.aspect);
     projection.v[8] = -cam.offset;
     Mat vp = projection * Mat::view(cam.p, f);
-    glUniformMatrix4fv(glGetUniformLocation(world, "vp"), 1, GL_FALSE, vp.v);
-    uniform3(world, "eye", cam.p);
-    glUniform1f(glGetUniformLocation(world, "dusk"), dusk);
-    glUniform1f(glGetUniformLocation(world, "time"), time);
+    for (GLuint p : {solid, world}) {
+        glUseProgram(p);
+        glUniformMatrix4fv(glGetUniformLocation(p, "vp"), 1, GL_FALSE, vp.v);
+        uniform3(p, "eye", cam.p);
+        glUniform1f(glGetUniformLocation(p, "dusk"), dusk);
+        glUniform1f(glGetUniformLocation(p, "time"), time);
+    }
+    // Nunca por debajo del umbral fijo anterior: el recorte solo puede quitar menos.
+    const float low = std::max(.39f, cam.floor + .39f);
+    glUniform1f(glGetUniformLocation(world, "low"), low);
     glActiveTexture(GL_TEXTURE1);
     glBindTexture(GL_TEXTURE_2D, map);
     glActiveTexture(GL_TEXTURE0);
@@ -512,6 +620,7 @@ void Render::frame(Camera cam, Screen s, const Mesh& m, const Mesh& shadows, con
         const Batch* data;
         int first, count;
         float alpha;
+        float whole = 0;
     };
     array<Near, 32> fronts{};
     int nfronts = 0;
@@ -519,20 +628,33 @@ void Render::frame(Camera cam, Screen s, const Mesh& m, const Mesh& shadows, con
     glUniform1f(alpha, 1);
     GLint cut = glGetUniformLocation(world, "viewPort");
     V screenPos;
+    // El recorte alrededor del piloto se mide con el lado corto de una pantalla 16:9: en
+    // ventanas cuadradas o verticales la altura lo agrandaría hasta comerse la calzada.
+    const float guardSize = std::min(float(s.height), s.width / 1.778f);
     const bool protect = cam.guard > 0 && cam.project(cam.subject, screenPos, s);
     if (protect) {
-        glUniform4f(cut, screenPos.x * s.px, (s.h - screenPos.z) * s.px, 1.f / (cam.guard * s.height),
+        glUniform4f(cut, screenPos.x * s.px, (s.h - screenPos.z) * s.px, 1.f / (cam.guard * guardSize),
                     dot(f, cam.subject - cam.p) - .207f);
     } else
         glUniform4f(cut, 0, 0, 0, 0);
+    // Solo necesitan el sombreador con recorte las secciones que pueden caer entre la
+    // cámara y el piloto; los rótulos de las demás se dibujan al final.
+    lettered.clear();
+    GLuint current = world;
     for (auto& b : parts) {
-        if (b.radius > 0 && b.radius < 110) {
+        const bool local = b.radius > 0 && b.radius < 110;
+        const bool close = local ? (b.center - cam.p.flat()).len2() < sq(b.radius + 18.f)
+                                 : b.heights.above(cam.p, cam.subject) > low;
+        const GLuint wanted = !twoShaders || (protect && close) ? world : solid;
+        if (local) {
             V3 delta = at(b.center, 13.8f) - cam.p;
             if (delta.len2() > sq(257 + b.radius))
                 continue;
             if (dot(delta, left) < -b.radius - 14 || dot(delta, right) < -b.radius - 14)
                 continue;
         }
+        if (wanted != current)
+            glUseProgram(current = wanted);
         int start = 0;
         if (cam.guard > 0 && (b.center - cam.p.flat()).len2() < sq(b.radius + 18.f)) {
             for (const auto& item : b.covers) {
@@ -554,8 +676,18 @@ void Render::frame(Camera cam, Screen s, const Mesh& m, const Mesh& shadows, con
                                      .105f + .895f * smooth((d - .062f) / 1.108f)};
             }
         }
-        b.data.range(start, b.data.n - start);
+        b.data.range(start, b.data.plain - start);
+        if (b.data.n > b.data.plain) {
+            if (current == world)
+                b.data.range(b.data.plain, b.data.n - b.data.plain);
+            else
+                lettered.push_back(&b.data);
+        }
     }
+    if (current != world)
+        glUseProgram(world);
+    for (auto b : lettered)
+        b->range(b->plain, b->n - b->plain);
     glUniform4f(cut, 0, 0, 0, 0);
     moving.bind(m, true);
     // Hacer translúcidos únicamente los rivales que quedan
@@ -574,12 +706,15 @@ void Render::frame(Camera cam, Screen s, const Mesh& m, const Mesh& shadows, con
             const float scale = sat(1 - ahead / distance);
             const float side = item.half.x + .94f * scale - fabsf(dot(d, r));
             const float height = item.half.y + 1.29f * scale - fabsf(dot(d, up));
+            // Además del solape con el piloto, un rival pegado a la cámara tapa media pantalla.
+            const float near = smooth((ahead / distance - .12f) / .3f) *
+                               smooth((item.half.x + 3.6f - fabsf(dot(d, r))) / 1.2f);
             const float overlap = smooth(ahead / .87f) * smooth(std::min(side, height) / .84f);
-            if (overlap < .004f)
+            if (overlap < .004f && near < .004f)
                 continue;
             moving.range(from, item.first - from);
             from = item.first + item.count;
-            fronts[nfronts++] = {&moving, item.first, item.count, 1.f - .853f * overlap};
+            fronts[nfronts++] = {&moving, item.first, item.count, 1.f - .853f * overlap, .78f * near};
         }
     }
     moving.range(from, moving.n - from);
@@ -599,9 +734,9 @@ void Render::frame(Camera cam, Screen s, const Mesh& m, const Mesh& shadows, con
         glDepthFunc(GL_EQUAL);
         for (int i = 0; i < nfronts; i++) {
             const auto& c = fronts[i];
-            if (i == staticCount)
-                glUniform4f(cut, screenPos.x * s.px, (s.h - screenPos.z) * s.px, 1.f / (cam.guard * s.height),
-                            -1.f);
+            if (i >= staticCount)
+                glUniform4f(cut, screenPos.x * s.px, (s.h - screenPos.z) * s.px,
+                            1.f / (cam.guard * guardSize), -1.f - c.whole);
             glUniform1f(alpha, c.alpha);
             c.data->range(c.first, c.count);
         }
@@ -622,6 +757,7 @@ void Render::frame(Camera cam, Screen s, const Mesh& m, const Mesh& shadows, con
         glDepthFunc(GL_LEQUAL);
         glUniform1f(alpha, 1);
     }
+    glDisable(GL_CULL_FACE);
     glDisable(GL_DEPTH_TEST);
     if (!ui.points.empty()) {
         glUseProgram(overlay);

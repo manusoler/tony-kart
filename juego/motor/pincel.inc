@@ -53,6 +53,8 @@
         }
     }
     void round(float x, float y, float w, float h, float r, Color c, int alpha = 255, Color below = 0) {
+        if (!(w > 0 && h > 0))
+            return;
         r = std::min({w * .5f, h * .5f, r});
         if (!below)
             below = c;
