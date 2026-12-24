@@ -41,7 +41,7 @@ Gira el móvil en horizontal y toca **Jugar → Carrera rápida → El Zapillo �
     <td width="50%" valign="top">
       <img src="juego/guia/derrape.jpg" width="100%" alt="Pita derrapa en la curva del atajo, tras el Maestro Padilla. En la barra del turbo ya se lee ¡Suelta!"><br>
       <strong>En la curva</strong><br>
-      Mantén una flecha y <strong>Derrape</strong>. Cuando veas «¡Suelta!», levanta el pulgar derecho para salir con turbo.
+      Mantén una flecha y <strong>Derrape</strong>. Cuando veas «¡Suelta!», levanta el pulgar de Derrape para salir con turbo.
     </td>
   </tr>
 </table>
@@ -134,7 +134,7 @@ Atraviesa una **caja azul** y toca el icono de la derecha para usar lo que te ha
 
 ## Tres formas de correr
 
-- **Carrera rápida.** Elige cualquier pista y compite en Paseo, Sport o Experto. Cada nivel tiene rivales más rápidos. En los tres hay que conducir para ganar: si no giras en las curvas, el kart levanta el pie y acabarás en la segunda mitad de la parrilla; en Experto, el último. En Paseo, las bocinas de los rivales no te alcanzan.
+- **Carrera rápida.** Elige cualquier pista y compite en Paseo, Sport o Experto. Cada nivel tiene rivales más rápidos. En los tres hay que conducir para ganar: si no giras en las curvas, el kart levanta el pie y casi siempre acabarás en la segunda mitad de la parrilla; en Experto, el último. En Paseo, las bocinas de los rivales no te alcanzan.
 - **Campeonato.** Suma puntos en cuatro carreras. Cada copa guarda tu progreso por separado. Vuelve a elegirla y pulsa **Continuar**.
 - **Contrarreloj.** Corre a solas, sin objetos. Tu mejor carrera en cada circuito se convierte en un fantasma al que puedes perseguir.
 
@@ -153,7 +153,7 @@ Atraviesa una **caja azul** y toca el icono de la derecha para usar lo que te ha
 
 ## Instalar en Android
 
-Necesitas **Android 6.0 o posterior** y **OpenGL ES 3.0**. El APK universal de la versión 1.4.0 ocupa **2,68 MB**. Funciona sin internet y el [manifiesto](juego/android/AndroidManifest.xml) no solicita permisos.
+Necesitas **Android 6.0 o posterior** y **OpenGL ES 3.0**. El APK universal de la versión 1.4.1 ocupa **2,68 MB**. Funciona sin internet y el [manifiesto](juego/android/AndroidManifest.xml) no solicita permisos.
 
 1. Abre **Releases → Assets** en GitHub. Si la versión incluye **`TonyKart.apk`**, descarga solo ese archivo. También puedes usar el APK de la entrega local o [generarlo desde el código fuente](#compilar-el-juego).
 2. Abre el archivo en el móvil y toca **Instalar**. Si Android lo pide, autoriza la instalación desde esa aplicación. Puedes retirar la autorización al terminar.
@@ -162,7 +162,7 @@ Necesitas **Android 6.0 o posterior** y **OpenGL ES 3.0**. El APK universal de l
 Tus récords, fantasmas, trofeos y copas se guardan en el móvil. Para conservarlos, actualiza con un APK firmado con la misma clave. Desinstalar el juego o borrar sus datos elimina la partida.
 
 <details>
-<summary><strong>Guía en PDF de la versión 1.4.0 y vídeos de la 1.0.0</strong></summary>
+<summary><strong>Guía en PDF de la versión 1.4.1 y vídeos de la 1.0.0</strong></summary>
 
 Estos archivos se distribuyen por separado. En GitHub puedes consultar la [guía con los ocho mapas](juego/GUIA.md) y ver el [avance animado](juego/guia/avance.webp) sin descargarlos.
 

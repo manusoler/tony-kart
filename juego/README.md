@@ -1,6 +1,6 @@
 # Motor de Tony Kart · Almería
 
-La versión 1.4.0 es un APK universal con paquete `es.tonykart.almeria`, actividad `.Tony`, SDK mínimo 23 y objetivo 35. Requiere OpenGL ES 3.0. La interfaz se controla con la pantalla táctil en horizontal, o con un teclado o un mando.
+La versión 1.4.1 es un APK universal con paquete `es.tonykart.almeria`, actividad `.Tony`, SDK mínimo 23 y objetivo 35. Requiere OpenGL ES 3.0. El juego ocupa siempre la pantalla completa y no admite pantalla dividida. La interfaz se controla con la pantalla táctil en horizontal, o con un teclado o un mando.
 
 [Portada](../README.md) · [Guía del jugador](GUIA.md) · [Plan](../PLAN.md) · [Resultados de las pruebas](PRUEBAS.md) · [Referencias y recursos](REFERENCIAS.md)
 
