@@ -12,6 +12,9 @@ struct Racer {
     float drift = 0, boost = 0, shield = 0, magnet = 0, spin = 0, safe = 0, horn = 0, bump = 0;
     float take = 0, waiting = 0, finish = 0, spray = 0;
     float target = 0, think = 0, dodge = 0;
+    // Derrape pulsado, cargue o no, y tiempo perdiendo gas en curva por no girar.
+    bool slide = false;
+    float idle = 0;
     int lap = 0;
     Item item = None;
 };

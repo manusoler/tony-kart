@@ -1,4 +1,4 @@
-#include "mando.h"
+#include "conducir.h"
 #include "audio.h"
 #include <numeric>
 #include <set>
@@ -335,6 +335,112 @@ void checkButtons(const Game& g) {
     for (auto point : g.ui.points)
         assert(std::isfinite(point.x) && std::isfinite(point.y));
 }
+// Con el descarte de caras traseras, todas las caras de un volumen cerrado miran hacia
+// fuera, también con la pose reflejada, y las piezas planas se ven por los dos lados.
+void solids() {
+    auto outward = [](const Mesh& m, V3 inside) {
+        for (size_t t = 0; t + 2 < m.indices.size(); t += 3) {
+            V3 a = m.vertices[m.indices[t]].p, b = m.vertices[m.indices[t + 1]].p,
+               c = m.vertices[m.indices[t + 2]].p;
+            V3 n = cross(b - a, c - a);
+            if (dot(n, n) > 1e-10f && dot(n, (a + b + c) * (1.f / 3) - inside) < 0)
+                return false;
+        }
+        return !m.indices.empty();
+    };
+    Pose poses[] = {Pose{{3, 1, -2}}, Pose{{3, 1, -2}}.yaw(1.1f).pitch(.4f).scaled(1.7f),
+                    Pose{{3, 1, -2}, X * -1.f, Y, Z}, Pose{{3, 1, -2}, X, Y * -1.f, Z}.roll(.7f)};
+    for (const Pose& pose : poses)
+        for (bool reduced : {false, true}) {
+            auto fresh = [&] {
+                Mesh m;
+                m.pose = pose;
+                m.reduced = reduced;
+                return m;
+            };
+            Mesh m = fresh();
+            m.box({1, 2, 3}, {2, 1, 3}, 0xffffff);
+            assert(outward(m, pose({1, 2, 3})) && m.indices.size() == 36);
+            m = fresh();
+            m.box({1, 2, 3}, {-2, 1, 3}, 0xffffff, Mate, .8f, false);
+            assert(outward(m, pose({1, 2, 3})));
+            m = fresh();
+            m.rod({0, 0, 0}, {1, 3, 1}, .5f, .3f, 0xffffff, 9);
+            assert(outward(m, pose({.5f, 1.5f, .5f})));
+            m = fresh();
+            m.rod({0, 3, 0}, {0, 0, 0}, .5f, 0, 0xffffff);
+            assert(outward(m, pose({0, 1.5f, 0})));
+            m = fresh();
+            m.cylinder({1, 1, 1}, .7f, 2, 0xffffff);
+            assert(outward(m, pose({1, 1, 1})));
+            m = fresh();
+            m.ball({1, 1, 1}, {.7f, 1.2f, .5f}, 0xffffff);
+            assert(outward(m, pose({1, 1, 1})));
+            m = fresh();
+            m.roundBox({1, 1, 1}, {2, 1, 3}, .3f, 0xffffff);
+            assert(outward(m, pose({1, 1, 1})));
+            // Las piezas planas y las barras sin tapas se emiten por las dos caras.
+            m = fresh();
+            m.tri({0, 0, 0}, {1, 0, 0}, {0, 1, 0}, 0xffffff);
+            m.ground({0, 0, 0}, 2, 2, 0xffffff);
+            m.rod({0, 0, 0}, {0, 2, 0}, .5f, .5f, 0xffffff, 8, Mate, false);
+            // Una barra gruesa conserva sus ocho lados en el modelo simple; una fina baja a seis.
+            assert(m.indices.size() == size_t(6 + 12 + 8 * 12) && !m.solid);
+            m = fresh();
+            m.rod({0, 0, 0}, {0, 2, 0}, .1f, .1f, 0xffffff, 8, Mate, false);
+            assert(m.indices.size() == size_t((reduced ? 6 : 8) * 12));
+            // A lo lejos se omiten las piezas pequeñas, y el umbral cero no quita ninguna.
+            m = fresh();
+            m.tiny = reduced ? .3f : 0;
+            m.box({0, 0, 0}, {.1f, .1f, .1f}, 0xffffff);
+            m.ball({0, 0, 0}, {.05f, .05f, .05f}, 0xffffff);
+            assert(m.indices.empty() == reduced);
+        }
+    puts("Volúmenes cerrados con todas las caras hacia fuera en cuatro poses y dos niveles de detalle.");
+}
+// La dificultad es una escalera: los rivales corren más en cada nivel y en cada pista,
+// y quien no gira no gana en Paseo ni en Sport con ninguna ayuda.
+void ladder() {
+    float mean[3] = {};
+    for (int id = 0; id < tracks; id++) {
+        float best[3] = {};
+        for (int level = 0; level < 3; level++) {
+            for (uint32_t seed = 1; seed <= 3; seed++) {
+                Race r;
+                r.init(id, Mode::Quick, level, 2, 0, 0, 0, seed * 7919);
+                float first = 0;
+                while (!first && r.timer < 260) {
+                    r.tick(tick, {0, 0});
+                    for (int i = 1; i < 8; i++)
+                        if (r.k[i].finish > 0 && !first)
+                            first = r.timer;
+                }
+                assert(first > 0);
+                best[level] += first / 3;
+            }
+            mean[level] += best[level] / tracks;
+        }
+        assert(best[1] < best[0] && best[2] < best[1]);
+    }
+    assert(mean[0] - mean[1] > 5 && mean[1] - mean[2] > 5);
+    int wins[2] = {}, races = 0;
+    for (int level = 0; level < 2; level++)
+        for (int aid = 1; aid <= 2; aid++)
+            for (int id = 0; id < tracks; id++)
+                for (uint32_t seed = 1; seed <= 3; seed++) {
+                    Race r;
+                    r.init(id, Mode::Quick, level, aid, int(seed + id) % 8, int(seed + id) % cars, 0,
+                           seed * 104729 + id);
+                    while (!r.ended && r.timer < 260)
+                        r.tick(tick, {0, 1});
+                    wins[level] += r.position() == 1;
+                    races += level == 0;
+                }
+    assert(wins[0] * 10 <= races && wins[1] * 10 <= races);
+    printf("Rivales: %.1f s en Paseo, %.1f s en Sport y %.1f s en Experto. Sin girar, %d y %d victorias de "
+           "%d.\n",
+           mean[0], mean[1], mean[2], wins[0], wins[1], races);
+}
 // Con teclado o mando se llega a todos los botones de cada pantalla y se puede conducir.
 void keyboard() {
     auto reachable = [](Game& g) {
@@ -379,6 +485,15 @@ void keyboard() {
         for (Act menu : {Act::Options, Act::Records, Act::Garage, Act::Learn}) {
             g.action(menu);
             reachable(g);
+            // El foco inicial cae en la acción principal: «Listo» en el garaje y la primera fila en ajustes.
+            if (menu == Act::Garage)
+                assert(g.focusAct == Act::Back);
+            if (menu == Act::Options) {
+                const Button* first = g.focused();
+                assert(first && first->act != Act::Back);
+                for (auto& b : g.buttons)
+                    assert(b.act == Act::Back || b.pos.z >= first->pos.z - 1);
+            }
             g.key(Key::Cancel, true);
             if (g.page != Page::Home)
                 g.change(Page::Home);
@@ -387,8 +502,10 @@ void keyboard() {
         g.key(Key::Accept, true);
         assert(g.page == Page::Modes);
         reachable(g);
+        assert(g.focusAct == Act::PickMode && g.focusValue == int(Mode::Quick));
         g.action(Act::PickMode, int(Mode::Cup));
         reachable(g);
+        assert(g.focusAct == Act::Start);
         g.key(Key::Cancel, true);
         assert(g.page == Page::Modes);
         g.action(Act::PickMode, int(Mode::Quick));
@@ -416,10 +533,17 @@ void keyboard() {
         g.key(Key::Item, false);
         waitFor(g, .2f);
         assert(g.race.k[0].item == None && g.race.k[0].boost > 0);
-        // Una tecla mantenida se suelta al pausar, como los dedos.
+        // Una tecla mantenida sigue contando al volver de la pausa por teclas.
         g.key(Key::Left, true);
         g.key(Key::Pause, true);
-        assert(g.page == Page::Pause && !g.control().turn);
+        g.key(Key::Pause, false);
+        assert(g.page == Page::Pause);
+        g.key(Key::Pause, true);
+        g.key(Key::Pause, false);
+        assert(g.page == Page::Running && g.control().turn < 0);
+        g.key(Key::Pause, true);
+        g.key(Key::Pause, false);
+        assert(g.page == Page::Pause);
         reachable(g);
         assert(g.focusAct == Act::Resume);
         g.action(Act::Reset);
@@ -429,22 +553,157 @@ void keyboard() {
         g.key(Key::Accept, true);
         assert(g.page == Page::Pause);
         g.key(Key::Pause, true);
+        g.key(Key::Pause, false);
         assert(g.page == Page::Running);
+        // Una interrupción de Android sí suelta las teclas, como los dedos.
+        g.key(Key::Left, true);
+        assert(g.control().turn < 0);
+        g.pause();
+        assert(g.page == Page::Pause && !g.held(Act::Left));
+        g.action(Act::Resume);
+        assert(g.page == Page::Running && !g.control().turn);
         // Tocar la pantalla retira el resaltado.
         finger(g, 0, 0, Act::Left);
         assert(!g.keyFocus);
         finger(g, 0, 1, Act::Left);
         g.race.k[0].s = g.race.track.length * laps - 4;
         g.race.k[0].lap = laps - 1;
-        reachFinish(g, false);
+        runTo(g, g.race.track.length * laps + 1, false);
+        assert(g.page == Page::Finish && g.since < finishGuard);
+        // La tecla del objeto o del freno al cruzar la meta no se salta los resultados.
         g.keyFocus = true;
         g.layout();
+        for (Key k : {Key::Accept, Key::Item, Key::Cancel, Key::Pause}) {
+            g.key(k, true);
+            g.key(k, false);
+            assert(g.page == Page::Finish);
+        }
+        waitFor(g, finishGuard + .05f);
         reachable(g);
         assert(g.focusAct == Act::Replay);
+        g.key(Key::Gas, true);
+        g.key(Key::Accept, true);
+        g.key(Key::Accept, false);
+        assert(g.page == Page::Intro || g.page == Page::Running);
+        assert(g.held(Act::Gas));
     }
     puts("Teclado y mando: foco en todos los botones de tres formatos, conducción, objeto y pausa.");
 }
 // Los toques de conducción al cruzar la meta no deben pulsar los botones de resultados.
+// El contacto entre karts, el sonido del derrape y el aviso de girar.
+void contacts() {
+    Race r;
+    r.init(0, Mode::Quick, 1, 2, 0, 0, 0);
+    r.start = 0;
+    auto& k = r.k[0];
+    float straight = -1, bend = -1, way = 1;
+    for (float at = 60; at < r.track.length - 80; at += 1) {
+        float most = 0, first = r.track.curvature(at + 4, 17), least = 1;
+        for (float ahead = 0; ahead <= 28; ahead += 4) {
+            float c = r.track.curvature(at + ahead + 4, 17);
+            most = std::max(most, fabsf(c));
+            if (ahead <= 12)
+                least = std::min(least, c * std::copysign(1.f, first));
+        }
+        if (straight < 0 && most < .5f * driftCurve)
+            straight = at;
+        if (bend < 0 && least > .015f) {
+            bend = at;
+            way = std::copysign(1.f, first);
+        }
+    }
+    assert(straight > 0 && bend > 0);
+    for (int i = 1; i < pilots; i++)
+        r.k[i].s = k.s + 300 + 12 * i;
+    // Derrapar en recta suena una vez, no en cada paso, y se anuncia aunque no cargue.
+    k.s = straight;
+    k.d = 0;
+    k.speed = 20;
+    Drive slide{};
+    slide.turn = -1;
+    slide.gas = 1;
+    slide.drift = true;
+    int slides = 0;
+    for (int n = 0; n < 60; n++) {
+        r.tick(tick, slide);
+        for (auto e : r.sounds)
+            slides += e.sound == Sound::Slide;
+        r.sounds.clear();
+    }
+    assert(slides == 1 && k.slide && k.drift == 0);
+    slide.drift = false;
+    r.tick(tick, slide);
+    assert(!k.slide && !k.boost);
+    // Con ayuda al giro, soltar el volante en una curva enciende el aviso; girar lo apaga.
+    k.s = bend;
+    k.d = 0;
+    k.speed = 20;
+    Drive hands{};
+    hands.gas = 1;
+    for (int n = 0; n < 120; n++) {
+        if (r.track.curvature(k.s + 4, 17) * way < .015f)
+            k.s = bend;
+        r.tick(tick, hands);
+    }
+    assert(k.idle > .8f);
+    hands.turn = way;
+    r.tick(tick, hands);
+    assert(k.idle == 0);
+    // La bocina de un rival que alcanza al jugador también suena.
+    r.sounds.clear();
+    r.k[2].s = k.s + 5;
+    r.k[2].d = k.d;
+    r.k[2].item = Horn;
+    r.activate(2);
+    int honks = 0;
+    for (auto e : r.sounds)
+        honks += e.sound == Sound::Honk;
+    assert(honks == 1 && k.spin > 0);
+    k.spin = k.safe = k.bump = 0;
+    r.k[2].s = k.s + 300;
+    // Dos karts solapados se separan poco a poco: ni salto lateral ni solape eterno.
+    auto& rival = r.k[1];
+    k.s = straight;
+    rival.s = straight + .5f;
+    k.d = 0;
+    rival.d = .3f;
+    k.speed = rival.speed = 18;
+    float worst = 0;
+    for (int n = 0; n < 60; n++) {
+        float before = k.d, other = rival.d;
+        r.tick(tick, {0, 1});
+        worst = std::max({worst, fabsf(k.d - before), fabsf(rival.d - other)});
+    }
+    assert(worst < pushStep + .04f && fabsf(k.d - rival.d) > 1.5f);
+    puts("Roces sin salto lateral, derrape en recta con un solo sonido y aviso de girar comprobados.");
+}
+// Con teclas, el foco no salta a una fila ajena cuando no hay nada en esa dirección.
+void focusRows() {
+    Game g;
+    g.init();
+    g.profile.tutorial = false;
+    g.change(Page::Options);
+    g.step(1.f / 60);
+    g.key(Key::Down, true);
+    g.key(Key::Down, false);
+    for (Act row : {Act::Music, Act::Sound, Act::Ghost}) {
+        g.focusAct = row;
+        g.focusValue = 0;
+        for (Key side : {Key::Left, Key::Right}) {
+            g.key(side, true);
+            g.key(side, false);
+            // Como mucho alcanza el botón de volver, nunca la ayuda al giro de otra fila.
+            assert(g.focusAct == row || g.focusAct == Act::Back);
+            g.focusAct = row;
+            g.focusValue = 0;
+        }
+    }
+    g.focusAct = Act::Music;
+    g.key(Key::Up, true);
+    g.key(Key::Up, false);
+    assert(g.focusAct == Act::Aid);
+    puts("Foco de teclado sin saltos a filas ajenas en los ajustes.");
+}
 void finishTaps() {
     for (Act control : {Act::Drift, Act::Brake}) {
         Game g;
@@ -764,7 +1023,7 @@ void cupsAndMedals() {
                 tap(g, Act::ResumeCup);
                 tap(g, Act::Grid);
             }
-            reachFinish(g);
+            driveFinish(g);
             checkButtons(g);
             assert(series.next == round + 1);
             assert(std::accumulate(series.scores.begin(), series.scores.end(), 0) == 58 * (round + 1));
@@ -773,6 +1032,11 @@ void cupsAndMedals() {
                    g.profile.podium[4 * cup + round] == g.race.position());
             tap(g, Act::Places);
             checkButtons(g);
+            assert(g.page == Page::Standings);
+            // Volver a la meta desde los puntos no rearma la guarda de los resultados.
+            tap(g, Act::Back);
+            assert(g.page == Page::Finish);
+            tap(g, Act::Places);
             assert(g.page == Page::Standings);
             assert(saved.load(g.profile.save()));
             tap(g, Act::NextRound);
@@ -910,6 +1174,10 @@ int main() {
     smoothDrawing();
     edgeTouches();
     finishTaps();
+    contacts();
+    focusRows();
+    solids();
+    ladder();
     keyboard();
     cupsAndMedals();
     ghostsAndData();

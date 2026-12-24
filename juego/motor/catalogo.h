@@ -25,7 +25,11 @@ constexpr float topShare = .34f, turboShare = .05f, gripShare = .2f, gripCorner 
 // Curvatura a partir de la cual el derrape empieza a cargar turbo. Al doble carga entero.
 // También cuenta la curva que empieza unos metros por delante.
 constexpr float driftCurve = .008f, driftAhead = 20;
-constexpr float rivalPace[3] = {.130f, .022f, .028f};
+// Gas que se pierde en curva con ayuda al giro y el volante suelto.
+constexpr float idleCut = .300f;
+// Corrección lateral máxima por paso al separar dos karts: unos 5 m/s.
+constexpr float pushStep = .045f;
+constexpr float rivalPace[3] = {.090f, .030f, .018f};
 constexpr const char* finishes[] = {"Original", "Coral", "Turquesa", "Lima",
                                     "Noche",    "Perla", "Oro",      "Aurora"};
 constexpr Color paints[] = {0, 0xf83845, 0x00c5d6, 0xaceb21, 0x392469, 0xfffceb, 0xffc124, 0xeb4cde};

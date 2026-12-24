@@ -45,14 +45,18 @@ void Paint::pick(bool isCup) {
     int id = p.route;
     if (!isCup) {
         float gap = (ww - 31) * .5f;
+        // Un solo tamaño para los ocho nombres, el que necesita el más largo.
+        float size = 26;
+        for (const auto& route : routes)
+            size = std::min(size, 26 * (gap - 72) / width(route.name, 26));
         for (int c = 0; c < 2; c++) {
             float u = x + (c - .5f) * gap;
             label(u, top + 42, cups[c], 24, c ? 0xffbe86 : cyan, gap - 16);
             for (int j = 0; j < 4; j++) {
                 int k = c * 4 + j;
-                float y = top + 112 + j * 78;
+                float y = top + 106 + j * 84;
                 bool selected = id == k;
-                hot(Act::Track, u, y, gap - 10, 78, k);
+                hot(Act::Track, u, y, gap - 10, 84, k);
                 round(u, y, gap - 10, 68, 16,
                       selected                 ? lemon
                       : pressed(Act::Track, k) ? blue
@@ -63,7 +67,7 @@ void Paint::pick(bool isCup) {
                     check(u - gap * .5f + 28, y, 13, lemon);
                 else
                     label(u - gap * .5f + 28, y, number(k + 1), 19, night);
-                label(u + 13, y, routes[k].name, 26, selected ? navy : white, gap - 72);
+                label(u + 13, y, routes[k].name, size, selected ? navy : white, gap - 72);
             }
         }
         if (g.mode == Mode::Clock) {
@@ -92,12 +96,13 @@ void Paint::pick(bool isCup) {
                 check(x + ww * .5f - 54, y - 54, 18, navy);
         }
     }
-    if (g.mode != Mode::Clock) {
-        label(x, top + 427, "Dificultad", 26, cyan);
-        segment(Act::Level, x, top + 492, ww - 46, levels, p.skill);
-    }
     auto& c = p.cup[g.cupId];
     bool resume = isCup && c.next > 0 && c.next < 4;
+    if (g.mode != Mode::Clock) {
+        // Con una copa a medias, el selector solo decide la dificultad de una copa nueva.
+        label(x, top + 427, resume ? "Dificultad de una copa nueva" : "Dificultad", 26, cyan, ww - 46);
+        segment(Act::Level, x, top + 492, ww - 46, levels, p.skill);
+    }
     int index = resume ? g.cupId * 4 + c.next : id;
     float rw = std::min(w * .427f, 541.f);
     float y = b - (resume ? 240 : 176);
@@ -224,10 +229,14 @@ void Paint::settings() {
                  27);
         }
     }
-    label(cx, b - 102,
+    const char* aids[] = {"Sin ayuda: giras tú en cada curva",
+                          "Ayuda suave: el kart acompaña la curva. Gira para no perder velocidad",
+                          "Ayuda alta: el kart sigue la curva. Gira para no perder velocidad"};
+    label(cx, b - 108, aids[std::clamp(p.aid, 0, 2)], 24, soft, ww - 63);
+    label(cx, b - 80,
           p.automatic ? "Aceleración automática: mantén Freno para parar"
                       : "Aceleración manual: mantén Gas o Derrape para acelerar",
-          22, soft, ww - 63);
+          24, soft, ww - 63);
 }
 void Paint::records() {
     rect(s.w * .5f, s.h * .5f, s.w, s.h, night, 147);
@@ -244,8 +253,8 @@ void Paint::records() {
             cup(xx, t + 224, 27, medal == 1 ? lemon : medal == 2 ? ice : medal == 3 ? 0xff8a59 : 0x486488);
             label(xx, t + 273, levels[j], 21, medal ? white : soft, ww * .284f);
         }
-        label(x + ww * .061f, t + 310, "Puesto", 18, soft);
-        label(x + ww * .293f, t + 310, "Récord", 18, soft);
+        label(x + ww * .061f, t + 310, "Puesto", 21, soft);
+        label(x + ww * .293f, t + 310, "Récord", 21, soft);
         for (int j = 0; j < 4; j++) {
             float y = t + 353 + j * 68;
             int id = 4 * c + j;

@@ -25,7 +25,7 @@ void Paint::chip(Act a, float x, float y, float width, float height, const strin
           selected        ? cyan
           : pressed(a, v) ? blue
                           : slate,
-          255, selected ? 0x2ad5c8 : 0x1b375e);
+          255, selected ? 0x2ad5c8 : 0x6f93c4);
     label(x, y, name, size, selected ? night : white, width - 12);
 }
 void Paint::portrait(int id, float x, float y, float size) {
@@ -121,7 +121,7 @@ void Paint::icon(Act a, float x, float y, float z, Color c) {
 }
 void Paint::circle(Act a, float x, float y, float rad) {
     // La zona activa supera al dibujo para alcanzar unos 48 dp en un teléfono.
-    hot(a, x, y, rad * 2.6f, rad * 2.6f);
+    hot(a, x, y, std::max(84.f, rad * 2.6f), std::max(84.f, rad * 2.6f));
     disk(x, y + 5, rad + 2, night, 129);
     disk(x, y, rad + 2, white);
     disk(x, y, rad, pressed(a) ? blue : navy, 246);

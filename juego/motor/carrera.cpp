@@ -131,14 +131,19 @@ void Race::activate(int i) {
             break;
         case Horn:
             r.horn = .48f;
-            for (int j = 0; j < count; j++)
-                if (j != i && sq(track.delta(k[j].s, r.s)) + sq(k[j].d - r.d) < sq(13.f))
-                    impact(j, .87f);
-            for (auto& m : shots)
-                if (fabsf(track.delta(m.s, r.s)) < 14)
-                    m.life = 0;
-            if (!i) {
-                sound(Sound::Honk);
+            {
+                // Suena la bocina propia y también la del rival que alcanza al jugador.
+                bool heard = !i;
+                for (int j = 0; j < count; j++)
+                    if (j != i && sq(track.delta(k[j].s, r.s)) + sq(k[j].d - r.d) < sq(13.f)) {
+                        impact(j, .87f);
+                        heard = heard || !j;
+                    }
+                for (auto& m : shots)
+                    if (fabsf(track.delta(m.s, r.s)) < 14)
+                        m.life = 0;
+                if (heard)
+                    sound(Sound::Honk);
             }
             break;
         case Magnet:
@@ -283,8 +288,9 @@ void Race::advance(int i, Drive in, float dt) {
     const float bend = track.curvature(r.s + 4, 17);
     bool drift = in.drift && r.speed > 10 && !in.brake && fabsf(in.turn) > .08f;
     if (drift) {
-        if (!r.drift && !i)
+        if (!r.slide && !i)
             sound(Sound::Slide, .48f);
+        r.slide = true;
         // El turbo se carga girando hacia una curva de verdad, la que se pisa o la que
         // empieza justo delante. Derrapar en recta o a contramano no da impulso.
         float side = std::copysign(1.f, in.turn);
@@ -295,6 +301,7 @@ void Race::advance(int i, Drive in, float dt) {
         if (r.drift >= .46f)
             boost(i, r.drift >= 1.35f ? 1.64f : .81f);
         r.drift = 0;
+        r.slide = false;
     }
     // Cada punto de velocidad, aceleración o agarre vale un tiempo parecido por carrera.
     float top = 25.3f + (spec.top - 7) * topShare;
@@ -302,11 +309,13 @@ void Race::advance(int i, Drive in, float dt) {
     float grip = spec.grip * .068f + .54f;
     // El agarre conserva el ritmo al girar y al derrapar.
     float hold = 1 - (spec.grip - 7) * gripShare;
-    // La asistencia alta reduce el gas en los virajes cerrados si soltamos el volante.
+    // Con ayuda al giro, el kart levanta el pie en los virajes si soltamos el volante.
     // Conducir hacia el vértice, escoger un carril y cargar el derrape recupera el ritmo.
-    float corner = i || aid < 2 ? 0.f : bend;
+    float corner = i || aid < 1 ? 0.f : bend;
     float automatic = sat(1 - std::copysign(1.f, corner) * in.turn);
-    float maxSpeed = top * in.gas * (1 - .128f * smooth((fabsf(corner) - .009f) * 55) * automatic);
+    float cut = idleCut * smooth((fabsf(corner) - .009f) * 55) * automatic;
+    float maxSpeed = top * in.gas * (1 - cut);
+    r.idle = cut > .12f && in.gas > 0 && r.boost <= 0 ? r.idle + dt : 0;
     if (r.boost > 0)
         maxSpeed = top + 10.7f;
     // En curva, cada punto de agarre por encima o por debajo de 7 suma o resta velocidad de paso.
@@ -447,7 +456,9 @@ void Race::separate() {
             float ds = fabsf(track.delta(a.s, b.s)), gap = a.d - b.d;
             if (ds >= 2.77f || fabsf(gap) >= 1.92f)
                 continue;
-            float push = std::copysign((1.92f - fabsf(gap)) * .48f * (1 - smooth((ds - 1.6f) / 1.17f)), gap);
+            // Con tope por paso: el solape se deshace en unas décimas y la cámara no da un salto.
+            float push = std::copysign(
+                std::min(pushStep, (1.92f - fabsf(gap)) * .48f * (1 - smooth((ds - 1.6f) / 1.17f))), gap);
             a.d = std::clamp(a.d + push, -track.width(a.s, -1) + .77f, track.width(a.s, 1) - .77f);
             b.d = std::clamp(b.d - push, -track.width(b.s, -1) + .77f, track.width(b.s, 1) - .77f);
             if (fabsf(push) > .03f && fabsf(a.speed - b.speed) > 2) {

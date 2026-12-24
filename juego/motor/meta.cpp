@@ -67,9 +67,20 @@ void Paint::finish() {
             label(x - ww * .2f, y, "Vuelta " + number(j + 1), 25, white);
             label(x + ww * .19f, y, clockString(run.splits[j]), 26, cyan, ww * .36f);
         }
-        label(x, t + 449, "Marca anterior", 25, soft);
+        label(x, t + 449, "Récord anterior", 25, soft);
         label(x, t + 503, clockString(g.previousBest), 37, white);
-        label(x, t + 563, g.record ? "Fantasma guardado" : "Sigue probando", 23, lemon, ww - 44);
+        // La diferencia con el récord es el dato que anima a repetir.
+        string note = g.record ? "Fantasma guardado" : "Sigue probando";
+        if (g.previousBest > 0 && run.finishTime > 0) {
+            char gap[24];
+            snprintf(gap, sizeof(gap), "%.2f", fabsf(run.finishTime - g.previousBest));
+            for (char& ch : gap)
+                if (ch == '.')
+                    ch = ',';
+            note = g.record ? string("Fantasma guardado · ") + gap + " s menos"
+                            : string("A ") + gap + " s del récord";
+        }
+        label(x, t + 563, note, 23, lemon, ww - 44);
     } else {
         auto order = run.order();
         auto& current = p.cup[g.cupId];
@@ -115,8 +126,10 @@ void Paint::standings() {
     for (int j = 0; j < pilots; j++)
         if (order[j] == c.entrant.driver)
             pos = j + 1;
-    round(xl, t + 87, w * .39f, 98, 25, night, 227);
-    label(xl, t + 66, cups[g.cupId], 35, white, w * .371f);
+    // La pastilla empieza a la derecha del botón de volver.
+    float pw = std::min(w * .39f, 2 * (xl - l - 95));
+    round(xl, t + 87, pw, 98, 25, night, 227);
+    label(xl, t + 66, cups[g.cupId], 35, white, pw - 24);
     label(xl, t + 113, last ? number(pos) + "º en la copa" : "Prueba " + number(c.next) + " de 4", 24, lemon);
     panel(x, cy - 23, ww, 552);
     label(x, t + 111, last ? "Resultado final" : "Clasificación general", 34, white, ww - 43);

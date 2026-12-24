@@ -50,6 +50,30 @@ const Button* Game::focused() const {
 }
 // El botón más grande es la acción principal. Entre iguales gana «Volver» y luego el último.
 void Game::focusDefault() {
+    auto pick = [&](Act a, int v) {
+        if (!find(a, v))
+            return false;
+        focusAct = a;
+        focusValue = v;
+        return true;
+    };
+    // Donde el botón mayor no es la acción principal, se indica cuál lo es.
+    if (page == Page::Modes && pick(Act::PickMode, 0))
+        return;
+    if (page == Page::Garage && pick(Act::Back, 1))
+        return;
+    if (page == Page::Cups && (pick(Act::ResumeCup, 0) || pick(Act::Start, 0)))
+        return;
+    if (page == Page::Options) {
+        // En ajustes, la primera fila.
+        const Button* top = nullptr;
+        for (const auto& b : buttons)
+            if (b.act != Act::Back && (!top || b.pos.z < top->pos.z - 1 ||
+                                       (fabsf(b.pos.z - top->pos.z) <= 1 && b.pos.x < top->pos.x)))
+                top = &b;
+        if (top && pick(top->act, top->value))
+            return;
+    }
     const Button* best = nullptr;
     float area = 0;
     for (const auto& b : buttons) {
@@ -68,17 +92,21 @@ void Game::focusDefault() {
 void Game::key(Key k, bool down) {
     if (int(k) < 0 || k >= Key::Count)
         return;
+    keys[int(k)] = down;
+    if (!down)
+        return;
     if (page == Page::Running) {
-        keys[int(k)] = down;
-        if (!down)
-            return;
         if (k == Key::Item || k == Key::Accept)
             useTap = true;
-        if (k == Key::Pause)
+        if (k == Key::Pause) {
+            auto held = keys;
             pause();
+            keys = held;
+        }
         return;
     }
-    if (!down)
+    // La tecla del objeto o del freno al cruzar la meta no debe saltarse los resultados.
+    if (page == Page::Finish && since < finishGuard)
         return;
     if (k == Key::Cancel || (k == Key::Pause && page != Page::Pause)) {
         if (page != Page::Home)
@@ -115,7 +143,9 @@ void Game::key(Key k, bool down) {
         // El borde más cercano cuenta más que el centro en botones anchos.
         float reach = along - (way.x ? b.half.x + now->half.x : b.half.z + now->half.z);
         float side = std::max(0.f, across - (way.x ? b.half.z + now->half.z : b.half.x + now->half.x));
-        if (along <= 1)
+        // Un botón que no queda ni enfrente ni más allá del borde en esa dirección está en
+        // otra fila: se llega a él con la tecla perpendicular.
+        if (along <= 1 || (side > 0 && (reach < 0 || across > along)))
             continue;
         float score = std::max(0.f, reach) + side * 2.5f + across * .35f + along * .05f;
         if (score < best) {
@@ -137,7 +167,10 @@ const Button* Game::find(Act a, int val) const {
     return nullptr;
 }
 void Game::change(Page p) {
+    // Los dedos se sueltan al cambiar de pantalla. Una tecla mantenida sigue pulsada.
+    auto held = keys;
     cancel();
+    keys = held;
     page = p;
     since = 0;
     layout();
@@ -279,6 +312,8 @@ void Game::action(Act a, int v) {
                     break;
                 case Page::Standings:
                     change(Page::Finish);
+                    // La guarda de los resultados solo protege la llegada desde la carrera.
+                    since = finishGuard;
                     break;
                 default:
                     change(Page::Home);

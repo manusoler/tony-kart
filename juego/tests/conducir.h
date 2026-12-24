@@ -73,4 +73,15 @@ struct Hands {
         slide = std::max(0.f, slide - dt);
     }
 };
+// Completa la carrera conduciendo: en ninguna dificultad se gana ya sin girar.
+inline void driveFinish(Game& g) {
+    Hands hands;
+    for (int j = 0; j < 230 * 30 && g.page == Page::Running; j++) {
+        hands.drive(g);
+        g.step(1.f / 30);
+    }
+    g.touch(3, 0, 0, 0);
+    assert(g.page == Page::Finish && g.race.ended);
+    waitFor(g, finishGuard + .05f);
+}
 } // namespace prueba

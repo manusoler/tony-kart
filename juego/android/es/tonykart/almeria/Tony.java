@@ -72,11 +72,11 @@ public final class Tony extends Activity {
             case KeyEvent.KEYCODE_SPACE:
             case KeyEvent.KEYCODE_BUTTON_X:
             case KeyEvent.KEYCODE_BUTTON_R1:
+            // Algunos mandos envían el gatillo derecho como botón y otros como eje: misma función.
+            case KeyEvent.KEYCODE_BUTTON_R2:
                 return DRIFT;
             case KeyEvent.KEYCODE_BUTTON_L2:
                 return BRAKE;
-            case KeyEvent.KEYCODE_BUTTON_R2:
-                return GAS;
             case KeyEvent.KEYCODE_BUTTON_Y:
             case KeyEvent.KEYCODE_BUTTON_L1:
             case KeyEvent.KEYCODE_E:
@@ -92,7 +92,9 @@ public final class Tony extends Activity {
     private void press(final int code, final boolean down) {
         view.queueEvent(() -> {
             key(code, down);
-            view.requestRender();
+            // En carrera el siguiente fotograma ya está pedido por el refresco de pantalla.
+            if (!view.animating)
+                view.requestRender();
         });
     }
     // Teclado y mando. El resto de teclas, como el volumen o «atrás», siguen su curso.
@@ -222,11 +224,14 @@ public final class Tony extends Activity {
         focused = hasFocus;
         if (hasFocus)
             immersive();
-        else if (running && view != null)
+        else if (running && view != null) {
+            // El motor suelta las teclas al pausar: la palanca mantenida debe volver a enviarse.
+            java.util.Arrays.fill(stick, false);
             view.queueEvent(() -> {
                 save(paused());
                 view.requestRender();
             });
+        }
     }
     @Override
     protected void onResume() {
@@ -300,13 +305,26 @@ public final class Tony extends Activity {
     }
     private void stream() {
         Process.setThreadPriority(Process.THREAD_PRIORITY_AUDIO);
+        // Si el sistema invalida la salida, se reabre en lugar de dejar el juego mudo.
+        for (int attempt = 0; attempt < 6 && active && audio == Thread.currentThread(); attempt++) {
+            if (!play(attempt == 0))
+                return;
+            try {
+                Thread.sleep(250);
+            } catch (InterruptedException ex) {
+                return;
+            }
+        }
+    }
+    // Devuelve true si la salida falló al escribir y conviene abrir otra.
+    private boolean play(boolean fast) {
         final int hz = 24000;
         AudioTrack track = null;
         try {
             // La ruta rápida exige la frecuencia del dispositivo. Si es de 48 kHz se entrega
             // cada muestra del motor dos veces, interpolada.
             boolean twice = false;
-            if (Build.VERSION.SDK_INT >= 26) {
+            if (fast && Build.VERSION.SDK_INT >= 26) {
                 AudioManager manager = (AudioManager)getSystemService(AUDIO_SERVICE);
                 twice = manager != null &&
                         "48000".equals(manager.getProperty(AudioManager.PROPERTY_OUTPUT_SAMPLE_RATE));
@@ -318,7 +336,7 @@ public final class Tony extends Activity {
                 track = open(hz, 384, false);
             }
             if (track == null)
-                return;
+                return false;
             short[] block = new short[384], zeros = new short[twice ? 768 : 384];
             short[] wide = twice ? new short[768] : null;
             short last = 0;
@@ -341,7 +359,7 @@ public final class Tony extends Activity {
                 } else
                     last = 0;
                 if (track.write(out, 0, out.length, AudioTrack.WRITE_BLOCKING) < 0)
-                    break;
+                    return true;
             }
         } catch (RuntimeException ex) {
             Log.w(TAG, "Sonido no disponible", ex);
@@ -349,6 +367,7 @@ public final class Tony extends Activity {
             if (track != null)
                 track.release();
         }
+        return false;
     }
 
     private final class Motor extends GLSurfaceView implements GLSurfaceView.Renderer {

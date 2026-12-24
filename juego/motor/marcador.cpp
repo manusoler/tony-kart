@@ -7,7 +7,7 @@ void Paint::badge(Item it, float x, float y, float a) {
     };
     switch (it) {
         case None:
-            label(x, y, "?", 1.81f * a, soft);
+            // La ranura vacía no lleva signo: «?» queda para la ayuda de la portada.
             break;
         case Boost:
             arrow(x, y - a * .188f, 0, a * .97f, white, .291f);
@@ -90,11 +90,11 @@ void Paint::race() {
     flag(lx - 63, top + 31, 16);
     label(lx + 18, top + 31, "Vuelta " + number(std::min(laps, driver.lap + 1)) + "/3", 26, white, 125);
     if (!clock) {
-        round(lx, top + 85, std::min(204.f, width(routes[tr.id].name, 22)) + 26, 34, 13, night, 170);
-        label(lx, top + 85, routes[tr.id].name, 22, white, 204);
+        round(lx, top + 85, std::min(204.f, width(routes[tr.id].name, 24)) + 26, 36, 13, night, 170);
+        label(lx, top + 85, routes[tr.id].name, 24, white, 204);
     } else {
         round(lx + 13, top + 98, 211, 52, 15, night, 206);
-        label(lx + 13, top + 98, "Mejor " + clockString(g.previousBest), 24, cyan, 191);
+        label(lx + 13, top + 98, "Récord " + clockString(g.previousBest), 24, cyan, 191);
     }
     round(cx, top + 30, 211, 60, 21, night, 221);
     label(cx, top + 30, run.timer ? clockString(run.timer) : "0:00.00", 34, white, 180);
@@ -104,6 +104,9 @@ void Paint::race() {
         round(cx, top + 92, 184, 43, 17, night, 193);
         label(cx, top + 92, (diff >= 0 ? "+" : "-") + number(mt) + " m", 23, diff >= 0 ? cyan : lemon, 161);
     }
+    float scale = std::min(1.05f, (s.R - s.L) / 1200.f);
+    // El icono y el rótulo encogen con el botón en pantallas estrechas.
+    const float fit = std::min(1.f, scale);
     auto control = [&](Act a, float x, float y, float ww, float hh, Color c, Color end, const char* name) {
         bool active = g.held(a);
         hot(a, x, y, ww + 5, hh + 8);
@@ -115,15 +118,14 @@ void Paint::race() {
         else {
             Color fg = (a == Act::Drift || a == Act::Gas) && !active ? navy : white;
             if (a == Act::Gas || a == Act::Brake)
-                arrow(x, y - 16, a == Act::Gas ? 0 : PI, 39, fg, .316f);
+                arrow(x, y - 16 * fit, a == Act::Gas ? 0 : PI, 39 * fit, fg, .316f);
             if (a == Act::Drift) {
                 for (int j = -1; j < 2; j++)
-                    arc(x + j * 16, y - 35, 31, 6, .45f, 2.52f, fg, 255, 12);
+                    arc(x + j * 16 * fit, y - 35 * fit, 31 * fit, 6 * fit, .45f, 2.52f, fg, 255, 12);
             }
-            label(x, y + hh * .251f, name, 21, fg, ww - 8);
+            label(x, y + hh * .251f, name, 21 * std::max(.9f, fit), fg, ww - 14);
         }
     };
-    float scale = std::min(1.05f, (s.R - s.L) / 1200.f);
     float y = bottom - 64 * scale;
     for (int j = 0; j < 2; j++)
         control(j ? Act::Right : Act::Left, x0 + (67 + 144 * j) * scale, y, 131 * scale, 127 * scale,
@@ -151,33 +153,47 @@ void Paint::race() {
         badge(driver.take > 0 ? Item(1 + int(driver.take * 44) % 6) : it, xx, yy, rad * .571f);
         if (it) {
             float len = std::min(206.f, width(itemNames[it], 23) + 24);
-            round(xx, yy - rad - 21, len, 37, 13, night, 207);
-            label(xx, yy - rad - 21, itemNames[it], 23, lemon, len - 9);
+            float lx = std::min(xx, s.R - 8 - len * .5f);
+            round(lx, yy - rad - 21, len, 37, 13, night, 207);
+            label(lx, yy - rad - 21, itemNames[it], 23, lemon, len - 9);
         }
     }
     round(cx, bottom - 13, 159, 47, 19, night, 207);
     label(cx - 21, bottom - 14, number(int(driver.speed * 3.6f + .5f)), 32, white, 66);
-    label(cx + 39, bottom - 10, "km/h", 18, cyan);
-    if (driver.drift > 0 || driver.boost > 0 || driver.shield > 0 || driver.magnet > 0 || driver.dodge > 0) {
-        string tag = driver.drift    ? (driver.drift >= .46f ? "¡Suelta!" : "Derrape")
-                     : driver.boost  ? "TURBO"
+    label(cx + 41, bottom - 11, "km/h", 23, cyan);
+    // Sin girar en una curva con ayuda, el kart afloja: se avisa pasado un momento.
+    const bool hint = driver.idle > .8f;
+    if (driver.slide || driver.boost > 0 || driver.shield > 0 || driver.magnet > 0 || driver.dodge > 0 ||
+        hint) {
+        // El derrape se anuncia aunque todavía no cargue; el segundo nivel cambia de texto y de color.
+        string tag = driver.slide    ? (driver.drift >= 1.35f  ? "¡Turbo doble!"
+                                        : driver.drift >= .46f ? "¡Suelta!"
+                                                               : "Derrape")
+                     : driver.boost  ? "Turbo"
                      : driver.shield ? "Escudo"
                      : driver.magnet ? "Imán"
+                     : hint          ? "¡Gira!"
                                      : "Rebufo";
-        float progress = driver.drift > 0 ? sat(driver.drift / 1.35f)
-                         : driver.boost   ? sat(driver.boost / 2.6f)
-                         : driver.shield  ? driver.shield / 6.5f
-                         : driver.magnet  ? driver.magnet / 4.8f
-                                          : 1;
-        Color col = driver.drift >= 1.35f ? 0xff67cc : driver.boost ? lemon : cyan;
-        float statusX = cx - 166;
-        round(statusX, bottom - 13, 153, 49, 14, night, 218);
-        label(statusX, bottom - 19, tag, 21, col, 143);
+        float progress = driver.slide    ? sat(driver.drift / 1.35f)
+                         : driver.boost  ? sat(driver.boost / 2.6f)
+                         : driver.shield ? driver.shield / 6.5f
+                         : driver.magnet ? driver.magnet / 4.8f
+                         : hint          ? 0
+                                         : 1;
+        Color col = driver.slide ? (driver.drift >= 1.35f ? 0xff67cc : cyan)
+                    : driver.boost || (hint && driver.shield <= 0 && driver.magnet <= 0) ? lemon
+                                                                                         : cyan;
+        float statusX = cx - 175;
+        round(statusX, bottom - 13, 170, 49, 14, night, 218);
+        label(statusX, bottom - (progress > .002f ? 20 : 14), tag, 24, col, 158);
         if (progress > .002f)
-            round(statusX - 66 * (1 - progress), bottom + 2, 132 * progress, 5, 2, col);
+            round(statusX - 73 * (1 - progress), bottom + 3, 146 * progress, 7, 3, col);
     }
-    if (run.alert)
-        bold(cx, top + 142, "¡Tomate!", 34, lemon);
+    if (run.alert) {
+        // Sobre una pastilla, como el aviso de vuelta, para que se lea contra el cielo.
+        round(cx, top + 142, 236, 70, 23, night, 214);
+        label(cx, top + 142, "¡Tomate!", 34, lemon);
+    }
     if (run.flash > 0)
         rect(s.w * .5f, s.h * .5f, s.w, s.h, 0xff7339, int(420 * run.flash));
     float tick = run.start > 0 ? run.start : g.resumeTime;
@@ -205,11 +221,14 @@ void Paint::learn() {
     float ww = std::min(w - 100, 844.f);
     panel(cx, cy, ww, 512);
     const char* title[] = {"Gira y frena", "Derrapa para ganar turbo", "Usa los objetos"};
-    const char* l1[] = {"Dirige el kart con las flechas de la izquierda.",
+    const char* l1[] = {p.aid ? "Gira con las flechas de la izquierda en cada curva."
+                              : "Dirige el kart con las flechas de la izquierda.",
                         "Mantén Derrape al girar en una curva.",
                         "Pasa por una caja y toca el objeto de la derecha."};
-    const char* l2[] = {p.automatic ? "El kart acelera solo. Mantén Freno para parar."
-                                    : "Mantén Gas para acelerar y Freno para parar.",
+    const char* l2[] = {p.aid         ? (p.automatic ? "Si no giras, el kart pierde velocidad. Acelera solo."
+                                                     : "Si no giras, pierdes velocidad. Mantén Gas para acelerar.")
+                        : p.automatic ? "El kart acelera solo. Mantén Freno para parar."
+                                      : "Mantén Gas para acelerar y Freno para parar.",
                         "Cuando aparezca «¡Suelta!», levanta el dedo.",
                         "En contrarreloj solo corres contra tu mejor marca."};
     int j = std::min(2, g.lesson);
