@@ -171,7 +171,7 @@ photo("grupo",352,92,582,21)
 label(377,438,544,"Ocho pilotos. Dos copas. Toda la ciudad por delante.",18,WHITE,700,"center")
 tag(44,431,214,"Abrir el índice",MINT,NAVY)
 link(43,426,222,48,2)
-label(45,484,310,"ANDROID   /   1.2.1   /   SIN CONEXIÓN",13,"a8c6e8",800)
+label(45,484,310,"ANDROID   /   1.3.0   /   SIN CONEXIÓN",13,"a8c6e8",800)
 end()
 
 start("De la instalación a la salida","Primeros pasos")
