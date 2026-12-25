@@ -153,7 +153,7 @@ Atraviesa una **caja azul** y toca el icono de la derecha para usar lo que te ha
 
 ## Instalar en Android
 
-Necesitas **Android 6.0 o posterior** y **OpenGL ES 3.0**. El APK universal de la versión 1.4.2 ocupa **2,86 MB**. Funciona sin internet y el [manifiesto](juego/android/AndroidManifest.xml) no solicita permisos.
+Necesitas **Android 6.0 o posterior** y **OpenGL ES 3.0**. El APK universal de la versión 1.4.3 ocupa **2,86 MB**. Funciona sin internet y el [manifiesto](juego/android/AndroidManifest.xml) no solicita permisos.
 
 1. Abre **Releases → Assets** en GitHub. Si la versión incluye **`TonyKart.apk`**, descarga solo ese archivo. También puedes usar el APK de la entrega local o [generarlo desde el código fuente](#compilar-el-juego).
 2. Abre el archivo en el móvil y toca **Instalar**. Si Android lo pide, autoriza la instalación desde esa aplicación. Puedes retirar la autorización al terminar.
@@ -162,7 +162,7 @@ Necesitas **Android 6.0 o posterior** y **OpenGL ES 3.0**. El APK universal de l
 Tus récords, fantasmas, trofeos y copas se guardan en el móvil. Para conservarlos, actualiza con un APK firmado con la misma clave. Desinstalar el juego o borrar sus datos elimina la partida.
 
 <details>
-<summary><strong>Guía en PDF de la versión 1.4.2 y vídeos de la 1.0.0</strong></summary>
+<summary><strong>Guía en PDF de la versión 1.4.3 y vídeos de la 1.0.0</strong></summary>
 
 Estos archivos se distribuyen por separado. En GitHub puedes consultar la [guía con los ocho mapas](juego/GUIA.md) y ver el [avance animado](juego/guia/avance.webp) sin descargarlos.
 
