@@ -1829,6 +1829,29 @@ void fairness() {
             assert(k.bump <= 0 && most < .3f && fabsf(k.d - cut.side * t.track.half) >= 1);
             assert((k.d * cut.side > t.track.half) == (yaw > 0));
         }
+    // Sin ayuda, la punta del separador sí golpea, una sola vez, pero tampoco hace saltar el kart.
+    for (int id = 0; id < 8; id++)
+        for (float off : {-.6f, -.1f, .1f, .6f}) {
+            Race t;
+            t.init(id, Mode::Clock, 1, 0, 0, 0, 0);
+            t.start = 0;
+            auto& k = t.k[0];
+            const auto& cut = t.track.shortcut;
+            k.s = cut.center - cut.span * .29f - .1f;
+            k.d = cut.side * (t.track.half + off);
+            k.speed = 24;
+            float most = 0;
+            int hits = 0;
+            for (int j = 0; j < 30; j++) {
+                const float was = k.d, quiet = k.bump;
+                t.tick(tick, {0, 1});
+                most = std::max(most, fabsf(k.d - was));
+                hits += k.bump > quiet;
+            }
+            assert(hits == 1 && k.speed < 20 && most < .3f);
+            assert(fabsf(k.d - cut.side * t.track.half) >= 1);
+            assert((k.d * cut.side > t.track.half) == (off > 0));
+        }
     // Un rival en el lado de la pista junto al separador del atajo no gira contra él.
     for (int id = 0; id < 8; id++) {
         Race t;

@@ -655,13 +655,16 @@ void Race::advance(int i, Drive in, float dt) {
         // Con ayuda, quien pisa la punta mientras cruza acaba en el lado al que iba, sin golpe:
         // la previsión de la ayuda ya está al otro lado y no la ve venir.
         const bool tip = !i && aid && !track.shortcut.divider(track.local(prev));
+        const bool moving = tip || r.aside != 0;
+        // El lado de salida se decide al tocar y se mantiene hasta quedar fuera.
         if (tip)
             r.aside = r.yaw * track.shortcut.side > 0 ? 1.f : -1.f;
-        const bool moving = r.aside != 0;
-        const float out = moving ? r.aside : fabsf(r.d) - track.half;
-        const float goal = track.shortcut.side * (track.half + (out > 0 ? 1.03f : -1.03f));
+        else if (!moving)
+            r.aside = fabsf(r.d) > track.half ? 1.f : -1.f;
+        const float out = r.aside;
+        const float goal = track.shortcut.side * (track.half + 1.03f * out);
         // Se aparta en unos pasos: de golpe saltarían el kart y la cámara.
-        r.d = moving ? approach(r.d, goal, tipPace * dt) : goal;
+        r.d = approach(r.d, goal, tipPace * dt);
         // Como en el muro, el empujón de un rival contra él no se castiga.
         const float inward = track.shortcut.side * (out > 0 ? -1.f : 1.f);
         if (r.shoved * inward > 0 && r.steer * inward <= shoveSteer)
