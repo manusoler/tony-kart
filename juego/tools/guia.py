@@ -171,7 +171,7 @@ photo("grupo",352,92,582,21)
 label(377,438,544,"Ocho pilotos. Dos copas. Toda la ciudad por delante.",18,WHITE,700,"center")
 tag(44,431,214,"Abrir el índice",MINT,NAVY)
 link(43,426,222,48,2)
-label(45,484,310,"ANDROID   /   1.4.1   /   SIN CONEXIÓN",13,"a8c6e8",800)
+label(45,484,310,"ANDROID   /   1.4.2   /   SIN CONEXIÓN",13,"a8c6e8",800)
 end()
 
 start("De la instalación a la salida","Primeros pasos")
@@ -342,7 +342,7 @@ photo("trofeos",32,100,431)
 label(36,359,422,"Tus mejores resultados",21,NAVY,800)
 label(36,390,416,"Trofeos reúne el mejor puesto de cada pista, el tiempo de contrarreloj y las medallas de cada copa y dificultad.",16,INK,500,limit=4,spacing=3)
 label(498,100,390,"Pinturas especiales",23,NAVY,800)
-for j,(name,task,c) in enumerate([("Noche","Gana una carrera.","392469"),("Perla","Acaba un contrarreloj.","fffceb"),("Oro","Gana una copa.","ffc124"),("Aurora","Haz podio en las dos copas.","eb4cde")]):
+for j,(name,task,c) in enumerate([("Noche","Gana una carrera.","392469"),("Perla","Acaba un contrarreloj.","fffceb"),("Oro","Gana una copa.","ffc124"),("Aurora","Haz podio en las dos copas.","ffa3e8")]):
     y=154+42*j
     dot(514,y,14,NAVY)
     dot(514,y,12,c)
