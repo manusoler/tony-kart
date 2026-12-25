@@ -207,7 +207,7 @@ void Paint::modes() {
             watch(x, cy - 66, 46);
         label(x, cy + 53, kart::modes[j], 38, white, ww - 25);
         label(x, cy + 107, desc[j], 24, c, ww - 25);
-        label(x, cy + 151, sub[j], 23, soft, ww - 22);
+        label(x, cy + 151, sub[j], 23, soft, ww - 40);
         button(Act::PickMode, x, cy + 227, ww - 43, 67, "Elegir", !j, j);
         hot(Act::PickMode, x, cy + 30, ww, 411, j);
     }
@@ -271,12 +271,18 @@ void Game::layout() {
             // El marco de una pintura se ciñe a su círculo: la zona táctil llega hasta el rótulo.
             if (b->act == Act::Paint)
                 w = h = std::min(w, 68.f);
+            // En los selectores se ciñe a la pastilla para no pisar las vecinas.
+            if (b->act == Act::Level || b->act == Act::Aid)
+                w -= 7, h = std::min(h, 65.f);
             // Junto al borde superior el marco se estrecha para verse entero.
-            h = std::min(h, 2 * (b->pos.z - a.s.T - 6));
-            for (float side : {-1.f, 1.f}) {
-                a.rect(b->pos.x, b->pos.z + side * h * .5f, w + 6, 6, white);
-                a.rect(b->pos.x + side * w * .5f, b->pos.z, 6, h + 6, white);
-            }
+            h = std::min(h, 2 * (b->pos.z - a.s.T - 9));
+            // Primero un cerco oscuro: el blanco solo se perdería sobre arena o botones claros.
+            for (bool under : {true, false})
+                for (float side : {-1.f, 1.f}) {
+                    const float line = under ? 12 : 6;
+                    a.rect(b->pos.x, b->pos.z + side * h * .5f, w + line, line, under ? hud::night : white);
+                    a.rect(b->pos.x + side * w * .5f, b->pos.z, line, h + line, under ? hud::night : white);
+                }
         }
     }
 }

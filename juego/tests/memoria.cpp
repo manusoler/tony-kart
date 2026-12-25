@@ -118,6 +118,9 @@ std::size_t cycle() {
         g.pause();
         tap(g, Act::Retire);
         tap(g, Act::Confirm);
+        // La salida lleva a los circuitos: dos pasos atrás hasta la portada.
+        tap(g, Act::Back);
+        tap(g, Act::Back);
         assert(g.page == Page::Home);
     }
     return maximum;

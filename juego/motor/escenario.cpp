@@ -157,7 +157,7 @@ void road(Scene& s, const Track& t) {
         feature(s.piece(t.get(f.s).p.flat(), 22), t, f, true);
     auto& sign = s.piece(t.get(t.shortcut.center - 55).p.flat(), 28);
     float side = t.shortcut.side;
-    auto p = t.get(t.shortcut.center - 61);
+    auto p = t.get(t.shortcut.center - shortcutSign);
     sign.pose = Pose{p.pos(side * (t.half + 2.19f))}.yaw(p.yaw + .48f * side);
     sign.box({0, 1, 0}, {.12f, 2, .14f}, nightBlue);
     sign.roundBox({0, 2.28f, 0}, {3.829f, 1.097f, .185f}, .09f, 0x057a76);

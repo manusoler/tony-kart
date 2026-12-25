@@ -1,6 +1,10 @@
 #include "progreso.h"
 #include <zlib.h>
 namespace kart {
+int Cup::place() const {
+    auto order = standings();
+    return int(std::find(order.begin(), order.end(), entrant.driver) - order.begin()) + 1;
+}
 array<int, pilots> Cup::standings() const {
     array<int, pilots> ids{};
     for (int i = 0; i < pilots; i++)
@@ -121,8 +125,14 @@ vector<uint8_t> Profile::save(bool replays) const {
     Writer w;
     w.n(profileTag, 4);
     w.kart(chosen);
-    for (bool b : {automatic, music, sound, tutorial, ghost})
-        w.n(b);
+    // Con todo en silencio, lo que sonaba antes viaja en el segundo bit de cada octeto: el
+    // formato no cambia de tamaño y los perfiles anteriores se leen igual.
+    const bool silent = !music && !sound;
+    w.n(automatic);
+    w.n(music + 2 * (silent && mutedMusic));
+    w.n(sound + 2 * (silent && mutedSound));
+    w.n(tutorial);
+    w.n(ghost);
     w.n(skill);
     // Los mandos invertidos viajan en el octeto de la ayuda: el formato no cambia de tamaño.
     w.n(aid + 3 * mirror);
@@ -193,8 +203,11 @@ bool Profile::load(const vector<uint8_t>& bytes) {
     Profile p;
     p.chosen = r.kart();
     p.automatic = r.n(1);
-    p.music = r.n(1);
-    p.sound = r.n(1);
+    const unsigned music = r.n(2), sound = r.n(2);
+    p.music = music == 1;
+    p.sound = sound == 1;
+    p.mutedMusic = music == 2;
+    p.mutedSound = sound == 2;
     p.tutorial = r.n(1);
     p.ghost = r.n(1);
     p.skill = r.n(2);

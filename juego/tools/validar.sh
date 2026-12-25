@@ -16,6 +16,8 @@ for key in ('versionCode','versionName'):
     value = source.get('{http://schemas.android.com/apk/res/android}' + key)
     assert f"{key}='{value}'" in manifest
 assert "launchable-activity: name='es.tonykart.almeria.Tony'" in manifest
+tree = subprocess.check_output([sys.argv[3],'dump','xmltree',sys.argv[1],'AndroidManifest.xml'],text=True)
+assert 'android.supports_size_changes' in tree
 assert "sdkVersion:'23'" in manifest and "targetSdkVersion:'35'" in manifest
 assert "uses-gl-es: '0x30000'" in manifest
 assert "uses-permission" not in permissions
@@ -41,7 +43,7 @@ with zipfile.ZipFile(sys.argv[1]) as apk:
             assert all(int(line.split()[-1],16)>=16384 for line in elf.splitlines() if line.strip().startswith('LOAD'))
             assert 'TEXTREL' not in elf
             assert 'libc++_shared.so' not in elf
-            for name in ['init','size','render','needsFrame','clock','lag','awake','touch','key','back','paused','ghosts','pcm','quiet']:
+            for name in ['init','size','render','needsFrame','clock','lag','awake','touch','key','back','paused','unreadable','ghosts','pcm','quiet','muted']:
                 assert 'Java_es_tonykart_almeria_Tony_'+name in elf
         print(abi,'OK')
 PY

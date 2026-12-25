@@ -79,7 +79,7 @@ void Game::sceneIntro() {
     camera.p = mix(shot.origin, shot.end, k);
     camera.aim = shot.focus;
     camera.fov = shot.angle + 2.5f * k;
-    attractions(mobile, t, time);
+    attractions(mobile, t, time, camera.p);
 }
 void Game::sceneRace() {
     auto& t = race.track;
@@ -131,7 +131,7 @@ void Game::sceneRace() {
         camera.guard = .211f;
         camera.floor = center.pos(player.d, 0).y;
     }
-    attractions(mobile, t, time);
+    attractions(mobile, t, time, camera.p);
     if (race.mode != Mode::Clock && !victory) {
         for (int i = 0; i < 15; i++)
             if (!race.cooldown[i]) {
@@ -199,17 +199,22 @@ void Game::sceneRace() {
         // El umbral crece desde cero para que nada desaparezca de golpe.
         animate.tiny = std::max(0.f, .006f * (ds - 40));
         if (victory) {
-            animate.cheer = race.position() == 1 || race.mode == Mode::Clock ? .86f + .14f * sinf(time * 6)
-                                                                             : .42f + .24f * sinf(time * 3);
+            animate.cheer = triumph() ? .86f + .14f * sinf(time * 6) : .42f + .24f * sinf(time * 3);
             animate.turn = animate.lean = animate.speed = 0;
         }
         vehicle(mesh, r.driver, r.car, r.paint, animate);
         if (!victory) {
-            if (r.shield > 0 || r.safe > 1.92f)
+            // La protección se ve mientras dura y parpadea al final.
+            if (r.shield > 0 || r.safe > .9f || fmodf(r.safe, .3f) > .15f)
                 bubble(mesh, time, r.shield > 0 ? 0x49fff2 : 0xffc239);
+            if (r.charge > 0) {
+                // El aro marca hasta dónde llegará la bocina que está a punto de sonar.
+                mesh.pose = body.moved({0, .32f, 0}).pitch(PI * .5f);
+                torus(mesh, {}, rivalHorn, .08f + .03f * sinf(r.charge * 30), 0xffd130, 28);
+            }
             if (r.horn > 0) {
                 mesh.pose = body.moved({0, .32f, 0}).pitch(PI * .5f);
-                torus(mesh, {}, (1.f - r.horn / .5f) * 13, .071f, 0xffd130, 28);
+                torus(mesh, {}, (1.f - r.horn / .5f) * (i ? rivalHorn : hornReach - 1), .071f, 0xffd130, 28);
             }
             mesh.pose = {};
             trails(mesh, body, r, time);
@@ -224,7 +229,10 @@ void Game::sceneRace() {
         auto& best = profile.best[t.id];
         if (best.ready() && best.time > race.timer && race.timer > .2f) {
             auto g = best.get(race.timer - late);
-            if (fabsf(g.s - player.s) < 140) {
+            // A la par del jugador se desvanece: encima de su kart lo dejaba a manchas.
+            const float apart = hypotf(g.s - player.s, g.d - player.d);
+            ghost.veil = smooth((apart - 1.5f) / 2.5f);
+            if (fabsf(g.s - player.s) < 140 && ghost.veil > .02f) {
                 ghost.pose = t.get(g.s).frame(g.d, g.h).yaw(g.yaw);
                 Motion a;
                 a.time = time;
@@ -239,7 +247,7 @@ void Game::sceneRace() {
             }
         }
     }
-    if (victory && race.position() == 1) {
+    if (victory && triumph()) {
         mobile.pose = base;
         for (int j = 0; j < 63; j++) {
             float t1 = time + j * 7.317f;
@@ -248,6 +256,15 @@ void Game::sceneRace() {
             mobile.face({}, .085f, .206f, itemColors[1 + j % 6], Luz);
         }
     }
+}
+bool Game::triumph() const {
+    // A solas siempre se llega primero: en contrarreloj solo se celebra el récord.
+    if (race.mode == Mode::Clock)
+        return record;
+    // El resultado final celebra la copa, no la última carrera.
+    if (page == Page::Standings && profile.cup[cupId].finished())
+        return profile.cup[cupId].place() == 1;
+    return race.position() == 1;
 }
 void Game::sceneMenu() {
     camera = {};
@@ -263,10 +280,12 @@ void Game::sceneMenu() {
         camera.aim = targets[id];
         camera.fov = 44;
         camera.offset = (screen.L + screen.R + .524f * std::min(1490.f, screen.R - screen.L)) / screen.w - 1;
-        attractions(mobile, preview, time);
+        attractions(mobile, preview, time, camera.p);
         return;
     }
-    auto road = home.get(29.f);
+    const Track& place = targetScene() == home.id ? home : preview;
+    // En la Feria el garaje se aparta de la portada, cuyo cartel quedaba junto al título.
+    auto road = place.get(garage && place.id == 3 ? 84.f : 29.f);
     auto p = road.frame();
     auto kart = p;
     float yaw =
@@ -295,7 +314,7 @@ void Game::sceneMenu() {
     float w = std::min(1490.f, screen.R - screen.L);
     float mid = (screen.R + screen.L) * .5f + (garage ? -.233f : .218f) * w;
     camera.offset = mid * 2 / screen.w - 1;
-    attractions(mobile, home, time);
+    attractions(mobile, place, time, camera.p);
 }
 void Game::draw() {
     mobile.clear();

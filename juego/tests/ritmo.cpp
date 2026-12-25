@@ -32,6 +32,23 @@ Result run(int id, int car, int difficulty, bool steer) {
     assert(g.page == Page::Finish);
     return {g.race.finishTime, g.race.position(), shortcuts};
 }
+// Conductor que gira en cada curva y, si derrapa, suelta con el turbo doble cargado.
+bool wins(int id, int car, int level, bool slide) {
+    Race r;
+    r.init(id, Mode::Quick, level, 2, id, car, 0, 109 + car + id * 57);
+    const auto& p = r.k[0];
+    float release = 0, wait = 0;
+    while (p.finish <= 0 && r.timer < 260) {
+        const float bend = r.track.curvature(p.s + 4, 17);
+        Drive d{fabsf(bend) > .008f ? std::copysign(1.f, bend) : 0.f, 1};
+        release = p.drift >= 1.35f ? .2f : std::max(0.f, release - 1 / 120.f);
+        d.drift = slide && d.turn != 0 && release <= 0;
+        wait = p.item && !p.take && !p.spin ? wait + 1 / 120.f : 0;
+        d.use = wait > .8f;
+        r.tick(1 / 120.f, d);
+    }
+    return p.finish > 0 && r.position() == 1;
+}
 } // namespace
 int main() {
     constexpr int n = tracks * cars;
@@ -60,6 +77,16 @@ int main() {
         puts("");
         assert(gain / n > 4 && better > n * .8f && shortcuts > n * 2);
     }
-    // Con coches parejos el conductor activo gana casi siempre hasta Sport. Experto sigue exigiendo más.
-    assert(wins[0] >= wins[1] && wins[1] > wins[2] * 2 && wins[2] > 0);
+    // Ese conductor solo busca turbos, rampas y atajos: cada nivel le cuesta más que el anterior.
+    assert(wins[0] >= wins[1] && wins[1] > wins[2] * 2);
+    // Experto se gana derrapando bien, y casi nunca solo girando.
+    int turning = 0, sliding = 0;
+    for (int id = 0; id < tracks; id++)
+        for (int car = 0; car < cars; car++) {
+            turning += ::wins(id, car, 2, false);
+            sliding += ::wins(id, car, 2, true);
+        }
+    printf("Experto conduciendo: %d victorias de %d girando y %d derrapando en cada curva.\n", turning, n,
+           sliding);
+    assert(sliding > n * 2 / 3 && turning < n / 6);
 }

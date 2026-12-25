@@ -122,7 +122,7 @@ int main() {
         assert(fabsf(app->race.timer - t0 - .5f) < .02f);
         // A su hora no se pide saltar refrescos; con todas las imágenes tarde, sí.
         assert(TK(lag)(&env, nullptr, jlong(16666667)) == 0);
-        for (int f = 0; f < Cadence::window * Cadence::patience + 2; f++)
+        for (int f = 0; f < int(Cadence::window * Cadence::patience * 30) + 4; f++)
             cadence.feed(1 / 30., double(budget) * 1e-9);
         assert(TK(lag)(&env, nullptr, jlong(33333333)) == 1);
         // Al salir de la carrera se vuelve al ritmo normal: un bache no dura más que esa carrera.
@@ -175,7 +175,31 @@ int main() {
         fresh = &disk;
         assert(TK(paused)(&env, nullptr) == &bytes);
         assert(disk.size() < 400 && tape.size() > 8000);
-        TK(quiet)(&env, nullptr);
+        // Callado es no tener nada que mezclar ahora. En pausa la música no cuenta, y los
+        // efectos encendidos solo cuentan si hay alguno en cola o sonando.
+        app->sounds.clear();
+        for (Page page : {Page::Pause, Page::Home})
+            for (int mask = 0; mask < 4; mask++)
+                for (bool click : {false, true}) {
+                    TK(quiet)(&env, nullptr, 0);
+                    app->page = page;
+                    app->profile.music = mask & 1;
+                    app->profile.sound = mask & 2;
+                    if (click)
+                        app->effect(Sound::Click);
+                    mixer.sync(*app);
+                    const bool song = page == Page::Home && (mask & 1), effect = click && (mask & 2);
+                    assert(TK(muted)(&env, nullptr) == (!song && !effect));
+                }
+        // La música cedida a otra aplicación tampoco cuenta.
+        app->profile.music = true;
+        mixer.sync(*app);
+        TK(quiet)(&env, nullptr, 0);
+        TK(quiet)(&env, nullptr, 1);
+        assert(TK(muted)(&env, nullptr));
+        TK(quiet)(&env, nullptr, 0);
+        assert(!TK(muted)(&env, nullptr));
+        TK(quiet)(&env, nullptr, -1);
         app.reset();
     }
     {
@@ -198,6 +222,19 @@ int main() {
         assert(!TK(render)(&env, nullptr));
         readDisplay(d);
         assert(TK(back)(&env, nullptr));
+        assert(!TK(unreadable)(&env, nullptr));
+        app.reset();
+    }
+    {
+        // Un guardado ilegible se avisa una sola vez, para que la actividad aparte la copia.
+        DisplayTest d(854, 480, 0);
+        disk[disk.size() / 2] ^= 0x5a;
+        fresh = &disk;
+        assert(TK(init)(&env, nullptr, &bytes, nullptr));
+        assert(app->profile.starts == 0);
+        assert(TK(unreadable)(&env, nullptr) && !TK(unreadable)(&env, nullptr));
+        app.reset();
+        assert(TK(init)(&env, nullptr, nullptr, nullptr) && !TK(unreadable)(&env, nullptr));
     }
     puts("JNI, audio, entradas normalizadas, pausa, contexto nuevo, reinicio y guardado correctos.");
 }

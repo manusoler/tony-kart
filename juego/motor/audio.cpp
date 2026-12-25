@@ -13,6 +13,11 @@ void Mixer::sync(Game& g) {
     unsigned word = speed | (racing ? 256 : 0) | (racing && k.drift > 0 ? 512 : 0) |
                     (g.profile.music && !paused ? 1024 : 0) | (g.profile.sound ? 2048 : 0) |
                     (racing && k.boost ? 4096 : 0) | (tune << 13);
+    // Volver a encender la música es pedir la del juego.
+    if (g.profile.music && !wanted && known && guest.exchange(false, std::memory_order_relaxed))
+        insisted.store(true, std::memory_order_relaxed);
+    wanted = g.profile.music;
+    known = true;
     params.store(word, std::memory_order_relaxed);
     unsigned w = write.load(std::memory_order_relaxed);
     for (auto e : g.sounds) {
@@ -24,6 +29,11 @@ void Mixer::sync(Game& g) {
     write.store(w, std::memory_order_release);
     g.sounds.clear();
 }
+void Mixer::yield(bool other) {
+    if (!other)
+        insisted.store(false, std::memory_order_relaxed);
+    guest.store(other && !insisted.load(std::memory_order_relaxed), std::memory_order_relaxed);
+}
 void Mixer::silence() {
     read.store(write.load(std::memory_order_acquire), std::memory_order_release);
     voices = {};
@@ -31,6 +41,7 @@ void Mixer::silence() {
     beat = 0;
     tune = -1;
     rpm = motor = hiss = 0;
+    tail.store(false, std::memory_order_relaxed);
 }
 void Mixer::play(float pitch, float volume, float duration, int timbre, float slide, float delay) {
     for (auto& v : voices)
@@ -144,7 +155,8 @@ void Mixer::music(int route) {
 }
 void Mixer::produce(int16_t* samples, int count) {
     unsigned word = params.load(std::memory_order_relaxed);
-    bool active = word & 256, sliding = word & 512, song = word & 1024, sfx = word & 2048,
+    bool active = word & 256, sliding = word & 512,
+         song = (word & 1024) && !guest.load(std::memory_order_relaxed), sfx = word & 2048,
          turbo = word & 4096;
     int route = word >> 13;
     unsigned r = read.load(std::memory_order_relaxed), w = write.load(std::memory_order_acquire);
@@ -172,14 +184,18 @@ void Mixer::produce(int16_t* samples, int count) {
         hiss = .9f * hiss + .1f * noise;
         float sample = 0;
         rpm += (target - rpm) * .00099f;
-        if (active && sfx) {
+        constexpr float fade = tick / .008f;
+        engine = approach(engine, active && sfx, fade);
+        rush = approach(rush, turbo, fade);
+        skid = approach(skid, sliding, fade);
+        if (engine > 0) {
             motor = wrap(motor + TAU * tick * rpm);
             sample = (sinf(motor) * .633f + .33f * sinf(motor * 2 + .17f) +
                       .248f * sinf(motor * 4 + hiss * .12f)) *
                      (.051f + .034f * sat(speed / 29));
-            sample += hiss * (.034f + speed * .0013f + (turbo ? .244f : 0));
-            if (sliding)
-                sample += .029f * (noise - lastNoise) + .026f * sinf(6 * motor + hiss * .338f);
+            sample += hiss * (.034f + speed * .0013f + rush * .244f);
+            sample += skid * (.029f * (noise - lastNoise) + .026f * sinf(6 * motor + hiss * .338f));
+            sample *= engine;
         }
         for (auto& v : voices)
             if (v.life > 0) {
@@ -201,8 +217,13 @@ void Mixer::produce(int16_t* samples, int count) {
                 sample += wave * v.vol * env;
             }
         lastNoise = noise;
-        float out = (sfx || song) ? sample * 1.56f : 0;
+        loud = approach(loud, sfx || song, tick / .008f);
+        float out = sample * 1.56f * loud;
         samples[j] = int16_t(std::clamp(31200.f * out / (1 + .85f * fabsf(out)), -32767.f, 32767.f));
     }
+    bool alive = engine > 0;
+    for (const auto& v : voices)
+        alive = alive || (v.life > 0 && loud > 0);
+    tail.store(alive, std::memory_order_relaxed);
 }
 } // namespace kart

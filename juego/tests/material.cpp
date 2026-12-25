@@ -38,7 +38,7 @@ void lineup() {
             g.shadows.pose = at;
             g.shadows.ground({0, .057f, 0}, 2.91f, 3.8f, 0x151f34, Sombra);
         }
-        attractions(g.mobile, g.home, 1.01f);
+        attractions(g.mobile, g.home, 1.01f, g.camera.p);
         Camera cam;
         auto frame = road.frame();
         cam.p = frame(angle ? V3{-1.1f, 4.36f, 8.679f} : V3{.18f, 4.81f, 8.66f});
@@ -96,7 +96,7 @@ void maps() {
             mark(a.s, a.d, "turbo");
         for (auto f : t.jumps)
             mark(f.s, f.d, "salto");
-        mark(t.shortcut.center - 61, t.shortcut.side, "señal");
+        mark(t.shortcut.center - shortcutSign, t.shortcut.side, "señal");
         mark(t.length, 0, "meta");
     }
 }

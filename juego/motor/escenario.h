@@ -21,5 +21,5 @@ struct Scene {
     void create(const Track& track);
 };
 void city(Scene&, const Track&);
-void attractions(Mesh&, const Track&, float);
+void attractions(Mesh&, const Track&, float, V3 eye);
 } // namespace kart

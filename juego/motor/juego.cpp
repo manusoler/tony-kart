@@ -1,7 +1,7 @@
 #include "juego.h"
 namespace kart {
 void Game::init(const vector<uint8_t>& data, const vector<uint8_t>& replays) {
-    profile.load(data);
+    unreadable = !profile.load(data) && !data.empty();
     // Un perfil de una versión anterior trae las trazadas dentro: pasan a su fichero en el
     // primer guardado. Las del fichero solo completan los récords que no la traen.
     for (const auto& g : profile.best)
@@ -21,7 +21,11 @@ void Game::resize(Screen s) {
         s.T == o.T && s.B == o.B)
         return;
     screen = s;
+    // Los toques se pierden con la pantalla anterior. Las teclas y la palanca siguen pulsadas.
+    auto held = keys;
     cancel();
+    rests = {};
+    keys = held;
     layout();
 }
 void Game::effect(Sound sound, float vol) {
@@ -118,7 +122,7 @@ void Game::key(Key k, bool down) {
         return;
     }
     // La tecla del objeto o del freno al cruzar la meta no debe saltarse los resultados.
-    if (page == Page::Finish && since < finishGuard)
+    if ((page == Page::Finish && since < finishGuard) || still > 0)
         return;
     if (k == Key::Cancel || (k == Key::Pause && page != Page::Pause)) {
         if (page != Page::Home)
@@ -183,16 +187,26 @@ void Game::change(Page p) {
     auto held = keys;
     cancel();
     keys = held;
+    // Al cancelar el borrado de una copa, el foco vuelve al botón principal y no a la flecha.
+    if (page == Page::Replace && p == Page::Cups)
+        focusAct = Act::Nil;
     page = p;
-    since = 0;
+    since = still = 0;
     quiet = 0;
     layout();
+    // Quien ya tenía el pulgar en un mando al empezar o al seguir conduce sin tener que moverlo.
+    if (page == Page::Running)
+        for (size_t i = 0; i < rests.size(); i++) {
+            const Act a = rests[i].on ? hit(rests[i].pos).act : Act::Nil;
+            if (a == Act::Left || a == Act::Right || a == Act::Gas || a == Act::Brake || a == Act::Drift)
+                fingers[i] = {a, 0, rests[i].pos, rests[i].pos};
+        }
 }
 void Game::select(int route) {
     if (preview.id != route)
         preview.create(route);
+    dirty = dirty || profile.route != route;
     profile.route = route;
-    dirty = true;
     since = 0;
 }
 void Game::openGarage() {
@@ -240,6 +254,7 @@ void Game::restart() {
     begin(false);
 }
 void Game::finish() {
+    cupSeen = false;
     const int pos = race.position(), id = race.track.id;
     array<bool, 8> old{};
     for (int j = 4; j < 8; j++)
@@ -251,6 +266,7 @@ void Game::finish() {
             record = true;
             ghostsDirty = true;
         }
+        effect(record ? Sound::Win : Sound::Done);
     } else {
         int& best = profile.podium[id];
         if (pos == 1)
@@ -311,9 +327,13 @@ void Game::action(Act a, int v) {
                 case Page::Home:
                     break;
                 case Page::Intro:
-                case Page::Running:
+                case Page::Running: {
+                    // Las teclas y la palanca siguen pulsadas, como con el botón de pausa.
+                    auto held = keys;
                     pause();
+                    keys = held;
                     break;
+                }
                 case Page::Retire:
                     change(Page::Pause);
                     break;
@@ -350,7 +370,11 @@ void Game::action(Act a, int v) {
                     since = finishGuard;
                     break;
                 default:
-                    change(Page::Home);
+                    // Nadie se va de una copa terminada sin ver en qué puesto ha quedado.
+                    if (page == Page::Finish && mode == Mode::Cup && p.cup[cupId].finished() && !cupSeen)
+                        action(Act::Places);
+                    else
+                        change(Page::Home);
                     break;
             }
             break;
@@ -432,13 +456,13 @@ void Game::action(Act a, int v) {
             // El altavoz de la portada calla o devuelve la música y los efectos a la vez.
             // Al devolverlo vuelve lo que sonaba: quien juega sin música sigue sin ella.
             if (p.sound || p.music) {
-                mutedSound = p.sound;
-                mutedMusic = p.music;
+                p.mutedSound = p.sound;
+                p.mutedMusic = p.music;
                 p.sound = p.music = false;
             } else {
-                const bool known = mutedSound || mutedMusic;
-                p.sound = !known || mutedSound;
-                p.music = !known || mutedMusic;
+                const bool known = p.mutedSound || p.mutedMusic;
+                p.sound = !known || p.mutedSound;
+                p.music = !known || p.mutedMusic;
             }
             effect(Sound::Click);
             dirty = true;
@@ -460,6 +484,8 @@ void Game::action(Act a, int v) {
         case Act::Aid:
             p.aid = v;
             race.aid = v;
+            // La flecha anulada depende de la ayuda: al cambiarla se empieza de cero.
+            race.k[0].forgive();
             dirty = true;
             break;
         case Act::Ghost:
@@ -484,9 +510,13 @@ void Game::action(Act a, int v) {
             else
                 since = 0;
             break;
-        case Act::Pause:
+        case Act::Pause: {
+            // El dedo no suelta la palanca: quien la mantiene sigue girando al volver.
+            auto held = keys;
             pause();
+            keys = held;
             break;
+        }
         case Act::Resume:
             resumeTime = race.start ? 0 : 1.55f;
             change(Page::Running);
@@ -506,6 +536,7 @@ void Game::action(Act a, int v) {
             // De la meta a la selección de circuito sin pasar por la portada.
             select(p.route);
             change(Page::Pick);
+            still = doubleGuard;
             break;
         case Act::Recover:
             race.recover();
@@ -522,14 +553,20 @@ void Game::action(Act a, int v) {
             else if (resetting) {
                 resetting = false;
                 restart();
-            } else
+            } else if (race.mode == Mode::Cup)
                 change(Page::Home);
+            else
+                // Quien deja una carrera suelta suele querer otro circuito u otra dificultad.
+                action(Act::Circuits);
             break;
         case Act::Menu:
             change(Page::Home);
             break;
         case Act::Places:
             change(Page::Standings);
+            cupSeen = true;
+            // Un doble toque no debe saltarse la clasificación.
+            still = doubleGuard;
             break;
         case Act::NextRound:
             if (p.cup[cupId].next < 4)
@@ -571,52 +608,62 @@ Racer Game::shown(int i) const {
 void Game::touchPx(int state, int id, float x, float y) {
     touch(state, id, x / screen.px, y / screen.px);
 }
+Button Game::hit(V p) const {
+    for (auto it = buttons.rbegin(); it != buttons.rend(); it++)
+        if (it->contains(p))
+            return *it;
+    // En carrera, el margen de los mandos y la franja hasta el borde físico de la
+    // pantalla cuentan para el mando de conducción más cercano.
+    Button near{Act::Nil, 0, {}, {}};
+    if (page == Page::Running) {
+        const float padX = 34 + std::max(screen.L, screen.w - screen.R);
+        const float padZ = 40 + screen.h - screen.B;
+        float best = 1;
+        for (const auto& b : buttons) {
+            if (b.act != Act::Left && b.act != Act::Right && b.act != Act::Gas && b.act != Act::Brake &&
+                b.act != Act::Drift)
+                continue;
+            float dx = std::max(0.f, fabsf(p.x - b.pos.x) - b.half.x) / padX;
+            float dz = std::max(0.f, fabsf(p.z - b.pos.z) - b.half.z) / padZ;
+            if (std::max(dx, dz) <= best) {
+                best = std::max(dx, dz);
+                near = b;
+            }
+        }
+    }
+    return near;
+}
 void Game::touch(int state, int id, float x, float y) {
     if (state == 3) {
-        cancel();
+        // El sistema retira los toques. Las teclas y la palanca siguen pulsadas.
+        fingers = {};
+        rests = {};
+        spinRate = 0;
         return;
     }
     if (id < 0 || id >= int(fingers.size()) || !std::isfinite(x) || !std::isfinite(y))
         return;
     V p{x, y};
     Pointer& f = fingers[id];
+    // El sistema anula solo este toque, por ejemplo al reconocer la palma: se suelta sin pulsar nada.
+    if (state == 4) {
+        f = {};
+        rests[id] = {};
+        return;
+    }
+    rests[id] = {state != 1, p};
     quiet = 0;
     // Al tocar la pantalla desaparece el resaltado del teclado.
     if (state == 0)
         keyFocus = false;
-    auto hit = [&]() -> Button {
-        for (auto it = buttons.rbegin(); it != buttons.rend(); it++)
-            if (it->contains(p))
-                return *it;
-        // En carrera, el margen de los mandos y la franja hasta el borde físico de la
-        // pantalla cuentan para el mando de conducción más cercano.
-        Button near{Act::Nil, 0, {}, {}};
-        if (page == Page::Running) {
-            const float padX = 34 + std::max(screen.L, screen.w - screen.R);
-            const float padZ = 40 + screen.h - screen.B;
-            float best = 1;
-            for (const auto& b : buttons) {
-                if (b.act != Act::Left && b.act != Act::Right && b.act != Act::Gas && b.act != Act::Brake &&
-                    b.act != Act::Drift)
-                    continue;
-                float dx = std::max(0.f, fabsf(p.x - b.pos.x) - b.half.x) / padX;
-                float dz = std::max(0.f, fabsf(p.z - b.pos.z) - b.half.z) / padZ;
-                if (std::max(dx, dz) <= best) {
-                    best = std::max(dx, dz);
-                    near = b;
-                }
-            }
-        }
-        return near;
-    };
     if (state == 0) {
         // Los resultados aparecen bajo los mandos de carrera. Un toque que iba al derrape o
         // al freno no debe pulsar «Repetir».
-        if (page == Page::Finish && since < finishGuard) {
+        if ((page == Page::Finish && since < finishGuard) || still > 0) {
             f = {};
             return;
         }
-        auto b = hit();
+        auto b = hit(p);
         f = {b.act, b.value, p, p};
         if (f.which == Act::Use)
             useTap = true;
@@ -628,7 +675,14 @@ void Game::touch(int state, int id, float x, float y) {
             spin = wrap(spin - delta * .011f);
             spinRate = std::clamp(-delta * .39f, -6.f, 6.f);
         } else if (page == Page::Running) {
-            auto a = hit().act;
+            auto a = hit(p).act;
+            // Un pulgar que resbala desde otro mando no gasta el objeto: tiene que entrar en el
+            // botón dibujado, y que haya algo que usar.
+            if (a == Act::Use && f.which != Act::Use && f.which != Act::Nil) {
+                const Button* use = find(Act::Use);
+                if (race.k[0].item == None || !use || (p - use->pos).len() > use->half.x * .86f)
+                    a = f.which;
+            }
             if (a == Act::Use && f.which != Act::Use)
                 useTap = true;
             if (a != Act::Pause && f.which != Act::Pause)
@@ -636,7 +690,7 @@ void Game::touch(int state, int id, float x, float y) {
         }
         f.pos = p;
     } else if (state == 1) {
-        auto b = hit();
+        auto b = hit(p);
         auto was = f;
         f = {};
         if (b.act == was.which && b.value == was.arg && b.act != Act::Nil && b.act != Act::Use &&
@@ -648,6 +702,7 @@ void Game::step(float dt) {
     dt = std::clamp(dt, 0.f, .2f);
     time += dt;
     since += dt;
+    still = std::max(0.f, still - dt);
     if (page == Page::Intro) {
         if (since >= introDuration)
             change(Page::Running);
@@ -680,7 +735,8 @@ void Game::step(float dt) {
         race.tick(tick, control());
         accumulator -= tick;
         const auto& player = race.k[0];
-        useTap = useTap && player.item != None && player.take > 0;
+        // Un toque durante la ruleta o un trompo no se pierde: el objeto sale en cuanto puede.
+        useTap = useTap && player.item != None && (player.take > 0 || player.spin > 0);
     }
     between = race.ended ? 1 : sat(accumulator / tick);
     for (auto e : race.sounds)
@@ -697,6 +753,9 @@ bool Game::runningScene() const {
 int Game::targetScene() const {
     if (runningScene())
         return race.track.id;
+    // El garaje abierto al elegir circuito se dibuja sobre ese escenario, ya cargado.
+    if (page == Page::Garage && (previous == Page::Pick || previous == Page::Cups))
+        return preview.id;
     if (page == Page::Home || page == Page::Garage || page == Page::Modes || page == Page::Records ||
         page == Page::Learn || page == Page::Options)
         return 0;

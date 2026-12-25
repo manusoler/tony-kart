@@ -122,7 +122,7 @@ void face(Mesh& m, int id, const Motion& a) {
             m.ball({s * .17f, .268f, -.301f}, {.21f, .135f, .16f}, 0x702d5d, 9, 6);
             m.ball({s * .447f, -.156f, -.064f}, {.057f, .069f, .053f}, trim, 7, 4, Luz);
         }
-        m.ball({0, .342f, 0}, {.442f, .164f, .453f}, 0xbc2976, 12, 6);
+        m.ball({0, .342f, 0}, {.448f, .205f, .459f}, 0xbc2976, 12, 6);
         m.rod({0, .362f, -.39f}, {0, .49f, -.4f}, .161f, .206f, trim, 6, Pintura);
         star3(m, {0, .5f, -.456f}, .126f, 0xffe967);
     } else if (id == 3) {

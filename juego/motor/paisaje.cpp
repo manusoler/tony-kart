@@ -154,6 +154,9 @@ void Town::streets() {
                 for (auto v : places[id])
                     // Sin mobiliario justo antes del rótulo, que lo taparía desde la trazada.
                     sign |= v.side == side && v.s - j > -4.7f && v.s - j < 14;
+                // Lo mismo ante el cartel del atajo.
+                const float board = t.shortcut.center - shortcutSign - j;
+                sign |= t.shortcut.side == side && board > -4.7f && board < 14;
                 if (sign)
                     continue;
                 if (t.shortcut.bump(j) > .18f && side * t.shortcut.side > 0)
@@ -173,8 +176,13 @@ void Town::streets() {
                             agave(m, {0, .2f, 0}, 1.42f, !((j / 10) % 4));
                     } else if (id == 5 && rnd.pick(2))
                         cypress(m, {}, 6.79f);
-                    else
-                        palm(m, rnd.range(4.88f, 8.29f), j);
+                    else {
+                        const float tall = rnd.range(4.88f, 8.29f);
+                        // Una taparía el letrero de El Zapillo desde la parrilla y otra, el de la
+                        // estación en la presentación de Cable Inglés.
+                        if ((id != 0 || j != 15) && (id != 1 || j != 535))
+                            palm(m, tall, j);
+                    }
                 } else if (j % 7 == 0 || j < 47 || j > t.length - 42) {
                     for (int i = -2; i <= 2; ++i) {
                         Color c = drivers[(j + i + 3) % 8].suit;

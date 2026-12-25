@@ -10,8 +10,10 @@
         android:supportsRtl="false" android:appCategory="game" android:hasCode="true"
         android:isGame="true" android:enableOnBackInvokedCallback="false">
         <activity android:name=".Tony" android:screenOrientation="sensorLandscape"
-            android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|uiMode|density|navigation|keyboard"
-            android:launchMode="singleTop" android:exported="true" android:resizeableActivity="false">
+            android:configChanges="orientation|keyboardHidden|screenSize|smallestScreenSize|screenLayout|uiMode|density|navigation|keyboard|fontScale|fontWeightAdjustment|locale|layoutDirection"
+            android:launchMode="singleTask" android:exported="true" android:resizeableActivity="false">
+            <!-- Al plegar o desplegar, la actividad recibe el tamaño nuevo en vez de encogerse. -->
+            <meta-data android:name="android.supports_size_changes" android:value="true"/>
             <intent-filter>
                 <action android:name="android.intent.action.MAIN"/>
                 <category android:name="android.intent.category.LAUNCHER"/>

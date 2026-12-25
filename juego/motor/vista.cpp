@@ -98,7 +98,10 @@ void main() {
         float lit=max(dot(sun,N),0.);
         float shade=1.;
         if(hasMap>0. && kind!=7 && kind!=12){
-            vec2 st=(pos.xz-vec2(-.5,.455)*pos.y)/472.+.5;
+            // Un texel mide 0,23 m: sobre una pared equivale a bastante altura y la pared se
+            // daría sombra a rayas. La muestra se separa de ella por su normal.
+            vec3 q=pos+N*.34*(1.-abs(N.y));
+            vec2 st=(q.xz-vec2(-.5,.455)*q.y)/472.+.5;
             float depth=1.-(pos.y+2.+.128+.069*(1.-lit))/72.;
             shade=texture(shadows,vec3(st,depth));
         }
@@ -556,7 +559,10 @@ void Render::makePortraits() {
                 vehicle(hero, 0, i - pilots, 0, pose);
             moving.bind(hero, true);
             glViewport((i % 4) * tile, (i / 4) * tile, tile, tile);
-            float zoom = i >= pilots ? 33.f : i == 6 ? 24.5f : i == 2 || i == 7 ? 22.5f : 20.8f;
+            // Un margen transparente evita que al reducir se cuele el retrato vecino.
+            glEnable(GL_SCISSOR_TEST);
+            glScissor((i % 4) * tile + 4, (i / 4) * tile + 4, tile - 8, tile - 8);
+            float zoom = i >= pilots ? 33.f : i == 6 ? 26.f : i == 2 || i == 7 ? 22.5f : 20.8f;
             V3 eye = i < pilots ? V3{0, 1.8f, 4.25f} : V3{0, 3.8f, 6.17f};
             V3 aim = i < pilots ? V3{0, i == 6 ? 1.77f : 1.55f, 0} : V3{0, 1.06f, 0};
             Mat vp = Mat::perspective(tanf(zoom * DEG * .5f), 1) * Mat::view(eye, aim - eye);
@@ -564,6 +570,7 @@ void Render::makePortraits() {
             uniform3(world, "eye", eye);
             moving.draw();
         }
+        glDisable(GL_SCISSOR_TEST);
         glUniform1f(glGetUniformLocation(world, "hasMap"), shadowRes ? 1 : 0);
     }
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
@@ -744,7 +751,7 @@ void Render::frame(Camera cam, Screen s, const Mesh& m, const Mesh& shadows, con
     }
     if (ghost && !ghost->indices.empty()) {
         glUniform4f(cut, 0, 0, 0, 0);
-        glUniform1f(alpha, .435f);
+        glUniform1f(alpha, .435f * ghost->veil);
         moving.bind(*ghost, true);
         // Solo mezclar una vez por píxel del coche fantasma.
         glDepthMask(GL_TRUE);

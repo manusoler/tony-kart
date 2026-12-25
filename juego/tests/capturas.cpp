@@ -136,6 +136,8 @@ void capture(int w, int h, const string& folder, int layout = 0, bool only = fal
     snap("usar");
     // El derrape carga al entrar en la curva del auditorio, no en la recta anterior.
     runTo(g, 132, false);
+    // Como quien ya ha girado a los dos lados: la carga es completa.
+    g.race.k[0].sides = 3;
     finger(g, 0, 0, Act::Left);
     finger(g, 1, 0, Act::Drift);
     waitFor(g, .62f);
@@ -223,6 +225,9 @@ void capture(int w, int h, const string& folder, int layout = 0, bool only = fal
     g.pause();
     tap(g, Act::Retire);
     tap(g, Act::Confirm);
+    // La salida lleva a los circuitos: dos pasos atrás hasta la portada.
+    tap(g, Act::Back);
+    tap(g, Act::Back);
     tap(g, Act::Records);
     snap("trofeos");
     if (layout)
@@ -253,8 +258,6 @@ void capture(int w, int h, const string& folder, int layout = 0, bool only = fal
         g.pause();
         tap(g, Act::Retire);
         tap(g, Act::Confirm);
-        tap(g, Act::Play);
-        tap(g, Act::PickMode, int(Mode::Quick));
     }
 }
 } // namespace

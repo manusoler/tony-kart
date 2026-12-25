@@ -341,7 +341,7 @@ void Town::oldTown() {
         for (int j = 0; j < 9; j++) {
             auto& m = byRoad(.401f + j * .018f, 21, 9);
             Color paint[] = {0xfc7343, 0x24a4b9, white, 0x1085da};
-            m.rod({0, -8, -7}, {0, 6.33f, -7}, 15, 9, 0xc38961, 9);
+            m.rod({0, -8, -9.2f}, {0, 6.33f, -9.2f}, 15, 9, 0xc38961, 9);
             m.box({0, .91f, 1}, {11.91f, 6.907f, 5.63f}, paint[j % 4]);
             m.face({0, 1.56f, 3.83f}, 1.448f, 3.13f, 0x165578);
             for (float side : {-1.f, 1.f})

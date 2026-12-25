@@ -5,17 +5,24 @@ void Paint::map(const Track& track, float x, float y, float width, float height,
     float scale = std::min(width / size.x, height / size.z);
     auto at = [&](float d) { return V{x, y} + (track.get(d).p.flat() - center) * scale; };
     for (float thick : {10.f, 5.8f}) {
-        V prev = at(0);
+        // Cada tramo empieza en el borde donde acaba el anterior: sin muescas en las curvas.
+        const Color c = thick == 10 ? night : ice;
+        V prev = at(0), edge = fwd(track.get(0).yaw).right() * (thick * .5f);
         for (int j = 1; j <= 94; j++) {
-            V pt = at(track.length * j / 94.f);
-            line(prev, pt, thick, thick == 10 ? night : ice, 255, false);
+            const float d = track.length * j / 94.f;
+            V pt = at(d), next = fwd(track.get(d).yaw).right() * (thick * .5f);
+            quad(point(prev + edge, c), point(pt + next, c), point(pt - next, c), point(prev - edge, c));
             prev = pt;
+            edge = next;
         }
     }
     V start = at(0);
     rect(start.x, start.z, 5.7f, 14, lemon);
     V sc = at(track.shortcut.center);
-    disk(sc.x, sc.z, 4, cyan);
+    // Un rombo, para que el atajo no parezca otro kart.
+    for (auto [size, c] : {std::pair{9.6f, night}, {6.4f, cyan}})
+        quad(point({sc.x, sc.z - size}, c), point({sc.x + size, sc.z}, c), point({sc.x, sc.z + size}, c),
+             point({sc.x - size, sc.z}, c));
     if (drivers) {
         for (int j = g.race.count - 1; j >= 0; j--) {
             auto& car = g.race.k[j];
@@ -49,7 +56,7 @@ void Paint::pick(bool isCup) {
         // Un solo tamaño para los ocho nombres, el que necesita el más largo.
         float size = 26;
         for (const auto& route : routes)
-            size = std::min(size, 26 * (gap - 72) / width(route.name, 26));
+            size = std::min(size, 26 * (gap - 68) / width(route.name, 26));
         for (int c = 0; c < 2; c++) {
             float u = x + (c - .5f) * gap;
             label(u, top + 42, cups[c], 24, c ? 0xffbe86 : cyan, gap - 16);
@@ -68,19 +75,23 @@ void Paint::pick(bool isCup) {
                     check(u - gap * .5f + 28, y, 13, lemon);
                 else
                     label(u - gap * .5f + 28, y, number(k + 1), 21, night);
-                label(u + 13, y, routes[k].name, size, selected ? navy : white, gap - 72);
+                label(u + 19, y, routes[k].name, size, selected ? navy : white, gap - 60);
             }
         }
         if (g.mode == Mode::Clock) {
             label(x, top + 432, "Tu récord", 25, cyan);
-            label(x, top + 492, clockString(p.best[id].time), 39, white);
+            digits(x, top + 492, clockString(p.best[id].time), 39, white);
         }
     } else {
         for (int c = 0; c < 2; c++) {
             float y = top + 114 + 188 * c;
             bool selected = c == g.cupId;
             hot(Act::Cup, x, y, ww - 42, 171, c);
-            round(x, y, ww - 42, 171, 20, selected ? lemon : slate, 255, selected ? 0xffb930 : 0x244268);
+            round(x, y, ww - 42, 171, 20,
+                  selected               ? lemon
+                  : pressed(Act::Cup, c) ? blue
+                                         : slate,
+                  255, selected ? 0xffb930 : 0x244268);
             float start = x - ww * .5f + 78;
             // El color indica la medalla ganada en la dificultad elegida, como en Trofeos.
             int medal = p.trophies[c][p.skill];
@@ -96,11 +107,11 @@ void Paint::pick(bool isCup) {
             label(x + 36, y - 52 - up, cups[c], 32, col, ww - 236);
             for (int row = 0; row < 2; row++) {
                 int k = c * 4 + row * 2;
-                label(x + 36, y - 5 - up + row * 39, string(routes[k].name) + "  ·  " + routes[k + 1].name,
-                      23, col, ww - 200);
+                label(x + 36, y - 5 - up + row * 39, string(routes[k].name) + " · " + routes[k + 1].name, 23,
+                      col, ww - 200);
             }
             if (running)
-                label(x + 36, y + 63, "En curso  ·  prueba " + number(p.cup[c].next + 1) + " de 4", 22,
+                label(x + 36, y + 63, "En curso · prueba " + number(p.cup[c].next + 1) + " de 4", 22,
                       selected ? navy : lemon, ww - 236);
             if (selected)
                 check(x + ww * .5f - 54, y - 54, 18, navy);
@@ -116,20 +127,31 @@ void Paint::pick(bool isCup) {
     int index = resume ? g.cupId * 4 + c.next : id;
     float rw = std::min(w * .427f, 541.f);
     float y = b - (resume ? 240 : 176);
-    panel(cr, y, rw, 151, 23, 226);
+    panel(cr, y, rw, 151, 23);
     if (!isCup) {
-        map(g.preview, cr - rw * .5f + 89, y, 129, 91, false);
-        label(cr + 73, y - 37, routes[id].name, 33, white, rw - 185);
-        label(cr + 73, y + 7, routes[id].zone, 23, cyan, rw - 174);
-        label(cr + 73, y + 48, number(int(routes[id].length)) + " m  ·  3 vueltas", 23, soft, rw - 185);
+        // En pantallas estrechas cede el mapa, no la letra.
+        const float mw = rw < 470 ? 80 : 129, tx = cr + mw * .5f + (rw < 470 ? 9 : 13);
+        map(g.preview, cr - rw * .5f + mw * .5f + 19, y, mw, mw * .705f, false);
+        label(tx, y - 37, routes[id].name, 33, white, rw - mw - 56);
+        label(tx, y + 7, routes[id].zone, 23, cyan, rw - mw - 45);
+        label(tx, y + 48, number(int(routes[id].length)) + " m · 3 vueltas", 23, soft, rw - mw - 56);
     } else {
         auto outfit = resume ? c.entrant : p.chosen;
         portrait(outfit.driver, cr - rw * .5f + 76, y, 117);
+        // La copa a medias conserva a su piloto aunque el garaje haya cambiado.
+        if (resume && (outfit.driver != p.chosen.driver || outfit.car != p.chosen.car ||
+                       outfit.finish != p.chosen.finish)) {
+            round(cr, y - 105, rw, 42, 16, night, 218);
+            label(cr, y - 106,
+                  string("Esta copa sigue con ") + drivers[outfit.driver].name + " · " +
+                      vehicles[outfit.car].name,
+                  23, lemon, rw - 30);
+        }
         label(cr + 61, y - 38, resume ? "Prueba " + number(c.next + 1) + " de 4" : "Primera prueba", 24, cyan,
               rw - 153);
         label(cr + 61, y + 3, routes[index].name, 32, white, rw - 153);
         label(cr + 61, y + 44,
-              string(drivers[outfit.driver].name) + "  ·  " + levels[resume ? c.skill : p.skill], 23, ice,
+              string(drivers[outfit.driver].name) + " · " + levels[resume ? c.skill : p.skill], 23, ice,
               rw - 153);
     }
     if (resume) {
@@ -145,12 +167,15 @@ void Paint::garage() {
     float left = l + w * .266f, ww = w * .492f, right = r - .5f * ww - 29;
     hot(Act::Rotate, left, cy - 36, w * .447f, 416);
     auto a = p.chosen;
-    float lw = w * .424f;
+    // En pantallas estrechas se encoge antes que tocar el panel de los pilotos.
+    float lw = std::min(w * .424f, 2 * (right - ww * .5f - 12 - left));
     round(left, t + 107, lw * .82f, 55, 26, night, 226);
-    label(left, t + 106, string(drivers[a.driver].name) + "  ·  " + vehicles[a.car].name, 28, white,
-          lw * .75f);
-    round(left, cy + 139, 262, 34, 16, night, 172);
-    label(left, cy + 138, "Arrastra para girar", 23, white);
+    label(left, t + 106, string(drivers[a.driver].name) + " · " + vehicles[a.car].name, 28, white, lw * .75f);
+    // Con teclado o mando no se puede arrastrar.
+    if (!g.keyFocus) {
+        round(left, cy + 139, 262, 34, 16, night, 172);
+        label(left, cy + 138, "Arrastra para girar", 23, white);
+    }
     panel(left, b - 105, lw, 150, 22);
     auto& spec = vehicles[a.car];
     string stats[] = {"Velocidad", "Aceleración", "Agarre"};
@@ -172,7 +197,11 @@ void Paint::garage() {
         float x = right + (i % 4 - 1.5f) * gap, y = t + 166 + (i / 4) * 112;
         bool chosen = a.driver == i;
         hot(Act::Choose, x, y, gap - 8, 105, i);
-        round(x, y, gap - 8, 105, 14, chosen ? lemon : slate, 255, chosen ? 0xffad25 : 0x1e3961);
+        round(x, y, gap - 8, 105, 14,
+              chosen                    ? lemon
+              : pressed(Act::Choose, i) ? blue
+                                        : slate,
+              255, chosen ? 0xffad25 : 0x1e3961);
         portrait(i, x, y - 13, 78);
         round(x, y + 33, gap - 9, 34, 11, chosen ? 0xffca36 : night);
         label(x, y + 32, drivers[i].name, 23, chosen ? night : white, gap - 19);
@@ -186,8 +215,16 @@ void Paint::garage() {
         float x = right + (i % 3 - 1) * gap, y = t + 395 + (i / 3) * 99;
         bool chosen = a.car == i;
         hot(Act::Model, x, y, gap - 8, 91, i);
-        round(x, y, gap - 8, 90, 14, chosen ? lemon : slate, 255, chosen ? 0xffb323 : 0x163359);
+        round(x, y, gap - 8, 90, 14,
+              chosen                   ? lemon
+              : pressed(Act::Model, i) ? blue
+                                       : slate,
+              255, chosen ? 0xffb323 : 0x163359);
         portrait(8 + i, x, y - 17, 75);
+        if (chosen) {
+            disk(x + gap * .5f - 20, y - 29, 12, navy);
+            check(x + gap * .5f - 20, y - 29, 11, cyan);
+        }
         label(x, y + 28, vehicles[i].name, 23, chosen ? navy : white, gap - 16);
     }
     gap = (ww - 36) / 8;
@@ -195,7 +232,11 @@ void Paint::garage() {
         float x = right + (i - 3.5f) * gap, y = t + 589;
         float rad = std::min(23.f, gap * .398f);
         hot(Act::Paint, x, y, gap - 3, 84, i);
-        disk(x, y, rad + 4, i == a.finish ? white : i == g.blockedPaint ? lemon : night);
+        disk(x, y, rad + 4,
+             i == a.finish                                                      ? white
+             : pressed(Act::Paint, i)                                           ? sky
+             : i == g.blockedPaint && !(g.keyFocus && g.focusAct == Act::Paint) ? lemon
+                                                                                : night);
         disk(x, y, rad, paint(a.car, i));
         if (!p.unlocked(i)) {
             disk(x, y, rad, night, 127);
@@ -214,9 +255,12 @@ void Paint::garage() {
                             "Completa un contrarreloj",
                             "Gana una copa",
                             "Sube al podio en las dos copas"};
-    string caption = g.blockedPaint < 0 ? string("Pintura · ") + finishes[a.finish]
-                                        : string(finishes[g.blockedPaint]) + "  ·  " + unlock[g.blockedPaint];
-    label(right, t + 644, caption, 22, g.blockedPaint < 0 ? cyan : lemon, ww - 42);
+    // Con teclado o mando el rótulo sigue a la pintura señalada, sin tener que pulsarla.
+    const Button* now = g.keyFocus && g.focusAct == Act::Paint ? g.focused() : nullptr;
+    const int blocked = !now ? g.blockedPaint : p.unlocked(now->value) ? -1 : now->value;
+    string caption = blocked < 0 ? string("Pintura · ") + finishes[now ? now->value : a.finish]
+                                 : string(finishes[blocked]) + " · " + unlock[blocked];
+    label(right, t + 644, caption, 22, blocked < 0 ? cyan : lemon, ww - 42);
 }
 void Paint::settings() {
     rect(s.w * .5f, s.h * .5f, s.w, s.h, night, 149);
@@ -228,7 +272,7 @@ void Paint::settings() {
     float x = cx + ww * .194f, ww2 = ww * .535f;
     const char* gas[] = {"Automática", "Manual"};
     // Para zurdos: las flechas pasan a la derecha y los pedales a la izquierda.
-    const char* sides[] = {"Normal", "Invertidos"};
+    const char* sides[] = {"Normales", "Invertidos"};
     const char* labels[] = {"Aceleración", "Ayuda al giro",     "Mandos",
                             "Música",      "Efectos de sonido", "Fantasma"};
     bool states[] = {p.automatic, false, !p.mirror, p.music, p.sound, p.ghost};
@@ -253,7 +297,9 @@ void Paint::settings() {
     const char* aids[] = {"Sin ayuda: giras tú en cada curva",
                           "Ayuda suave: el kart acompaña la curva. Gira para no perder velocidad",
                           "Ayuda alta: el kart sigue la curva. Gira para no perder velocidad"};
-    label(cx, b - 90, aids[std::clamp(p.aid, 0, 2)], 24, soft, ww - 63);
+    // Con teclado o mando se describe la ayuda señalada, sin tener que elegirla.
+    const int shown = g.keyFocus && g.focusAct == Act::Aid ? g.focusValue : p.aid;
+    label(cx, b - 84, aids[std::clamp(shown, 0, 2)], 24, soft, ww - 63);
     // La segunda línea explica Mandos o Fantasma si es la última fila tocada o la enfocada con
     // teclas, y la aceleración en los demás casos.
     Act row = g.settingsRow;
@@ -261,7 +307,7 @@ void Paint::settings() {
         for (Act k : keys)
             if (g.focusAct == k)
                 row = k;
-    label(cx, b - 62,
+    label(cx, b - 56,
           row == Act::Mirror  ? (p.mirror ? "Mandos invertidos: flechas a la derecha y pedales a la izquierda"
                                           : "Mandos normales: flechas a la izquierda y pedales a la derecha")
           : row == Act::Ghost ? (p.ghost ? "Fantasma: tu mejor carrera corre contigo en contrarreloj"
@@ -298,7 +344,7 @@ void Paint::records() {
             round(x, y, ww - 32, 59, 12, night, 155);
             label(x - ww * .5f + 31, y, routes[id].name, 24, white, ww * .416f, 0);
             label(x + ww * .115f, y, p.podium[id] ? number(p.podium[id]) + "º" : "-", 23, lemon);
-            label(x + ww * .33f, y, clockString(p.best[id].time), 24, cyan, ww * .26f);
+            digits(x + ww * .33f, y, clockString(p.best[id].time), 24, cyan, ww * .26f);
         }
     }
     bold(cx, b - 42, number(p.wins) + (p.wins == 1 ? " victoria" : " victorias"), 23, white, w - 62);

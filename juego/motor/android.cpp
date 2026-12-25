@@ -3,6 +3,7 @@
 #include <jni.h>
 #include <chrono>
 #include <memory>
+#include <utility>
 namespace {
 using namespace kart;
 using Clock = std::chrono::steady_clock;
@@ -140,10 +141,16 @@ JNI_METHOD(jbyteArray, paused)(JNIEnv* env, jclass) {
     if (!app)
         return nullptr;
     app->pause();
+    // Al perder el foco se olvidan también los dedos: puede que el sistema no avise al levantarlos.
+    app->touch(3, 0, 0, 0);
     mixer.sync(*app);
     last = Clock::now();
     lastStamp = 0;
     return save(env);
+}
+// Verdadero una sola vez si el perfil recibido no se ha podido leer.
+JNI_METHOD(jboolean, unreadable)(JNIEnv*, jclass) {
+    return app && std::exchange(app->unreadable, false);
 }
 // Las trazadas pendientes de escribir. La actividad las pide antes de guardar el perfil.
 JNI_METHOD(jbyteArray, ghosts)(JNIEnv* env, jclass) {
@@ -160,6 +167,17 @@ JNI_METHOD(void, pcm)(JNIEnv* env, jclass, jshortArray samples) {
     mixer.produce(block, n);
     env->SetShortArrayRegion(samples, 0, n, block);
 }
-JNI_METHOD(void, quiet)(JNIEnv*, jclass) {
+// Verdadero si no hay efectos ni música que mezclar.
+JNI_METHOD(jboolean, muted)(JNIEnv*, jclass) {
+    return mixer.muted();
+}
+JNI_METHOD(void, quiet)(JNIEnv*, jclass, jint other) {
+    // Negativo: no se ha vuelto a mirar si suena otra música y todo sigue igual.
+    if (other >= 0)
+        mixer.yield(other > 0);
     mixer.silence();
+}
+// Lo mismo a mitad de una visita: la música que ya sonaba sigue por donde iba.
+JNI_METHOD(void, yield)(JNIEnv*, jclass, jboolean other) {
+    mixer.yield(other);
 }

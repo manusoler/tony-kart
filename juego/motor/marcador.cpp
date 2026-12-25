@@ -57,7 +57,7 @@ void Paint::intro() {
     round(center, b - 95, 159, 126, 22, night, 218);
     map(track, center, b - 95, 118, 86, false);
     string category = g.mode == Mode::Cup
-                          ? string(cups[g.cupId]) + "  ·  Prueba " + number(track.id % 4 + 1) + " de 4"
+                          ? string(cups[g.cupId]) + " · Prueba " + number(track.id % 4 + 1) + " de 4"
                           : kart::modes[int(g.mode)];
     float room = w - 524;
     // Los rótulos van sobre una pastilla: los circuitos de día son claros.
@@ -93,7 +93,7 @@ void Paint::race() {
     float lx = x0 + (clock ? 93 : 246);
     round(lx, top + 30, 185, 60, 21, night, 221);
     flag(lx - 63, top + 31, 16);
-    label(lx + 18, top + 31, "Vuelta " + number(std::min(laps, driver.lap + 1)) + "/3", 26, white, 125);
+    label(lx + 18, top + 31, "Vuelta " + number(std::min(laps, driver.lap + 1)) + "/3", 24, white, 125);
     if (!clock) {
         // El nombre empieza donde la pastilla de la vuelta: uno largo no pisa el recuadro del puesto.
         const float len = std::min(204.f, width(routes[tr.id].name, 24)) + 26, nx = lx - 92.5f + len * .5f;
@@ -101,10 +101,10 @@ void Paint::race() {
         label(nx, top + 85, routes[tr.id].name, 24, white, 204);
     } else {
         round(lx + 13, top + 98, 211, 52, 15, night, 206);
-        label(lx + 13, top + 98, "Récord " + clockString(g.previousBest), 24, cyan, 191);
+        digits(lx + 13, top + 98, "Récord " + clockString(g.previousBest), 24, cyan, 191);
     }
     round(cx, top + 30, 211, 60, 21, night, 221);
-    label(cx, top + 30, run.timer ? clockString(run.timer) : "0:00.00", 34, white, 180);
+    digits(cx, top + 30, run.timer ? clockString(run.timer) : "0:00.00", 34, white, 180);
     // Los avisos del centro bajan cuando la diferencia con el fantasma ocupa su sitio.
     float notice = top + 142;
     if (clock && p.best[tr.id].ready() && p.ghost && g.previousBest > run.timer && run.timer > 1) {
@@ -120,10 +120,16 @@ void Paint::race() {
     float scale = std::min(1.05f, (s.R - s.L) / 1200.f);
     // El icono y el rótulo encogen con el botón en pantallas estrechas.
     const float fit = std::min(1.f, scale);
+    // Mientras se pide girar, late el borde de la flecha que hay que pulsar.
+    const float bend = run.track.curvature(driver.s + 4, 17);
+    const bool turn = driver.coax() && driver.warn <= 0;
+    const float beat = .5f + .5f * sinf(g.time * 9);
     auto control = [&](Act a, float x, float y, float ww, float hh, Color c, Color end, const char* name) {
         bool active = g.held(a);
         hot(a, x, y, ww + 5, hh + 8);
         round(x, y + 6, ww + 5, hh + 4, 32, night, 155);
+        if (turn && a == (bend > 0 ? Act::Right : Act::Left))
+            round(x, y, ww + 16 + 6 * beat, hh + 16 + 6 * beat, 38, lemon, int(150 + 105 * beat));
         round(x, y, ww + 4, hh + 4, 32, white, 221);
         round(x, y, ww, hh, 30, active ? 0x0fa6de : c, active ? 254 : 217, active ? 0x0064b3 : end);
         if (a == Act::Left || a == Act::Right)
@@ -134,9 +140,9 @@ void Paint::race() {
                 arrow(x, y - 16 * fit, a == Act::Gas ? 0 : PI, 39 * fit, fg, .316f);
             if (a == Act::Drift) {
                 for (int j = -1; j < 2; j++)
-                    arc(x + j * 16 * fit, y - 35 * fit, 31 * fit, 6 * fit, .45f, 2.52f, fg, 255, 12);
+                    arc(x + (j * 16 - 22) * fit, y - 26 * fit, 31 * fit, 6 * fit, .45f, 2.52f, fg, 255, 12);
             }
-            label(x, y + hh * .251f, name, 23 * std::max(.9f, fit), fg, ww - 14);
+            label(x, y + hh * .251f, name, 23 * std::max(.92f, fit), fg, ww - 6);
         }
     };
     float y = bottom - 64 * scale;
@@ -147,13 +153,13 @@ void Paint::race() {
         control(j ? Act::Right : Act::Left, side(x0 + (67 + 144 * (p.mirror ? 1 - j : j)) * scale), y,
                 131 * scale, 127 * scale, 0x254972, 0x10233e, "");
     if (p.automatic) {
-        control(Act::Brake, side(x1 - 227 * scale), y + 8 * scale, 106 * scale, 111 * scale, 0xe8452f,
-                0xd81f36, "FRENO");
+        control(Act::Brake, side(x1 - 227 * scale), y + 8 * scale, 106 * scale, 111 * scale, 0xc22f1c,
+                0xc2182d, "FRENO");
         control(Act::Drift, side(x1 - 80 * scale), y, 157 * scale, 128 * scale, 0xffeb46, 0xff9a15,
                 "DERRAPE");
     } else {
-        control(Act::Brake, side(x1 - 301 * scale), y + 7 * scale, 96 * scale, 111 * scale, 0xe8452f,
-                0xd81f36, "FRENO");
+        control(Act::Brake, side(x1 - 301 * scale), y + 7 * scale, 96 * scale, 111 * scale, 0xc22f1c,
+                0xc2182d, "FRENO");
         control(Act::Drift, side(x1 - 181 * scale), y, 121 * scale, 127 * scale, 0xffeb46, 0xff9a15,
                 "DERRAPE");
         control(Act::Gas, side(x1 - 54 * scale), y, 106 * scale, 127 * scale, 0x11df96, 0x008f82, "GAS");
@@ -181,11 +187,12 @@ void Paint::race() {
     // El golpe contra un muro también se ve: la velocidad se tiñe mientras dura.
     const bool hit = driver.bump > .25f;
     round(cx, bottom - 13, 159, 47, 19, hit ? deepCoral : night, hit ? 255 : 207);
-    label(cx - 21, bottom - 14, number(int(driver.speed * 3.6f + .5f)), 32, white, 66);
-    label(cx + 41, bottom - 11, "km/h", 23, hit ? white : cyan);
+    digits(cx - 31, bottom - 14, number(int(driver.speed * 3.6f + .5f)), 32, white, 66);
+    label(cx + 42, bottom - 11, "km/h", 23, hit ? white : cyan);
     // Sin girar en una curva con ayuda, el kart afloja: se avisa pasado un momento.
     // La flecha apoyada se avisa en cuanto deja de contar, también en recta.
-    const bool pinned = driver.warn > 0;
+    // Mientras una pulsación nueva no contaría, no se pide girar: primero, soltar.
+    const bool pinned = driver.warn > 0 || (driver.idle > .8f && driver.deaf());
     // Tras un turbo de derrape, el siguiente tarda en cargar: se dice, para no confundirlo con una recta.
     const bool resting = driver.slide && driver.cool > 0 && driver.drift <= 0;
     const bool hint = driver.idle > .8f || pinned;
@@ -204,13 +211,13 @@ void Paint::race() {
                      : driver.magnet ? "Imán"
                                      : "Rebufo";
         float progress = pinned          ? 0
-                         : resting       ? sat(driver.cool / (1.64f + driftRest))
+                         : resting       ? 1 - sat(driver.cool / (1.64f + driftRest))
                          : driver.slide  ? sat(driver.drift / 1.35f)
                          : hint          ? 0
                          : driver.boost  ? sat(driver.boost / 2.6f)
                          : driver.shield ? driver.shield / 6.5f
                          : driver.magnet ? driver.magnet / 4.8f
-                                         : 1;
+                                         : 0;
         Color col = pinned                 ? lemon
                     : resting              ? soft
                     : driver.slide         ? (driver.drift >= 1.35f ? 0xff67cc : cyan)
@@ -232,10 +239,16 @@ void Paint::race() {
             round(statusX - bar * .5f * (1 - progress), bottom + 3, bar * progress, 7, 3, col);
         }
     }
-    if (run.alert) {
+    if (run.alert || run.honk) {
         // Sobre una pastilla, como el aviso de vuelta, para que se lea contra el cielo.
-        round(cx, notice, 236, 70, 23, night, 214);
-        label(cx, notice, "¡Tomate!", 34, lemon);
+        round(cx, notice, 262, 70, 23, night, 214);
+        // Con la bocina lista, el aviso cambia cuando tocarla ya sirve.
+        const bool now = run.incoming && driver.item == Horn && driver.take <= 0;
+        label(cx, notice,
+              !run.alert ? "¡Bocinazo!"
+              : now      ? "¡Bocina ya!"
+                         : "¡Tomate!",
+              34, now ? cyan : lemon);
     }
     if (run.flash > 0)
         rect(s.w * .5f, s.h * .5f, s.w, s.h, 0xff7339, int(420 * run.flash));
@@ -254,7 +267,7 @@ void Paint::race() {
                 disk(cx + 53 * (j - 1), y + 88, 14, (3 - n) >= j ? redCoral : slate);
             }
         }
-    } else if (run.lapMsg > 0 && !run.alert) {
+    } else if (run.lapMsg > 0 && !run.alert && !run.honk) {
         round(cx, notice, 335, 70, 23, night, 202);
         label(cx, notice, driver.lap == 2 ? "¡Última vuelta!" : "¡Vuelta 2!", 34, lemon);
     }
@@ -271,12 +284,11 @@ void Paint::learn() {
                                           : "Dirige el kart con las flechas de la izquierda."),
                         "Mantén Derrape al girar en una curva.",
                         "Pasa por una caja y toca el objeto de la derecha."};
-    const char* l2[] = {p.aid         ? (p.automatic ? "Si no giras, el kart pierde velocidad. Acelera solo."
-                                                     : "Si no giras, pierdes velocidad. Mantén Gas para acelerar.")
+    const char* l2[] = {p.aid ? (p.automatic ? "Si no giras, pierdes velocidad. Mantén Freno para parar."
+                                             : "Si no giras, pierdes velocidad. Gas acelera y Freno para.")
                         : p.automatic ? "El kart acelera solo. Mantén Freno para parar."
                                       : "Mantén Gas para acelerar y Freno para parar.",
-                        "Cuando aparezca «¡Suelta!», levanta el dedo.",
-                        "En contrarreloj solo corres contra tu mejor marca."};
+                        "Cuando aparezca «¡Suelta!», levanta el dedo.", "En contrarreloj no hay objetos."};
     // Quien llega con teclado o mando lee qué tecla hace cada cosa, no dónde tocar.
     const char* k1[] = {p.aid ? "Gira en cada curva con las flechas o la cruceta."
                               : "Dirige el kart con las flechas o la cruceta.",
@@ -285,6 +297,7 @@ void Paint::learn() {
                                     : "Pasa por una caja y pulsa Intro, Y o L1."};
     const char* k2[] = {p.automatic ? (p.aid ? "Si no giras, pierdes velocidad. Freno: flecha abajo o B."
                                              : "El kart acelera solo. Freno: flecha abajo o B.")
+                        : p.aid     ? "Si no giras, pierdes velocidad. Gas: arriba o A. Freno: abajo o B."
                                     : "Gas: flecha arriba o A. Freno: flecha abajo o B.",
                         "Cuando aparezca «¡Suelta!», suelta el botón.",
                         "Pausa: Escape o Start. En contrarreloj no hay objetos."};
@@ -299,7 +312,7 @@ void Paint::learn() {
         for (int i = 0; i < 2; i++) {
             const float x = cx - flip * (gas ? 140 : 83.5f) + (i - .5f) * 103;
             round(x, cy - 77, 93, 85, 19, slate);
-            arrow(x, cy - 77, i ? PI * .5f : -PI * .5f, 43, white);
+            arrow(x, cy - 77, i ? PI * .5f : -PI * .5f, 31, white);
         }
         const float brake = cx + flip * (gas ? 66 : 117), pedal = gas ? 104 : 112;
         round(brake, cy - 77, pedal, 85, 17, deepCoral);
@@ -309,19 +322,29 @@ void Paint::learn() {
             label(cx + flip * 181, cy - 77, "GAS", 23, navy);
         }
     } else if (j == 1) {
-        round(cx - 93, cy - 77, 189, 76, 21, lemon);
-        label(cx - 93, cy - 77, "DERRAPE", 27, navy);
+        round(cx - 77, cy - 77, 189, 76, 21, lemon);
+        label(cx - 77, cy - 77, "DERRAPE", 27, navy);
         for (int k = 0; k < 3; k++)
-            arrow(cx + 39 + k * 47, cy - 77, PI * .5f, 42, k == 2 ? cyan : mint);
+            arrow(cx + 55 + k * 47, cy - 77, PI * .5f, 42, k == 2 ? cyan : mint);
     } else
-        for (int k = 0; k < 6; k++)
-            badge(Item(k + 1), cx + (k - 2.5f) * 87, cy - 77, 33);
+        for (int k = 0; k < 6; k++) {
+            const char* effects[] = {"Acelera un rato",     "Para un golpe",    "Va a por un rival",
+                                     "Trampa detrás de ti", "Golpea alrededor", "Te acerca a otros"};
+            // La primera columna lleva el nombre más largo.
+            const float column = (ww - 40) / 3, x = cx + (k % 3 - 1.5f) * column + (k % 3 ? 10 : -8),
+                        y = cy - 119 + k / 3 * 74;
+            badge(Item(k + 1), x + 34, y, 29);
+            label(x + 72, y - 13, itemNames[k + 1], 25, white, column - 80, 0);
+            label(x + 72, y + 15, effects[k], 21, soft, column - 80, 0);
+        }
     label(cx, cy + 24, (byKeys ? k1 : l1)[j], 29, white, ww - 66);
     label(cx, cy + 71, (byKeys ? k2 : l2)[j], 27, cyan, ww - 69);
     for (int k = 0; k < 3; k++)
         disk(cx + 22 * (k - 1), cy + 119, 6, j == k ? lemon : dim);
-    button(Act::Skip, cx - 143, cy + 184, 222, 64, "Saltar", false, 0, 26);
-    button(Act::Next, cx + 125, cy + 184, 277, 64,
+    // En el último paso ya no queda nada que saltar: el botón deshace un paso.
+    button(j == 2 ? Act::Back : Act::Skip, cx - 148, cy + 184, 222, 64, j == 2 ? "Anterior" : "Saltar", false,
+           0, 26);
+    button(Act::Next, cx + 120, cy + 184, 277, 64,
            j == 2 ? (g.fromRace ? "¡A correr!" : "Listo") : "Siguiente", true, 0, 28);
 }
 } // namespace kart::hud

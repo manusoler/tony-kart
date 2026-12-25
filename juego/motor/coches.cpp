@@ -52,7 +52,7 @@ void vehicle(Mesh& m, int id, int type, int finish, const Motion& a) {
     Color c = paint(type, finish), stripe = finish == 7 ? 0x55ffef : finish == 6 ? 0xffef99 : 0xfffdf1;
     Color dark = blend(c, 0x142232, .48f);
     if (finish == 7)
-        c = blend(0xaf45fc, 0xfd3f85, .5f + .49f * sinf(3 * a.time));
+        c = blend(0xf2a0ff, 0xffb0c8, .5f + .49f * sinf(3 * a.time));
     float radius = type == 3 ? .442f : heavy ? .395f : .347f;
     float length = type == 2 ? 1.09f : type == 3 ? .881f : .949f;
     Pose base = m.pose;

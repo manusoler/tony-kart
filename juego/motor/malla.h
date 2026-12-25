@@ -39,6 +39,29 @@ struct Cover {
 // dibujo pueda descartar las caras traseras sin que desaparezca nada. Las pruebas lo
 // apagan para comparar con la imagen sin descarte.
 inline bool flatBothSides = true;
+// Senos y cosenos de cada polígono regular, calculados una vez: los karts se generan enteros en
+// cada fotograma y casi todo su coste estaba en repetirlos por vértice.
+struct Circles {
+    static constexpr int most = 48;
+    struct Turn {
+        array<float, most + 1> c, s;
+    };
+    // El segundo giro va adelantado un tercio de lado, para las filas impares de las esferas.
+    array<array<Turn, 2>, most + 1> turns{};
+    Circles() {
+        for (int n = 1; n <= most; n++)
+            for (int odd = 0; odd < 2; odd++)
+                for (int i = 0; i <= n; i++) {
+                    const float a = odd ? (TAU / n) * (i + .32f) : TAU * i / n;
+                    turns[n][odd].c[i] = cosf(a);
+                    turns[n][odd].s[i] = sinf(a);
+                }
+    }
+    static const Turn& of(int n, int odd = 0) {
+        static const Circles all;
+        return all.turns[n][odd];
+    }
+};
 struct Mesh {
     vector<Vert> vertices;
     vector<uint32_t> indices;
@@ -47,6 +70,8 @@ struct Mesh {
     vector<uint32_t> texts;
     bool apart = false;
     bool reduced = false;
+    // Opacidad del conjunto, de 0 a 1. Solo la usa el fantasma.
+    float veil = 1;
     // Tamaño por debajo del cual un volumen no se emite: para modelos lejanos de pocos píxeles.
     float tiny = 0;
     // Mayor que cero mientras se construye un volumen cerrado.
@@ -109,14 +134,16 @@ struct Mesh {
                             0, uint16_t(u * 65535.f + .5f), uint16_t(v * 65535.f + .5f)});
     }
     void tri(V3 a, V3 b, V3 c, Color col, Material m = Mate) {
-        a = pose(a);
-        b = pose(b);
-        c = pose(c);
+        placed(pose(a), pose(b), pose(c), pack(col, m));
+    }
+    // Un triángulo con los puntos ya colocados y el color empaquetado.
+    void placed(V3 a, V3 b, V3 c, uint32_t color) {
         auto n = cross(b - a, c - a).unit();
-        uint32_t i = vertices.size();
-        vertex(a, n, col, m);
-        vertex(b, n, col, m);
-        vertex(c, n, col, m);
+        const uint32_t i = uint32_t(vertices.size());
+        const int8_t x = int8_t(n.x * 126.9f), y = int8_t(n.y * 126.9f), z = int8_t(n.z * 126.9f);
+        const Vert corners[] = {
+            {a, color, x, y, z, 0, 0, 0}, {b, color, x, y, z, 0, 0, 0}, {c, color, x, y, z, 0, 0, 0}};
+        vertices.insert(vertices.end(), corners, corners + 3);
         indices.insert(indices.end(), {i, i + 1, i + 2});
         if (!solid && flatBothSides)
             indices.insert(indices.end(), {i, i + 2, i + 1});
@@ -127,11 +154,13 @@ struct Mesh {
         c = pose(c);
         d = pose(d);
         auto n = cross(b - a, d - a).unit();
-        uint32_t i = vertices.size();
-        vertex(a, n, ca, m, 0, 1);
-        vertex(b, n, cb, m, 1, 1);
-        vertex(c, n, cc, m, 1, 0);
-        vertex(d, n, cd, m, 0, 0);
+        const uint32_t i = uint32_t(vertices.size());
+        const int8_t x = int8_t(n.x * 126.9f), y = int8_t(n.y * 126.9f), z = int8_t(n.z * 126.9f);
+        const Vert corners[] = {{a, pack(ca, m), x, y, z, 0, 0, 65535},
+                                {b, pack(cb, m), x, y, z, 0, 65535, 65535},
+                                {c, pack(cc, m), x, y, z, 0, 65535, 0},
+                                {d, pack(cd, m), x, y, z, 0, 0, 0}};
+        vertices.insert(vertices.end(), corners, corners + 4);
         indices.insert(indices.end(), {i, i + 1, i + 2, i, i + 2, i + 3});
         if (!solid && flatBothSides)
             indices.insert(indices.end(), {i, i + 2, i + 1, i, i + 3, i + 2});
@@ -170,6 +199,8 @@ struct Mesh {
         // Las piezas gruesas, como las ruedas, conservan los lados hasta que el kart está lejos.
         if (reduced)
             sides = std::min(sides, tiny > .25f ? 4 : std::max(ra, rb) >= .2f && tiny < .1f ? 8 : 6);
+        sides = std::min(sides, Circles::most);
+        const auto& turn = Circles::of(sides);
         V3 axis = (b - a).unit(), u = cross(fabsf(axis.y) > .96f ? Z : Y, axis).unit(), v = cross(axis, u);
         V3 prev = u;
         Color lo = ao == 1 ? c : tint(c, ao);
@@ -187,8 +218,7 @@ struct Mesh {
                 vertex(pose(b + u * rb), normal, c, mat);
         }
         for (int i = 1; i <= sides; i++) {
-            float theta = TAU * i / sides;
-            V3 next = i == sides ? u : u * cosf(theta) + v * sinf(theta);
+            V3 next = i == sides ? u : u * turn.c[i] + v * turn.s[i];
             if (rb > .00005f)
                 quadGrad(a + prev * ra, a + next * ra, b + next * rb, b + prev * rb, lo, lo, c, c, mat);
             else
@@ -222,25 +252,34 @@ struct Mesh {
             n = std::min(n, tiny > .1f ? 5 : big ? 10 : 7);
             rings = std::min(rings, tiny > .1f ? 3 : big ? 5 : 4);
         }
-        auto point = [&](int i, int j) {
-            float phi = PI * (float(j) / rings - .5f), t = (TAU / n) * (i + .32f * (j % 2));
-            return p +
-                   V3{radius.x * cosf(t) * cosf(phi), radius.y * sinf(phi), -radius.z * sinf(t) * cosf(phi)};
+        n = std::min(n, Circles::most);
+        // Cada punto lo comparten hasta seis triángulos: se coloca una vez por fila.
+        using Row = array<V3, Circles::most + 1>;
+        Row rows[2];
+        auto fill = [&](Row& row, int j) {
+            const float phi = PI * (float(j) / rings - .5f), wide = cosf(phi), high = sinf(phi);
+            const auto& turn = Circles::of(n, j % 2);
+            for (int i = 0; i <= n; i++)
+                row[i] =
+                    pose(p + V3{radius.x * turn.c[i] * wide, radius.y * high, -radius.z * turn.s[i] * wide});
         };
+        fill(rows[0], 0);
         for (int j = 0; j < rings; j++) {
-            Color c = tint(col, mix(ao, 1, sat((j + .5f) * 1.6f / rings)));
+            const uint32_t c = pack(tint(col, mix(ao, 1, sat((j + .5f) * 1.6f / rings))), mat);
+            const Row &low = rows[j % 2], &top = rows[(j + 1) % 2];
+            fill(rows[(j + 1) % 2], j + 1);
             for (int i = 0; i < n; i++) {
-                V3 a = point(i, j), b = point(i + 1, j), d = point(i, j + 1), e = point(i + 1, j + 1);
+                const V3 a = low[i], b = low[i + 1], d = top[i], e = top[i + 1];
                 if (!j)
-                    tri(a, e, d, c, mat);
+                    placed(a, e, d, c);
                 else if (j == rings - 1)
-                    tri(a, b, d, c, mat);
+                    placed(a, b, d, c);
                 else if (j % 2) {
-                    tri(a, b, e, c, mat);
-                    tri(a, e, d, c, mat);
+                    placed(a, b, e, c);
+                    placed(a, e, d, c);
                 } else {
-                    tri(a, b, d, c, mat);
-                    tri(b, e, d, c, mat);
+                    placed(a, b, d, c);
+                    placed(b, e, d, c);
                 }
             }
         }

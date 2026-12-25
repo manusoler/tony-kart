@@ -116,6 +116,9 @@ struct Film {
                 g.pause();
                 tap(g, Act::Retire);
                 tap(g, Act::Confirm);
+                // La salida lleva a los circuitos: dos pasos atrás hasta la portada.
+                tap(g, Act::Back);
+                tap(g, Act::Back);
             }
             if (g.page == Page::Finish)
                 tap(g, Act::Menu);

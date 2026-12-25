@@ -102,6 +102,15 @@ class Game {
     Mode mode = Mode::Quick;
     vector<Button> buttons;
     array<Pointer, 32> fingers{};
+    // Dedos que siguen en la pantalla y dónde, aunque al cambiar de página dejen de contar.
+    struct Rest {
+        bool on = false;
+        V pos{};
+    };
+    array<Rest, 32> rests{};
+    Button hit(V p) const;
+    // Tiempo que la pantalla recién abierta desde la meta aún no acepta toques.
+    float still = 0;
     float time = 0, since = 0, spin = 0, spinRate = 0, lapFlash = 0, previousBest = 0;
     float accumulator = 0, resumeTime = 0;
     // Tiempo en carrera con el acelerador manual y sin tocar nada.
@@ -112,10 +121,12 @@ class Game {
     // Última fila de ajustes tocada, para explicarla al pie. No se guarda en el perfil.
     Act settingsRow = Act::Nil;
     bool dirty = false, record = false, fromRace = false, useTap = false;
+    // Ya se ha enseñado el resultado final de la copa que acaba de terminar.
+    bool cupSeen = false;
     // Hay trazadas de fantasma que aún no están en su fichero.
     bool ghostsDirty = false;
-    // Lo que sonaba antes de silenciar desde la portada, para devolverlo igual.
-    bool mutedSound = false, mutedMusic = false;
+    // El guardado recibido no se ha podido leer: la actividad aparta una copia.
+    bool unreadable = false;
     // La página de confirmación sirve para salir y para reiniciar la carrera.
     bool resetting = false;
     // Teclas mantenidas y botón resaltado al navegar los menús sin tocar la pantalla.
@@ -154,6 +165,8 @@ class Game {
     int targetScene() const;
     bool runningScene() const;
     void effect(Sound sound, float volume = 1);
+    // Si la escena de la meta celebra una victoria: de la carrera, del récord o de la copa entera.
+    bool triumph() const;
     void select(int track);
 
   private:

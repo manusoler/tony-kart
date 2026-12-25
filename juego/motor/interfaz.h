@@ -20,6 +20,10 @@ class Paint {
                float align = .5f) {
         text(x, y, name.c_str(), size, c, max, 255, align);
     }
+    // Tiempos y velocidad, con cifras de ancho fijo.
+    void digits(float x, float y, const string& name, float size, Color c, float max = 2000) {
+        text(x, y, name.c_str(), size, c, max, 255, .5f, true);
+    }
     void bold(float x, float y, const string& name, float size, Color c, float max = 2000) {
         text(x, y + 3, name.c_str(), size, night, max, 225);
         label(x, y, name, size, c, max);

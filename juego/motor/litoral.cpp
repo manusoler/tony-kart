@@ -30,8 +30,9 @@ void stadium(Mesh& m) {
                           Luz);
         }
     }
-    m.box({0, 9.786f, 42.22f}, {48, 4.882f, 1.523f}, 0x9d1c30);
-    m.label({0, 9.93f, 43.014f}, "JUEGOS MEDITERRÁNEOS", 2.92f, 44, white);
+    // Por delante de los postes, que se inclinan hacia fuera.
+    m.box({0, 9.786f, 43.4f}, {48, 4.882f, 1.523f}, 0x9d1c30);
+    m.label({0, 9.93f, 44.194f}, "JUEGOS MEDITERRÁNEOS", 2.92f, 44, white);
 }
 void fairGate(Mesh& m) {
     constexpr Color gold = 0xffcf3c;
@@ -88,9 +89,9 @@ void Town::docks() {
             palm(m, 8);
             m.pose = m.pose.moved({-x * 8.46f, 0, 0});
         }
-        auto& sign = atSite({16, 1, 100}, 8, 32);
-        sign.roundBox({0, 1.26f, 0}, {11.862f, 2.436f, .313f}, .114f, 0x0472b2);
-        sign.label({0, 1.26f, .184f}, "EL ZAPILLO", 1.34f, 10.586f, white);
+        auto& sign = atSite({21, 1, 103}, 8, 70);
+        sign.roundBox({0, .85f, 0}, {7.4f, 1.6f, .25f}, .1f, 0x0472b2);
+        sign.label({0, .85f, .15f}, "EL ZAPILLO", .92f, 6.7f, white);
     } else if (id == 1) {
         wharf(atSite({38, 0, 26}, 17));
         land.scenes.back().center = {38, 112};
@@ -182,7 +183,7 @@ void Town::docks() {
 }
 } // namespace kart::city3d
 namespace kart {
-void attractions(Mesh& m, const Track& t, float time) {
+void attractions(Mesh& m, const Track& t, float time, V3 eye) {
     if (t.id == 3) {
         m.pose = Pose{{94, 26, 43}}.yaw(.611f);
         city3d::wheel3d(m, time);
@@ -193,6 +194,10 @@ void attractions(Mesh& m, const Track& t, float time) {
             float a = time * .336f + 1.24f * j;
             m.pose = Pose{{59 * sinf(a), 11 + 2 * sinf(a * 2.381f) + 1.15f * j, 137 + cosf(a) * 41}}.yaw(
                 a + PI * .5f);
+            // Pegada a la cámara solo se verían dos triángulos sueltos.
+            const V3 off = m.pose({}) - eye;
+            if (dot(off, off) < sq(14))
+                continue;
             float wing = .473f * sinf(6 * time + j);
             for (float s : {-1.f, 1.f}) {
                 m.tri({0, 0, -.244f}, {s * .657f, .226f, 0}, {0, 0, .237f}, white, Luz);

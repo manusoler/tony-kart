@@ -35,7 +35,10 @@
         }
     }
     void arc(float x, float y, float r, float w, float start, float end, Color c, int alpha = 255,
-             int n = 30) {
+             int n = 0) {
+        // Tramos de unas cuatro unidades: no se notan ni en pantallas de mucha resolución.
+        if (!n)
+            n = std::clamp(int(r * fabsf(end - start) * .25f), 30, 120);
         V p{x, y}, u = fwd(start);
         for (int i = 1; i <= n; i++) {
             V v = fwd(mix(start, end, float(i) / n));
@@ -81,15 +84,26 @@
         quad(point({x + tilt, y}, c, alpha, u, v), point({x + w + tilt, y}, c, alpha, r, v),
              point({x + w, y + h}, bottom, alpha, r, b), point({x, y + h}, bottom, alpha, u, b));
     }
-    float width(const char* txt, float size) {
+    // Con cifras fijas, todas ocupan lo que la más ancha: un cronómetro no baila al correr.
+    float advance(const Glyph& gl, bool fixed) const {
+        const char* digit = "0";
+        const Glyph* zero = &glyph[letter(digit)];
+        if (!fixed || &gl < zero || &gl > zero + 9)
+            return gl.adv;
+        float widest = 0;
+        for (int j = 0; j < 10; j++)
+            widest = std::max(widest, zero[j].adv);
+        return widest;
+    }
+    float width(const char* txt, float size, bool fixed = false) {
         float total = 0;
         while (*txt)
-            total += glyph[letter(txt)].adv;
+            total += advance(glyph[letter(txt)], fixed);
         return total * size / 72.f;
     }
     void text(float x, float y, const char* txt, float size, Color c, float maxW = 2000, int alpha = 255,
-              float align = .5f) {
-        float w = width(txt, size);
+              float align = .5f, bool fixed = false) {
+        float w = width(txt, size, fixed);
         if (w <= 0)
             return;
         size *= std::min(1.f, maxW / w);
@@ -98,8 +112,9 @@
         y += size * .361f;
         while (*txt) {
             auto& gl = glyph[letter(txt)];
-            sprite(gl, x + gl.l * k, y + gl.t * k, gl.w * k, gl.h * k, c, c, alpha);
-            x += gl.adv * k;
+            const float cell = advance(gl, fixed);
+            sprite(gl, x + (gl.l + (cell - gl.adv) * .5f) * k, y + gl.t * k, gl.w * k, gl.h * k, c, c, alpha);
+            x += cell * k;
         }
     }
     void star2(float x, float y, float radius, Color color, float rot = 0) {

@@ -20,6 +20,7 @@ inline void finger(Game& g, int id, int state, Act a, int arg = 0) {
     g.touchPx(state, id, p.x * g.screen.px, p.z * g.screen.px);
 }
 inline void tap(Game& g, Act a, int arg = 0) {
+    g.still = 0;
     finger(g, 9, 0, a, arg);
     finger(g, 9, 1, a, arg);
 }

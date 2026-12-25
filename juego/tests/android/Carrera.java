@@ -164,7 +164,10 @@ public final class Carrera extends Instrumentation {
             nativeMethod("paused").invoke(null);
             check(!(Boolean)needsFrame.invoke(null), "pausa de la pista " + id);
             tap(579, 339); // Salir
-            tap(585, 297); // Confirmar
+            tap(375, 297); // Confirmar, a la izquierda
+            // Salir de una carrera suelta lleva a los circuitos: de ahí al modo y a la portada.
+            check(!(Boolean)nativeMethod("back").invoke(null), "salida a los circuitos");
+            check(!(Boolean)nativeMethod("back").invoke(null), "vuelta al modo");
             check((Boolean)nativeMethod("back").invoke(null), "vuelta a portada");
         }
         report("TK_OCHO_PISTAS_OK");

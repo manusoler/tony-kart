@@ -212,8 +212,10 @@ void house(Mesh& m, float w, float h, float depth, Color col, int style, int ind
         }
         if (h > 6.1f) {
             const char* names[] = {"CAFÉ", "HELADOS", "TAPAS", "PAN", "FLORES", "CHURROS", "LIBROS"};
-            m.face({0, 3.137f, z + .167f}, w * .775f, .682f, shutters[index % 5]);
-            m.label({0, 3.124f, z + .19f}, names[index % 7], .473f, w * .68f, white);
+            // Por delante de la cornisa, que desde la calle taparía la parte alta del nombre.
+            const float front = z + (old ? .167f : .64f);
+            m.face({0, 3.137f, front}, w * .775f, .682f, shutters[index % 5]);
+            m.label({0, 3.124f, front + .023f}, names[index % 7], .473f, w * .68f, white);
         }
     }
 }
